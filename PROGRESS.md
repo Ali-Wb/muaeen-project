@@ -1,0 +1,190 @@
+# Mu'een — Progress
+
+Checklist of every requirement in docs/Muaeen_Requirements.pdf (78 functional, 38 non-functional). Text copied exactly from the document. Tick an item only when it is built and verified per the Definition of done in CLAUDE.md.
+
+## Build log
+
+_Nothing built yet._
+
+## Functional requirements
+
+### 3.2 Accounts and Interface
+
+- [ ] **FR-1** — The system shall allow a student to register with an email address and a password of at least eight characters.
+- [ ] **FR-2** — The system shall allow a student to register and sign in with a Google account.
+- [ ] **FR-3** — The system shall maintain the student's session until sign-out or token expiry.
+- [ ] **FR-4** — The system shall provide password reset by email.
+- [ ] **FR-5** — The system shall deny any student access to data owned by another student.
+- [ ] **FR-6** — The system shall allow a student to delete their account together with all their material, recordings and generated content.
+- [ ] **FR-7** — The system shall allow the student to switch the interface language between English and Arabic at any time, displaying a right-to-left layout for Arabic, and shall remember the choice.
+
+### 3.3 Course Workspaces
+
+- [ ] **FR-8** — The system shall allow a student to create a workspace for a course, giving its title and optionally its faculty and course code.
+- [ ] **FR-9** — The system shall allow a student to hold several workspaces and shall list them with their examination date and completion percentage.
+- [ ] **FR-10** — The system shall allow a student to rename, archive and delete a workspace, deletion requiring confirmation.
+
+### 3.4 Material Ingestion
+
+- [ ] **FR-11** — The system shall accept uploads of PDF, PPTX and DOCX documents and of PNG and JPEG images, several files at once.
+- [ ] **FR-12** — The system shall accept uploads of lecture recordings in common audio formats, including MP3, M4A and WAV.
+- [ ] **FR-13** — The system shall reject unsupported or oversized files and tell the student why.
+- [ ] **FR-14** — The system shall extract text from each document, recording for every fragment its source file and page or slide number.
+- [ ] **FR-15** — The system shall apply optical character recognition to images, including images of handwritten Arabic notes.
+- [ ] **FR-16** — The system shall preserve Arabic diacritics (tashkeel) present in the source text throughout extraction, storage and display.
+- [ ] **FR-17** — The system shall detect material from which no usable text can be extracted and inform the student.
+- [ ] **FR-18** — The system shall divide extracted text into chunks and store an embedding of each for retrieval.
+- [ ] **FR-19** — The system shall keep every original file unchanged, allow the student to view or download it, and allow its removal together with everything derived from it.
+
+### 3.5 Lecture Transcription
+
+- [ ] **FR-20** — The system shall transcribe a lecture live through the microphone of the student's device, using the browser, displaying the Arabic text as the lecture proceeds.
+- [ ] **FR-21** — Before live recording starts, the system shall remind the student that the lecturer's permission is required and shall require the student to confirm it.
+- [ ] **FR-22** — The system shall transcribe uploaded lecture recordings.
+- [ ] **FR-23** — The system shall save each transcript in the workspace with timestamps, and shall process it like any other course material.
+- [ ] **FR-24** — The system shall allow the student to play the audio from any point in the transcript by selecting that segment.
+- [ ] **FR-25** — The system shall allow the student to search a transcript and to correct its text.
+- [ ] **FR-26** — The system shall visibly mark transcript segments recognised with low confidence.
+
+### 3.6 Bilingual Explanation (Language Layer)
+
+- [ ] **FR-27** — The system shall explain any passage of course material in simplified Arabic and in English, displayed side by side.
+- [ ] **FR-28** — The system shall allow the student to select any passage in a document or transcript and request its explanation.
+- [ ] **FR-29** — The system shall provide the summary and key concepts of each topic in simplified Arabic and English.
+- [ ] **FR-30** — Explanations shall be based only on the uploaded material and shall not add claims the material does not support.
+- [ ] **FR-31** — The original Arabic text shall always remain visible next to its explanation and shall never be replaced by it.
+
+### 3.7 Terminology
+
+- [ ] **FR-32** — The system shall identify specialised terms of the Islamic sciences in the course material, in their technical sense as used in the material.
+- [ ] **FR-33** — When the student taps or hovers over an identified term, the system shall show a short explanation in simplified Arabic and English.
+- [ ] **FR-34** — The system shall build a glossary for each course, giving for each term its explanation in simplified Arabic, its English explanation and the place in the material where it appears.
+- [ ] **FR-35** — The glossary shall be searchable and viewable by topic.
+- [ ] **FR-36** — The system shall generate flashcards from the glossary terms.
+- [ ] **FR-37** — The system shall allow the student to add a term to the glossary manually.
+
+### 3.8 Writing Practice
+
+- [ ] **FR-38** — The system shall generate examination-style practice questions for each topic from the uploaded material.
+- [ ] **FR-39** — The system shall allow the student to write an answer in Arabic.
+- [ ] **FR-40** — The system shall give feedback on the answer in two separate parts: language (grammar, spelling and academic style) and content (correctness and completeness compared with the material).
+- [ ] **FR-41** — Each correction shall be explained in simplified Arabic and English.
+- [ ] **FR-42** — The system shall provide a model answer in academic Arabic, based on the uploaded material.
+- [ ] **FR-43** — The system shall keep the history of the student's attempts at each question.
+- [ ] **FR-44** — The system shall allow the student to revise and resubmit an answer and shall show what improved.
+
+### 3.9 Religious-Content Safeguards
+
+- [ ] **FR-45** — The AI shall never generate the text of a Quranic verse. Verse text shall be displayed only as retrieved from a verified digital Quran text or exactly as it appears in the uploaded material.
+- [ ] **FR-46** — When a verse is referred to, the system shall identify it by surah and verse number and retrieve its text from the verified source.
+- [ ] **FR-47** — The AI shall never generate the text of a hadith. Hadith text shall be displayed only exactly as it appears in the uploaded material.
+- [ ] **FR-48** — The system shall not issue religious rulings. When asked for one, it shall state that it explains course material only and advise the student to consult their lecturers or qualified scholars.
+- [ ] **FR-49** — The tutor and all explanations shall answer only from the student's uploaded material.
+- [ ] **FR-50** — Quranic and hadith text shall be displayed in a visually distinct style and shall never be altered, simplified or paraphrased; simplification applies only to the explanation of its meaning.
+
+### 3.10 Study Planning and Configuration
+
+- [ ] **FR-51** — The system shall allow the student to set the examination date, rejecting dates in the past.
+- [ ] **FR-52** — The system shall allow the student to set the hours available for study for each day of the week.
+- [ ] **FR-53** — The system shall allow the student to choose a depth: quick review, standard or deep study.
+- [ ] **FR-54** — The system shall allow the student to choose a preferred learning style — video, reading or practice — and weight study sessions accordingly.
+- [ ] **FR-55** — The system shall allow the student to mark topics as priority or excluded.
+- [ ] **FR-56** — The system shall allow any setting to be changed and the plan regenerated, keeping the progress already recorded.
+
+### 3.11 Agent Processing
+
+- [ ] **FR-57** — The system shall run agents whose inputs are independent in parallel, running them in sequence only where one depends on another's output.
+- [ ] **FR-58** — The system shall show the student the live status of each agent: queued, running, completed or failed.
+- [ ] **FR-59** — The system shall extract a topic tree from the material, each topic linked to its source pages, slides or transcript segments.
+- [ ] **FR-60** — The system shall generate a study plan of dated sessions that ends on or before the examination date and never exceeds the student's available hours.
+- [ ] **FR-61** — The system shall check every structured AI response against its expected format and retry a limited number of times before marking the task failed.
+- [ ] **FR-62** — The failure of one agent shall not discard the results of the others, and the student shall be able to retry the failed agent alone.
+- [ ] **FR-63** — The system shall store all agent results so that viewing them again does not repeat the processing.
+
+### 3.12 Recommended Resources
+
+- [ ] **FR-64** — The system shall recommend for each topic videos from YouTube and written references from the web, in both English and Arabic, each labelled with its language.
+- [ ] **FR-65** — The system shall rank recommendations by relevance to the topic and store them so they are not searched again on every view.
+
+### 3.13 Tutor
+
+- [ ] **FR-66** — The system shall provide a tutor that answers questions using content retrieved from the student's uploaded material, citing the document and page, slide or transcript time of each source.
+- [ ] **FR-67** — The tutor shall accept questions in Arabic or English and answer in simplified Arabic and English.
+- [ ] **FR-68** — When the material does not cover a question, the tutor shall say so rather than answer from outside the material.
+- [ ] **FR-69** — The tutor shall display its answer progressively as it is generated.
+- [ ] **FR-70** — The system shall keep the conversation history of each workspace and use recent turns as context.
+- [ ] **FR-71** — The student shall be able to limit the tutor to the current topic.
+
+### 3.14 Assessment, Progress and Export
+
+- [ ] **FR-72** — The system shall generate multiple-choice questions, short-answer questions and flashcards for each topic, each with an explanation in simplified Arabic and English.
+- [ ] **FR-73** — The system shall score quiz attempts and keep their history.
+- [ ] **FR-74** — The system shall allow the student to mark topics and study sessions complete, and to undo this.
+- [ ] **FR-75** — The system shall show completion per topic and per course, and whether the student is ahead of, on, or behind schedule.
+- [ ] **FR-76** — When planned sessions pass uncompleted, the system shall offer to regenerate the remaining plan without moving the examination date.
+- [ ] **FR-77** — When the remaining material cannot fit in the remaining time, the system shall warn the student and suggest reducing depth or excluding low-priority topics.
+- [ ] **FR-78** — The system shall export the study plan as a PDF and as a calendar file (iCalendar).
+
+## Non-functional requirements
+
+### 4.1 Performance
+
+- [ ] **NFR-1** — Any page of the study environment shall become usable within three seconds under normal network conditions.
+- [ ] **NFR-2** — During live transcription, recognised text shall appear within five seconds of being spoken.
+- [ ] **NFR-3** — An uploaded one-hour lecture recording shall be fully transcribed within fifteen minutes.
+- [ ] **NFR-4** — The explanation of a selected passage of up to 300 words shall begin to appear within five seconds.
+- [ ] **NFR-5** — A term explanation shown on tap shall appear within one second, the glossary having been prepared in advance.
+- [ ] **NFR-6** — Full processing of a course of up to 200 slides shall complete within five minutes, and parallel execution shall make it measurably faster than running the agents one after another.
+- [ ] **NFR-7** — The first words of a tutor answer shall appear within four seconds of the question.
+- [ ] **NFR-8** — Long-running AI and transcription work shall run in the background and never block the interface; the student may leave and return to find it finished.
+
+### 4.2 Content Integrity
+
+- [ ] **NFR-9** — Every Quranic verse displayed by the system shall match the verified source character for character, including diacritics. This shall be checked by automated tests over a sample of verses.
+- [ ] **NFR-10** — No output of any agent shall be displayed as Quranic or hadith text unless it came from the verified source or the uploaded material; this shall be enforced in code, not only by instructions to the AI model.
+- [ ] **NFR-11** — The team shall maintain a test set of questions requesting religious rulings and questions outside the material, and the system shall decline all of them appropriately before release.
+- [ ] **NFR-12** — Transcription accuracy shall be measured on sample lectures and reported, and segments below a confidence threshold shall be flagged rather than presented as reliable.
+
+### 4.3 Security and Privacy
+
+- [ ] **NFR-13** — All communication shall use HTTPS.
+- [ ] **NFR-14** — Authentication shall be handled by Supabase Auth; the application shall never store passwords.
+- [ ] **NFR-15** — Database Row Level Security shall restrict every row of student data to its owner.
+- [ ] **NFR-16** — Uploaded files and lecture recordings shall be private to their owner and accessible only through time-limited links; recordings shall never be shared or published.
+- [ ] **NFR-17** — Keys for external services shall be kept on the server only and never sent to the browser.
+- [ ] **NFR-18** — All input shall be validated on the server, and database queries shall be parameterised.
+
+### 4.4 Usability
+
+- [ ] **NFR-19** — The interface shall be fully usable in English and in Arabic, with correct right-to-left layout in Arabic.
+- [ ] **NFR-20** — Arabic text shall be rendered with a font that displays diacritics clearly, at a size readable on a phone.
+- [ ] **NFR-21** — Live transcription and reading shall be comfortable on a phone screen of 360 pixels width or more.
+- [ ] **NFR-22** — Simplified Arabic explanations shall use short sentences and common vocabulary, suitable for a student who is still learning Arabic.
+- [ ] **NFR-23** — A new student shall be able to upload material and receive a first explanation without reading instructions.
+- [ ] **NFR-24** — Error messages shall be shown in the interface language and shall say what went wrong and what the student can do.
+- [ ] **NFR-25** — The interface shall meet WCAG 2.1 level AA colour contrast.
+
+### 4.5 Reliability
+
+- [ ] **NFR-26** — If the connection drops during live transcription, the recording shall continue on the device and be uploaded when the connection returns, so that no part of the lecture is lost.
+- [ ] **NFR-27** — A failure of any external service shall be reported as recoverable, and no previously generated content shall be lost.
+- [ ] **NFR-28** — Agent tasks shall be safe to retry, producing a consistent result.
+
+### 4.6 Compatibility
+
+- [ ] **NFR-29** — The system shall work in current versions of Chrome, Safari (including on iPhone), Firefox and Edge, on desktop and mobile, without any installation.
+- [ ] **NFR-30** — Microphone access for live transcription shall use standard browser capabilities only.
+
+### 4.7 Maintainability and Scalability
+
+- [ ] **NFR-31** — Each of the ten agents shall be a separate module with a common interface, so that one can be changed without affecting the others.
+- [ ] **NFR-32** — The AI model used by each agent, and the speech-to-text provider, shall be configuration settings, replaceable without rewriting application logic.
+- [ ] **NFR-33** — Prompts given to AI models shall be stored as versioned templates separate from the code.
+- [ ] **NFR-34** — The server shall keep no session state in memory, so that more instances can be added as usage grows.
+
+### 4.8 Legal, Ethical and Cost
+
+- [ ] **NFR-35** — The system shall make clear, at sign-up and before each live recording, that recording a lecture requires the lecturer's permission.
+- [ ] **NFR-36** — The system shall state clearly that it is a study aid, not a religious authority, and that its explanations do not replace the lecturers of the course.
+- [ ] **NFR-37** — Uploaded material shall be used only to serve the student who uploaded it.
+- [ ] **NFR-38** — Operating cost shall be kept within the team's budget by using free service tiers where available, caching all AI and transcription results, and using economical AI models for simple tasks.
