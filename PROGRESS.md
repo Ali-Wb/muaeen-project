@@ -64,7 +64,7 @@ Checked:
 1. **Fresh clone:** cloned `main` from GitHub into an empty folder (no `node_modules`, no build output) → `npm ci` → `npm run build` → typecheck, lint, 40 tests pass → `db:migrate` (11 migrations), `db:import-quran` (6,236 verses) and `db:verify` (all checks) on a brand-new Supabase PostgreSQL container → built API and worker start, `/api/health` ok, SPA served, `/api/me` without a token 401.
 2. **Secrets in the client bundle (NFR-17):** built with every variable set; none of the six server secrets appears in `client/dist` (only the public Supabase URL and publishable key do). Now repeatable with `npm run check:secrets`, which also caught a deliberately planted leak.
 3. **Token checks:** against the built API with a real GoTrue (ES256): no header, a Basic header, a token signed with another key, an HS256 token signed with the legacy secret and an expired token are all 401; a valid token is 200. Unit tests cover the same cases.
-4. **Tests:** 40 pass with the database tests (both on plain PostgreSQL 16 and on the Supabase image); 21 pass without a database (the rest skip).
+4. **Tests:** 40 pass with the database tests (both on plain PostgreSQL 16 and on the Supabase image); 24 pass without a database (the 16 database tests skip).
 5. **UI review:** full account flow in the browser on the dev server and on the production build; every screen at 360px in English and Arabic without horizontal scroll; taste-skill lint 0 issues, inspector 0 FAIL on sign-in and sign-up.
 
 Fixed during the check:
