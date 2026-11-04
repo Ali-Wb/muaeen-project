@@ -17,7 +17,7 @@ npm run db:import-quran     # load the verified Quran text
 npm run dev                 # client (5173) + API (3000) + worker
 ```
 
-Other scripts: `npm run build`, `npm start` (API, serves the built client), `npm run start:worker`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run db:verify`, `npm run check:secrets` (after a build), `npm run quran:measure`.
+Other scripts: `npm run job:demo -w server -- <workspace id>` (a 20 s test job), `npm run build`, `npm start` (API, serves the built client), `npm run start:worker`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run db:verify`, `npm run check:secrets` (after a build), `npm run quran:measure`.
 
 Database integration tests run against a local PostgreSQL with pgvector: `TEST_DATABASE_URL=postgresql://postgres@localhost:54322/postgres npm test`.
 

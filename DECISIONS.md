@@ -131,3 +131,28 @@ All IDs verified on https://openrouter.ai/api/v1/models on 2026-11-04; all suppo
 - **Shell:** signed-out screens use a top bar and a two-column frame whose second column states the four difficulties Mu'een addresses; signed-in screens use the open-plane sidebar, which folds into a 56px top bar and a full-screen menu sheet below 760px (NFR-21).
 - **API address:** the client calls `/api` on its own address (Vite proxies it in development; the API serves the built client in production, Arch §11). `VITE_API_URL` stays empty unless the API is ever hosted elsewhere; a value pointing at another origin would be blocked by the browser (found in the Phase 1 check).
 - **Local test stack:** auth flows were tested end to end against Supabase's own components in Docker (`supabase/postgres`, `supabase/gotrue` with an ES256 key, Mailpit for email) behind a small gateway mapping `/auth/v1`; Google sign-in needs the real Google client and is not testable locally.
+
+## D18 — Ingestion: extraction, repair, quality limits, chunking (G11, G12, G19)
+
+- **Extraction:** PDF with pdf.js (`unpdf`), line by line; DOCX and PPTX with our JSZip reader (D7). PPTX slides follow the order in `presentation.xml` (not the file names) and include each slide's speaker notes. Images go to the vision model (D3) with the versioned prompt `server/prompts/ocr/v1.md`; an image with no readable text answers `[[NO_TEXT]]`.
+- **Arabic repair (FR-16), tashkeel never removed:** control characters (pdf.js gives NUL for unmapped glyphs) removed; presentation forms (U+FB50–FDFF, U+FE70–FEFE) → standard letters by NFKC on those characters only; a line in visual order (many words starting with ة/ى or ending in a reversed «لا», few normal words) is reversed with each mark kept after its letter; marks split from their letter by spaces are re-attached; NFC.
+- **Unusable text (FR-17), judged on the raw text before repair:** no letters → `scanned_pdf` (G12; OCR is only for images); unmapped characters > 15 % of letters → `garbled_text`; fewer than 20 letters per page → `scanned_pdf`; stray marks (after two spaces or after another mark) > 15 % of ≥ 20 marks → `garbled_text`. Checked on the generated fixtures: the pdfkit PDF (8 unmapped Latin glyphs among ~150 letters) passes; the Chromium PDF and the image-only PDF are reported. **To re-check on samples/.**
+- **Chunking (provisional, G19):** about 1,200 characters with 200 overlap, cut at a sentence end or a space; a chunk never crosses a page or slide; DOCX paragraphs without page breaks are grouped and located as a paragraph range. **To be tuned by retrieval tests on samples/** once real embeddings exist.
+- **Steps and resumption:** `extract` (stores chunks without embeddings), `embed` (fills only missing embeddings, 64 per call), `finish`. A retried job resumes after its last completed step and never re-embeds a chunk (CON-6, NFR-28).
+- **Duplicates:** an upload whose SHA-256 matches a file already in the same course is refused (`duplicate_file`), so the same file is never processed twice (FR-63).
+
+## D19 — Background jobs and progress (NFR-8, FR-58, Arch §11)
+
+- A student-visible `jobs` table (migration 0012, RLS) holds each job's status, ordered steps, attempts and an error code; pg-boss carries only the job id. The API creates the row and sends the id; the worker runs it; neither calls the other.
+- pg-boss queues per job kind with `heartbeatSeconds: 10`, `retryLimit: 3`, exponential backoff. A worker killed mid-job stops sending heartbeats and the job is retried by another worker; tested by `kill -9` during a step — attempt 2 resumed after the completed steps and finished.
+- Failure codes: `JobFailure` (e.g. FR-17 reasons) and non-retryable provider errors fail at once; others retry, then fail with `service_unavailable` or `internal`. The document row gets `no_text` or `failed` with the code, translated in the client.
+- `GET /api/jobs/:id/stream` (SSE) reads the row every second and sends `state` when it changes, starting with the current state, then `end`; any API instance can serve it and a reconnect simply starts again. The client reads it with `fetch` streaming (EventSource cannot send the Authorization header) and reconnects with backoff. Safari supports fetch streaming since 14.1; not tested here (no WebKit in this environment).
+- `npm run job:demo -- <workspace id>` queues a ~20 s, five-step test job.
+- Storage files left behind when removal fails right after a deletion are queued on an internal `storage_cleanup` queue.
+
+## D20 — Workspaces and uploads
+
+- `PUT /api/workspaces/:id/config` replaces the settings as a whole (UML sequence: PUT …/config). "Not in the past" (FR-51) is checked against the student's own date, from the `X-Time-Zone` header (IANA name) the client sends; hours are 0–16 per day in half-hours (FR-52); week shown Saturday first.
+- One file per upload request, so each file has its own progress bar and its own answer; the client uploads two at a time. Type is decided by content (`file-type`), never by name; the client also checks extension and size first so a too-large file is refused before it is sent.
+- Storage path `<user id>/<workspace id>/<file id>.<ext>`; the student's file name is kept only in the row. Signed links last 10 minutes; PDF, images and audio open in the browser, PPTX and DOCX download under their own name.
+- An unknown workspace and another student's workspace answer the same 404 (FR-5).

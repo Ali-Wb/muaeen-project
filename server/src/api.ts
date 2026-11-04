@@ -1,10 +1,16 @@
 import { createServer } from 'node:http';
+import { createSupabaseStorage } from './adapters/storage';
 import { createSupabaseTokenVerifier } from './adapters/supabaseAuth';
 import { loadConfigOrExit } from './config';
 import { createPool } from './db/pool';
+import { STORAGE_BUCKET } from './db/schema';
+import { createJobStore } from './jobs/jobStore';
+import { enqueueJob, enqueueStorageCleanup, startQueue } from './jobs/queue';
 import { createApp, findClientDist } from './interface/http/app';
 import { attachStreamingGateway } from './interface/streaming/gateway';
+import { createMaterialService } from './services/materials/materialService';
 import { createUserService } from './services/userService';
+import { createWorkspaceService } from './services/workspaceService';
 
 /**
  * API process (web service): serves the built client, the REST API, Server-Sent
@@ -13,11 +19,22 @@ import { createUserService } from './services/userService';
  */
 const config = loadConfigOrExit('api');
 const pool = createPool(config.databaseUrl);
+const storage = createSupabaseStorage(config.supabase.url, config.supabase.serviceRoleKey, STORAGE_BUCKET);
+const jobs = createJobStore(pool);
+const boss = await startQueue(config.databaseUrl, 'api');
 const clientDistDir = findClientDist();
+
 const app = createApp(
   {
     verifier: createSupabaseTokenVerifier(config.supabase.url, config.supabase.serviceRoleKey),
     users: createUserService(pool),
+    workspaces: createWorkspaceService(pool),
+    materials: createMaterialService(pool, storage),
+    jobs,
+    storage,
+    maxUploadBytes: config.maxUploadBytes,
+    enqueue: (input) => enqueueJob(boss, jobs, input),
+    cleanupLater: (paths) => enqueueStorageCleanup(boss, paths),
   },
   { clientDistDir },
 );
@@ -31,7 +48,7 @@ server.listen(config.port, () => {
 
 function shutdown(signal: string): void {
   console.log(`[api] ${signal} received, closing`);
-  server.close(() => void pool.end().finally(() => process.exit(0)));
+  server.close(() => void Promise.allSettled([boss.stop({ graceful: false }), pool.end()]).finally(() => process.exit(0)));
   setTimeout(() => process.exit(0), 5_000).unref();
 }
 process.on('SIGTERM', () => shutdown('SIGTERM'));

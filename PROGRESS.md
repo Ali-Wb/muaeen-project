@@ -73,6 +73,23 @@ Fixed during the check:
 
 Still open: run `db:migrate`, `db:import-quran` and the account flow on the real Supabase project, and test Google sign-in, once `.env` is filled in; `samples/` for the D3/D6/D16 checks.
 
+### 6. Phase 2 — workspaces, uploads, jobs, ingestion (2026-11-04)
+
+Built:
+- **Workspaces (FR-8..FR-10, FR-51..FR-54):** `/api/workspaces` (list with exam date and completion, create, get, rename/archive, delete with all rows and stored files) and `/api/workspaces/:id/config`; course list with an Archived section; course page with rename, archive/restore, delete confirmation; study settings (exam date — past dates refused on client and server —, hours per weekday, depth, learning style).
+- **Uploads (FR-11..FR-13, FR-19):** `/api/workspaces/:id/documents` and `/recordings` — several files at once with per-file progress (works on a phone), type checked by content, size limit, duplicate refusal, reasons in both languages (WAV too large → suggests MP3/M4A); originals stored unchanged in the private bucket; signed links (PDF/images open, PPTX/DOCX download); removal with chunks and links.
+- **Jobs (NFR-8, FR-58):** `jobs` table, pg-boss queues with heartbeats and retries, worker with resumable steps, `/api/jobs/:id`, `/api/jobs/:id/stream` (SSE), `/api/workspaces/:id/jobs`, client `followJob` (fetch streaming, reconnect), `useJobProgress`, `JobProgress`, a Background work panel; `npm run job:demo`.
+- **Ingestion (FR-14..FR-18, G6, G11, G12):** automatic after each upload; PDF/DOCX/PPTX extraction with locations, OCR adapter for images, Arabic repair keeping tashkeel, FR-17 detection with translated messages, chunking, embeddings through the OpenRouter adapter (timeouts, retries, recoverable errors), stored once.
+- Migration 0012; storage and OpenRouter adapters; `GET /api/limits`.
+
+Verified:
+- 77 tests pass with a local database (PostgreSQL 16 and the Supabase image), 49 without: extraction of each fixture (exact Arabic with tashkeel, page/slide/paragraph locations, slide order, notes), FR-17 cases, type detection, chunking, the OpenRouter adapter against a stand-in server (batches, retries, permanent errors, wrong dimensions, timeout, vision), and the HTTP API on a real database (create/validate/rename/archive, settings and past dates, uploads and every refusal, signed links, 13 cross-student requests all 404, SSE stream with a crash-and-resume, file and workspace deletion).
+- In a real browser against the local Supabase stack (Auth, Storage, PostgreSQL) and the worker: created a course; uploaded all fixtures at once → PDF/DOCX/PPTX "Ready" with chunks and embeddings, scanned / scrambled PDF and the photo with their FR-17 messages, text file and 51 MB WAV refused with reasons; opened the original through a signed link (bytes identical, 600 s); past exam date refused, settings saved; removed a file (0 chunks left); rename, archive, restore; a second student gets "Page not found"; deleting the course left 0 rows and 0 stored files; 360px in Arabic without horizontal scroll. Demo job: watched live, closed the tab, `kill -9` the worker mid-step, restarted it, reopened the tab → the job resumed at attempt 2 and completed.
+
+Covers (ticked): FR-8, FR-9, FR-10, FR-11, FR-12, FR-13, FR-14, FR-17, FR-19, FR-51, FR-52, FR-53, NFR-8, NFR-16. Partly: FR-15 (OCR adapter built, not run on a real model), FR-16 (extraction and storage; display comes with the reader), FR-18 (pipeline verified with stand-in embeddings), FR-54 (choice stored; weighting is the planner's), FR-58 (job status; agents later), FR-63, NFR-18, NFR-27, NFR-28.
+
+Not verified (blocked): real OpenRouter embeddings and OCR (no key); `samples/` (none provided — all checks used generated fixtures in `server/test/fixtures/`); Safari (no WebKit here); the real Supabase project (no `.env`). Uploaded recordings stay "Waiting" until transcription is built.
+
 ## Functional requirements
 
 ### 3.2 Accounts and Interface
@@ -87,21 +104,21 @@ Still open: run `db:migrate`, `db:import-quran` and the account flow on the real
 
 ### 3.3 Course Workspaces
 
-- [ ] **FR-8** — The system shall allow a student to create a workspace for a course, giving its title and optionally its faculty and course code.
-- [ ] **FR-9** — The system shall allow a student to hold several workspaces and shall list them with their examination date and completion percentage.
-- [ ] **FR-10** — The system shall allow a student to rename, archive and delete a workspace, deletion requiring confirmation.
+- [x] **FR-8** — The system shall allow a student to create a workspace for a course, giving its title and optionally its faculty and course code.
+- [x] **FR-9** — The system shall allow a student to hold several workspaces and shall list them with their examination date and completion percentage.
+- [x] **FR-10** — The system shall allow a student to rename, archive and delete a workspace, deletion requiring confirmation.
 
 ### 3.4 Material Ingestion
 
-- [ ] **FR-11** — The system shall accept uploads of PDF, PPTX and DOCX documents and of PNG and JPEG images, several files at once.
-- [ ] **FR-12** — The system shall accept uploads of lecture recordings in common audio formats, including MP3, M4A and WAV.
-- [ ] **FR-13** — The system shall reject unsupported or oversized files and tell the student why.
-- [ ] **FR-14** — The system shall extract text from each document, recording for every fragment its source file and page or slide number.
+- [x] **FR-11** — The system shall accept uploads of PDF, PPTX and DOCX documents and of PNG and JPEG images, several files at once.
+- [x] **FR-12** — The system shall accept uploads of lecture recordings in common audio formats, including MP3, M4A and WAV.
+- [x] **FR-13** — The system shall reject unsupported or oversized files and tell the student why.
+- [x] **FR-14** — The system shall extract text from each document, recording for every fragment its source file and page or slide number.
 - [ ] **FR-15** — The system shall apply optical character recognition to images, including images of handwritten Arabic notes.
 - [ ] **FR-16** — The system shall preserve Arabic diacritics (tashkeel) present in the source text throughout extraction, storage and display.
-- [ ] **FR-17** — The system shall detect material from which no usable text can be extracted and inform the student.
+- [x] **FR-17** — The system shall detect material from which no usable text can be extracted and inform the student.
 - [ ] **FR-18** — The system shall divide extracted text into chunks and store an embedding of each for retrieval.
-- [ ] **FR-19** — The system shall keep every original file unchanged, allow the student to view or download it, and allow its removal together with everything derived from it.
+- [x] **FR-19** — The system shall keep every original file unchanged, allow the student to view or download it, and allow its removal together with everything derived from it.
 
 ### 3.5 Lecture Transcription
 
@@ -151,9 +168,9 @@ Still open: run `db:migrate`, `db:import-quran` and the account flow on the real
 
 ### 3.10 Study Planning and Configuration
 
-- [ ] **FR-51** — The system shall allow the student to set the examination date, rejecting dates in the past.
-- [ ] **FR-52** — The system shall allow the student to set the hours available for study for each day of the week.
-- [ ] **FR-53** — The system shall allow the student to choose a depth: quick review, standard or deep study.
+- [x] **FR-51** — The system shall allow the student to set the examination date, rejecting dates in the past.
+- [x] **FR-52** — The system shall allow the student to set the hours available for study for each day of the week.
+- [x] **FR-53** — The system shall allow the student to choose a depth: quick review, standard or deep study.
 - [ ] **FR-54** — The system shall allow the student to choose a preferred learning style — video, reading or practice — and weight study sessions accordingly.
 - [ ] **FR-55** — The system shall allow the student to mark topics as priority or excluded.
 - [ ] **FR-56** — The system shall allow any setting to be changed and the plan regenerated, keeping the progress already recorded.
@@ -203,7 +220,7 @@ Still open: run `db:migrate`, `db:import-quran` and the account flow on the real
 - [ ] **NFR-5** — A term explanation shown on tap shall appear within one second, the glossary having been prepared in advance.
 - [ ] **NFR-6** — Full processing of a course of up to 200 slides shall complete within five minutes, and parallel execution shall make it measurably faster than running the agents one after another.
 - [ ] **NFR-7** — The first words of a tutor answer shall appear within four seconds of the question.
-- [ ] **NFR-8** — Long-running AI and transcription work shall run in the background and never block the interface; the student may leave and return to find it finished.
+- [x] **NFR-8** — Long-running AI and transcription work shall run in the background and never block the interface; the student may leave and return to find it finished.
 
 ### 4.2 Content Integrity
 
@@ -217,7 +234,7 @@ Still open: run `db:migrate`, `db:import-quran` and the account flow on the real
 - [ ] **NFR-13** — All communication shall use HTTPS.
 - [x] **NFR-14** — Authentication shall be handled by Supabase Auth; the application shall never store passwords.
 - [ ] **NFR-15** — Database Row Level Security shall restrict every row of student data to its owner.
-- [ ] **NFR-16** — Uploaded files and lecture recordings shall be private to their owner and accessible only through time-limited links; recordings shall never be shared or published.
+- [x] **NFR-16** — Uploaded files and lecture recordings shall be private to their owner and accessible only through time-limited links; recordings shall never be shared or published.
 - [x] **NFR-17** — Keys for external services shall be kept on the server only and never sent to the browser.
 - [ ] **NFR-18** — All input shall be validated on the server, and database queries shall be parameterised.
 

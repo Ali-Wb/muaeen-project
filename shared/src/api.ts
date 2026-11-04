@@ -8,6 +8,11 @@ export interface HealthResponse {
 
 export type InterfaceLanguage = 'en' | 'ar';
 
+/** GET /api/limits — limits the client checks before sending (the server enforces them too). */
+export interface Limits {
+  maxUploadMb: number;
+}
+
 /** GET /api/me, PATCH /api/me */
 export interface Profile {
   id: string;

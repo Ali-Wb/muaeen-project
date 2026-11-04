@@ -20,6 +20,7 @@ export const STUDENT_TABLES = [
   'session_topics',
   'chat_messages',
   'agent_jobs',
+  'jobs',
 ] as const;
 
 /** Every table in the public schema created by supabase/migrations (Arch §6 "Main data groups"). */

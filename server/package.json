@@ -13,20 +13,26 @@
     "db:verify": "tsx src/scripts/verify-db.ts",
     "db:import-quran": "tsx src/scripts/import-quran.ts",
     "quran:measure": "tsx src/scripts/measure-quran-detection.ts",
-    "check:secrets": "tsx src/scripts/check-bundle-secrets.ts"
+    "check:secrets": "tsx src/scripts/check-bundle-secrets.ts",
+    "job:demo": "tsx src/scripts/demo-job.ts"
   },
   "dependencies": {
     "@muaeen/shared": "*",
     "@supabase/supabase-js": "^2.119.0",
     "dotenv": "^18.0.9",
     "express": "^5.3.0",
+    "file-type": "^22.3.0",
+    "jszip": "^3.10.2",
+    "multer": "^2.5.0",
     "pg": "^8.23.1",
     "pg-boss": "^12.38.0",
+    "unpdf": "^1.9.1",
     "ws": "^8.22.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
+    "@types/multer": "^2.3.0",
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
     "@types/ws": "^8.18.2",

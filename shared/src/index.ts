@@ -2,3 +2,5 @@
 // shapes; the client only reads them. RichText block types (CLAUDE.md G4) are
 // added here when the agents are built.
 export * from './api';
+export * from './workspaces';
+export * from './materials';

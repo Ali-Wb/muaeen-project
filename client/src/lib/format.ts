@@ -1,0 +1,37 @@
+import i18n from '../i18n';
+
+/** Locale for numbers and dates: Arabic interface keeps Western digits, as course material and the API do. */
+const locale = () => (i18n.resolvedLanguage === 'ar' ? 'ar-u-nu-latn' : 'en-GB');
+
+/** "2026-12-20" → "20 Dec 2026" / "٢٠ ديسمبر ٢٠٢٦"-style, without a time-zone shift. */
+export function formatDate(iso: string): string {
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+  return new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(Date.UTC(y!, m! - 1, d!));
+}
+
+export function formatSize(bytes: number | null): string {
+  if (bytes === null) return '—';
+  const mb = bytes / (1024 * 1024);
+  const fmt = new Intl.NumberFormat(locale(), { maximumFractionDigits: mb < 10 ? 1 : 0 });
+  return mb >= 1 ? `${fmt.format(mb)} MB` : `${fmt.format(Math.max(1, Math.round(bytes / 1024)))} KB`;
+}
+
+/** Days from the student's today to an ISO date (negative when past). */
+export function daysUntil(iso: string): number {
+  const [y, m, d] = iso.split('-').map(Number);
+  const now = new Date();
+  return Math.round((Date.UTC(y!, m! - 1, d!) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86_400_000);
+}
+
+/** Today in the student's time zone as YYYY-MM-DD. */
+export function todayIso(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`; // taste-skill-ignore: an ISO date, not a label
+}
+
+/** Localised weekday name for the API's keys (sat..fri). */
+export function weekdayName(key: string): string {
+  // 2026-11-07 is a Saturday.
+  const offset = ['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri'].indexOf(key);
+  return new Intl.DateTimeFormat(locale(), { weekday: 'long', timeZone: 'UTC' }).format(Date.UTC(2026, 10, 7 + offset));
+}

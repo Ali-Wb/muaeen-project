@@ -771,3 +771,519 @@ h2 {
     min-height: 44px;
   }
 }
+
+/* ================= Workspaces, material, jobs (phase 2) ================= */
+
+.muted {
+  color: var(--muted);
+}
+
+.title-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.title-text {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.title-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.title-pill {
+  margin-inline-start: 10px;
+  vertical-align: middle;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Course list: rules and alignment, not cards. Columns: title 1fr | exam 180 | completion 160. */
+.course-list {
+  border-top: 1px solid var(--border);
+}
+
+.course-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 180px 160px;
+  align-items: center;
+  gap: 24px;
+  min-height: 72px;
+  padding: 14px 12px;
+  margin-inline: -12px;
+  border-bottom: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  color: inherit;
+  text-decoration: none;
+}
+
+.course-row:hover {
+  background: var(--surface);
+}
+
+.course-title {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.course-name {
+  font-weight: 600;
+  font-size: var(--fs-section);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.course-meta,
+.course-label,
+.course-days {
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.course-exam,
+.course-progress {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+
+.course-days {
+  display: block;
+}
+
+.meter {
+  display: block;
+  inline-size: 100%;
+  block-size: 6px;
+  border-radius: 999px;
+  background: var(--raised);
+  overflow: hidden;
+}
+
+.meter-fill {
+  display: block;
+  block-size: 100%;
+  background: var(--chart-3); /* the one data hue: completion is this screen's main figure */
+  border-radius: 999px;
+}
+
+.archived {
+  display: grid;
+  gap: 12px;
+}
+
+.dialog-body {
+  display: grid;
+  gap: 8px;
+}
+
+.dialog-actions,
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Workspace page: material (wide) beside settings (fixed). 1fr + 360 with a 24 gap. */
+.workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 24px;
+  align-items: start;
+}
+
+.panel {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  min-width: 0;
+}
+
+.dropzone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 16px;
+  border: 1px dashed var(--control);
+  border-radius: var(--radius-card);
+  background: var(--ground);
+}
+
+.dropzone-active {
+  border-color: var(--focus);
+  background: #eef3fb;
+}
+
+.dropzone > div {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 260px;
+}
+
+.dropzone-title {
+  font-weight: 600;
+}
+
+.materials {
+  display: grid;
+  gap: 16px;
+}
+
+.upload-list,
+.material-list,
+.job-list {
+  display: grid;
+}
+
+.upload-item {
+  display: grid;
+  gap: 6px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.upload-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.upload-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload-state {
+  flex: none;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.upload-done .upload-state {
+  color: var(--positive);
+}
+
+.progress {
+  block-size: 6px;
+  border-radius: 999px;
+  background: var(--raised);
+  overflow: hidden;
+}
+
+.progress-fill {
+  block-size: 100%;
+  background: var(--chart-3);
+  transition: inline-size 150ms linear;
+}
+
+.material-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.material-row:last-child {
+  border-bottom: 0;
+}
+
+.material-main {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 10px;
+  min-width: 0;
+}
+
+.material-type {
+  grid-row: span 2;
+  align-self: center;
+  min-inline-size: 64px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--raised);
+  color: var(--pill-neutral-ink);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  text-align: center;
+}
+
+.material-name {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.material-meta {
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.material-row > .job-steps,
+.material-problem {
+  grid-column: 1 / -1;
+}
+
+.material-problem {
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background: var(--pill-warning-bg);
+  color: var(--pill-warning-ink);
+}
+
+.row-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.row-actions .button {
+  min-height: 36px;
+  padding: 0 10px;
+}
+
+.row-actions .field-error {
+  flex-basis: 100%;
+}
+
+.pill-warning {
+  background: var(--pill-warning-bg);
+  color: var(--pill-warning-ink);
+}
+
+/* Job steps: a horizontal strip on wide screens, a list on narrow ones. */
+.job-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.job-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.job-step-running,
+.job-step-completed {
+  color: var(--text);
+}
+
+.job-step-failed {
+  color: var(--negative);
+}
+
+.job-step-status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.step-dot {
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 50%;
+  border: 1.5px solid var(--control-hover);
+}
+
+.step-dot-completed {
+  border-color: var(--chart-3);
+  background: var(--chart-3);
+}
+
+.step-dot-failed {
+  border-color: var(--negative);
+  background: var(--negative);
+}
+
+.job-row {
+  display: grid;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.job-row:last-child {
+  border-bottom: 0;
+}
+
+.job-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.job-name {
+  font-weight: 500;
+}
+
+/* Settings */
+.settings-form input[type='date'],
+.hours-cell input {
+  inline-size: 100%;
+  min-height: var(--input-height);
+  padding: 0 12px;
+  border: 1px solid var(--control);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.settings-form input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -1px;
+}
+
+.settings-form input[aria-invalid='true'] {
+  border-color: var(--negative);
+}
+
+.fieldset {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.fieldset legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.hours-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+
+.hours-cell {
+  display: grid;
+  gap: 4px;
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+
+.hours-cell input {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.hours-total {
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-card);
+  background: var(--raised);
+}
+
+.segment {
+  position: relative;
+  display: grid;
+}
+
+.segment input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.segment span {
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  padding: 4px 6px;
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  font-weight: 500;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.segment input:checked + span {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.segment input:focus-visible + span {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+@media (max-width: 1100px) {
+  .workspace-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hours-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .course-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px 16px;
+  }
+  .course-title {
+    grid-column: 1 / -1;
+  }
+  .material-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .material-row .row-actions {
+    grid-column: 1 / -1;
+    margin-inline-start: -10px;
+  }
+  .hours-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .panel {
+    padding: 16px;
+  }
+  .title-actions .button {
+    flex: 1 1 auto;
+  }
+}

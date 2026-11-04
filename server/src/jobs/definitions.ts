@@ -1,0 +1,26 @@
+import type { JobKind } from '@muaeen/shared';
+
+/**
+ * Background job kinds (NFR-8). Each kind is a pg-boss queue; `steps` are the
+ * stages the student sees (FR-58). A worker that dies stops sending heartbeats
+ * and its job is retried after `heartbeatSeconds` (Arch §11: jobs survive
+ * restarts); `retryLimit` retries happen before the job is marked failed (FR-61).
+ */
+export interface JobDefinition {
+  steps: readonly string[];
+  retryLimit: number;
+  expireInSeconds: number;
+}
+
+export const JOBS: Record<Exclude<JobKind, 'transcribe_recording' | 'process_workspace'>, JobDefinition> = {
+  ingest_document: { steps: ['extract', 'embed', 'finish'], retryLimit: 3, expireInSeconds: 30 * 60 },
+  // A ~20 s job with several steps, used only to test the queue, the worker and progress streaming.
+  demo: { steps: ['prepare', 'read', 'think', 'write', 'finish'], retryLimit: 3, expireInSeconds: 5 * 60 },
+};
+
+export type RunnableKind = keyof typeof JOBS;
+
+/** Internal queue with no student-visible row: removes Storage files left after a deletion. */
+export const STORAGE_CLEANUP_QUEUE = 'storage_cleanup';
+
+export const HEARTBEAT_SECONDS = 10; // pg-boss minimum

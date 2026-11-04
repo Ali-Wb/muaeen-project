@@ -1,0 +1,94 @@
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ServiceUnavailableError } from '../src/adapters/errors';
+import { createOpenRouterAdapter, EMBEDDING_DIMENSIONS } from '../src/adapters/openrouter';
+
+/**
+ * The OpenRouter adapter against a local stand-in server (NFR-27): batching,
+ * dimension check, retries on temporary errors, no retry on permanent ones,
+ * timeouts. No real key or network is used.
+ */
+let server: Server;
+let baseUrl: string;
+const seen: Array<{ path: string; auth: string | undefined; body: unknown }> = [];
+let script: Array<(body: { input?: string[] }) => { status: number; json: unknown } | 'hang'> = [];
+
+function embeddingResponse(inputs: string[], dims = EMBEDDING_DIMENSIONS) {
+  return { status: 200, json: { data: inputs.map((_, index) => ({ index, embedding: new Array(dims).fill(index / 10) })) } };
+}
+
+beforeAll(async () => {
+  server = createServer((req, res) => {
+    let raw = '';
+    req.on('data', (c) => (raw += c));
+    req.on('end', () => {
+      const body = raw ? JSON.parse(raw) : {};
+      seen.push({ path: req.url ?? '', auth: req.headers.authorization, body });
+      const next = script.shift() ?? ((b: { input?: string[] }) => embeddingResponse(b.input ?? []));
+      const r = next(body);
+      if (r === 'hang') return; // never answers
+      res.writeHead(r.status, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(r.json));
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, resolve));
+  baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+
+afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
+
+const adapter = (timeoutMs = 2000) => createOpenRouterAdapter({ apiKey: 'test-key', baseUrl, timeoutMs });
+
+describe('OpenRouter adapter', () => {
+  it('embeds in batches of 64, in order, sending the key only to the server', async () => {
+    seen.length = 0;
+    script = [];
+    const inputs = Array.from({ length: 70 }, (_, i) => `نص ${i}`);
+    const out = await adapter().embed('openai/text-embedding-3-small', inputs);
+    expect(out).toHaveLength(70);
+    expect(out.every((v) => v.length === EMBEDDING_DIMENSIONS)).toBe(true);
+    expect(seen.map((s) => (s.body as { input: string[] }).input.length)).toEqual([64, 6]);
+    expect(seen[0]!.auth).toBe('Bearer test-key');
+    expect((seen[0]!.body as { model: string }).model).toBe('openai/text-embedding-3-small');
+  });
+
+  it('retries a temporary failure (429, 503) and then succeeds', async () => {
+    seen.length = 0;
+    script = [() => ({ status: 429, json: { error: 'rate' } }), () => ({ status: 503, json: { error: 'busy' } })];
+    const out = await adapter().embed('m', ['a', 'b']);
+    expect(out).toHaveLength(2);
+    expect(seen).toHaveLength(3);
+  });
+
+  it('does not retry a permanent failure (401) and reports it as a service error', async () => {
+    seen.length = 0;
+    script = [() => ({ status: 401, json: { error: 'bad key' } })];
+    const err = await adapter().embed('m', ['a']).catch((e) => e);
+    expect(err).toBeInstanceOf(ServiceUnavailableError);
+    expect(err.retryable).toBe(false);
+    expect(seen).toHaveLength(1);
+  });
+
+  it('rejects embeddings of the wrong size (Vector(1536))', async () => {
+    script = [(b) => embeddingResponse(b.input ?? [], 3072)];
+    const err = await adapter().embed('m', ['a']).catch((e) => e);
+    expect(err).toBeInstanceOf(ServiceUnavailableError);
+    expect(String(err.message)).toContain('3072');
+  });
+
+  it('times out a request that never answers', async () => {
+    script = ['hang', 'hang', 'hang'].map(() => () => 'hang' as const);
+    const err = await adapter(200).embed('m', ['a']).catch((e) => e);
+    expect(err).toBeInstanceOf(ServiceUnavailableError);
+  }, 10_000);
+
+  it('sends images to a vision model and returns the text', async () => {
+    seen.length = 0;
+    script = [() => ({ status: 200, json: { choices: [{ message: { content: 'العِلْمُ نُورٌ' } }] } })];
+    const text = await adapter().complete('google/gemini-3.8-flash', 'Transcribe', { images: [{ data: Buffer.from([1, 2, 3]), mimeType: 'image/png' }] });
+    expect(text).toBe('العِلْمُ نُورٌ');
+    const content = (seen[0]!.body as { messages: Array<{ content: Array<{ type: string; image_url?: { url: string } }> }> }).messages[0]!.content;
+    expect(content[1]!.image_url!.url).toBe('data:image/png;base64,AQID');
+  });
+});

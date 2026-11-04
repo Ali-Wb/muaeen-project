@@ -10,7 +10,12 @@
   },
   "common": {
     "loading": "جارٍ التحميل…",
-    "retry": "حاول مرة أخرى"
+    "retry": "حاول مرة أخرى",
+    "cancel": "إلغاء",
+    "save": "حفظ",
+    "optional": "اختياري",
+    "show": "إظهار",
+    "hide": "إخفاء"
   },
   "field": {
     "email": "البريد الإلكتروني",
@@ -111,10 +116,30 @@
   },
   "courses": {
     "title": "المقررات",
-    "signedInAs": "مسجَّل الدخول باسم",
+    "count_zero": "لا مقررات",
+    "count_one": "مقرر واحد",
+    "count_two": "مقرران",
+    "count_few": "{{count}} مقررات",
+    "count_many": "{{count}} مقررًا",
+    "count_other": "{{count}} مقرر",
+    "loadFailed": "تعذَّر تحميل مقرراتك",
     "emptyTitle": "لا توجد مقررات بعد",
     "emptyText": "لكل مقرر تدرسه مساحة عمل خاصة هنا، فيها مادته وخطته ومعجمه.",
-    "loadFailed": "تعذَّر تحميل حسابك"
+    "archived_zero": "المؤرشفة ({{count}})",
+    "archived_one": "المؤرشفة ({{count}})",
+    "archived_two": "المؤرشفة ({{count}})",
+    "archived_few": "المؤرشفة ({{count}})",
+    "archived_many": "المؤرشفة ({{count}})",
+    "archived_other": "المؤرشفة ({{count}})",
+    "exam": "الاختبار",
+    "daysLeft_zero": "اليوم",
+    "daysLeft_one": "بعد يوم واحد",
+    "daysLeft_two": "بعد يومين",
+    "daysLeft_few": "بعد {{count}} أيام",
+    "daysLeft_many": "بعد {{count}} يومًا",
+    "daysLeft_other": "بعد {{count}} يوم",
+    "noExamDate": "لم يُحدَّد",
+    "completion": "المُنجَز"
   },
   "about": {
     "title": "عن مُعين",
@@ -143,5 +168,148 @@
     "emailRequired": "أدخِل بريدك الإلكتروني.",
     "emailInvalid": "هذا لا يبدو بريدًا إلكترونيًّا. راجِعه، مثل name@example.com.",
     "passwordRequired": "أدخِل كلمة المرور."
+  },
+  "workspace": {
+    "titleRequired": "أدخِل اسم المقرر.",
+    "createTitle": "مقرر جديد",
+    "renameTitle": "بيانات المقرر",
+    "courseTitle": "اسم المقرر",
+    "faculty": "الكلية",
+    "courseCode": "رمز المقرر",
+    "create": "مقرر جديد",
+    "createFirst": "أنشئ مقررك الأول",
+    "rename": "تعديل البيانات",
+    "archive": "أرشفة",
+    "unarchive": "استعادة",
+    "delete": "حذف المقرر",
+    "deleteTitle": "حذف هذا المقرر؟",
+    "deleteConfirm": "حذف المقرر",
+    "deleteText": "ستُحذَف مادته وتسجيلاته ونصوصه المفرَّغة وخطته وكل ما أُنشئ له حذفًا نهائيًّا، ولا يمكن التراجع عن ذلك.",
+    "deletedToast": "حُذف المقرر.",
+    "archivedToast": "أُرشِف المقرر، وتجده تحت «المؤرشفة».",
+    "restoredToast": "عاد المقرر إلى قائمتك.",
+    "archivedBadge": "مؤرشف",
+    "noDetails": "بلا كلية ولا رمز مقرر"
+  },
+  "settings": {
+    "title": "إعدادات الدراسة",
+    "saved": "حُفظت إعدادات الدراسة.",
+    "examDate": "تاريخ الاختبار",
+    "examDatePast": "تاريخ الاختبار في الماضي. اختر اليوم أو تاريخًا بعده.",
+    "hours": "الساعات المتاحة للدراسة",
+    "hoursHint": "لكل يوم، بأنصاف الساعات، حتى {{max}} ساعة.",
+    "hoursTotal": "{{hours}} ساعة في الأسبوع",
+    "hoursInvalid": "لكل يوم عددٌ من الساعات من 0 إلى {{max}}، بأنصاف الساعات (مثل 1.5).",
+    "depth": "عمق الدراسة",
+    "depthOption": {
+      "quick_review": "مراجعة سريعة",
+      "standard": "عادية",
+      "deep": "دراسة متعمِّقة"
+    },
+    "style": "طريقة التعلُّم المفضَّلة",
+    "styleOption": {
+      "video": "الفيديو",
+      "reading": "القراءة",
+      "practice": "التطبيق"
+    },
+    "save": "حفظ الإعدادات"
+  },
+  "upload": {
+    "title": "إضافة مادة المقرر",
+    "rules": "ملفات PDF وPowerPoint ‏(PPTX) وWord ‏(DOCX) والصور (PNG وJPEG) وتسجيلات المحاضرات (MP3 وM4A وWAV)، حتى {{limit}} ميغابايت لكل ملف، وعدة ملفات معًا.",
+    "choose": "اختيار الملفات",
+    "tooLarge": "حجم هذا الملف أكبر من {{limit}} ميغابايت. قسِّمه أو صغِّر حجمه ثم ارفعه مرة أخرى.",
+    "tooLargeWav": "هذا التسجيل أكبر من {{limit}} ميغابايت. ملفات WAV كبيرة جدًّا: احفظ التسجيل بصيغة MP3 أو M4A وارفعه بدلًا منه.",
+    "unsupported_type": "هذا النوع من الملفات غير مدعوم. ارفع مستندات PDF أو PPTX أو DOCX أو صور PNG أو JPEG، أو تسجيلات MP3 أو M4A أو WAV.",
+    "wrong_kind": "محتوى الملف لا يطابق اسمه. تأكَّد أنه الملف الذي تريد رفعه.",
+    "duplicate_file": "هذا الملف نفسه موجود في المقرر.",
+    "empty_file": "الملف فارغ. راجِعه ثم ارفعه مرة أخرى.",
+    "network": "انقطع الرفع. تحقَّق من اتصالك ثم حاول مرة أخرى.",
+    "state": {
+      "done": "رُفع",
+      "failed": "لم يُرفع"
+    }
+  },
+  "materials": {
+    "title": "المادة",
+    "emptyTitle": "لا توجد مادة بعد",
+    "emptyText": "ارفع شرائح المقرر وكتبه وملاحظاته وتسجيلاته.",
+    "open": "فتح",
+    "remove": "إزالة",
+    "openFailed": "تعذَّر فتح الملف. حاول مرة أخرى.",
+    "removeTitle": "إزالة هذا الملف؟",
+    "removeConfirm": "إزالة الملف",
+    "removeText": "سيُزال الملف وكل ما أُخذ منه (نصه وتفريغه وروابطه بالموضوعات).",
+    "type": {
+      "pdf": "PDF",
+      "pptx": "شرائح",
+      "docx": "Word",
+      "image": "صورة",
+      "audio": "تسجيل"
+    },
+    "pages_zero": "{{count}} صفحة",
+    "pages_one": "صفحة واحدة",
+    "pages_two": "صفحتان",
+    "pages_few": "{{count}} صفحات",
+    "pages_many": "{{count}} صفحة",
+    "pages_other": "{{count}} صفحة",
+    "slides_zero": "{{count}} شريحة",
+    "slides_one": "شريحة واحدة",
+    "slides_two": "شريحتان",
+    "slides_few": "{{count}} شرائح",
+    "slides_many": "{{count}} شريحة",
+    "slides_other": "{{count}} شريحة",
+    "status": {
+      "pending": "في الانتظار",
+      "processing": "قيد القراءة",
+      "completed": "جاهز",
+      "no_text": "لم يوجد نص",
+      "failed": "تعذَّر"
+    },
+    "transcription": {
+      "pending": "في الانتظار",
+      "processing": "قيد التفريغ",
+      "completed": "فُرِّغ",
+      "failed": "تعذَّر"
+    },
+    "problem": {
+      "scanned_pdf": "ملف PDF هذا بلا طبقة نصية، وغالبًا هو صفحات ممسوحة ضوئيًّا. ارفع الصفحات صورًا (PNG أو JPEG) لتُقرأ، أو ابحث عن نسخة PDF يمكن تحديد نصها.",
+      "garbled_text": "النص داخل ملف PDF هذا تالف ولا يمكن قراءته قراءة صحيحة. صدِّر الملف إلى PDF مرة أخرى من البرنامج الأصلي، أو ارفع الصفحات صورًا.",
+      "unreadable_image": "لم يوجد نص مقروء في هذه الصورة. التقط صورة أوضح للصفحة في إضاءة جيدة ثم ارفعها مرة أخرى.",
+      "empty_document": "لا يحتوي هذا الملف على نص. تأكَّد أنه الملف الذي تريد رفعه.",
+      "damaged_file": "تعذَّر فتح هذا الملف، وقد يكون تالفًا. احفظه مرة أخرى من البرنامج الأصلي ثم ارفعه.",
+      "service_unavailable": "خدمةٌ نعتمد عليها غير متاحة الآن. ملفك محفوظ، وسيُعالَج مرة أخرى إذا رفعته لاحقًا.",
+      "internal": "حدث خطأ أثناء قراءة هذا الملف. أزِله ثم ارفعه مرة أخرى."
+    }
+  },
+  "jobs": {
+    "title": "أعمال في الخلفية",
+    "kind": {
+      "ingest_document": "قراءة ملف",
+      "transcribe_recording": "تفريغ تسجيل",
+      "process_workspace": "بناء بيئة الدراسة",
+      "demo": "مهمة تجريبية"
+    },
+    "step": {
+      "ingest_document": {
+        "extract": "استخراج النص",
+        "embed": "تجهيزه للبحث",
+        "finish": "الإنهاء"
+      },
+      "demo": {
+        "prepare": "التحضير",
+        "read": "القراءة",
+        "think": "التفكير",
+        "write": "الكتابة",
+        "finish": "الإنهاء"
+      }
+    },
+    "status": {
+      "queued": "في الانتظار",
+      "running": "قيد التنفيذ",
+      "completed": "اكتمل",
+      "failed": "تعذَّر"
+    },
+    "retrying": "إعادة المحاولة (المحاولة {{attempt}})"
   }
 }

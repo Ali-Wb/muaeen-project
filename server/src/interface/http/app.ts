@@ -2,15 +2,31 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import express, { type Express } from 'express';
 import type { TokenVerifier } from '../../adapters/supabaseAuth';
+import type { FileStorage } from '../../adapters/storage';
+import type { RunnableKind } from '../../jobs/definitions';
+import type { JobStore } from '../../jobs/jobStore';
+import type { MaterialService } from '../../services/materials/materialService';
 import type { UserService } from '../../services/userService';
+import type { WorkspaceService } from '../../services/workspaceService';
 import { getHealth } from '../controllers/healthController';
+import { jobRoutes, workspaceJobsRoute } from '../controllers/jobsController';
+import { materialRoutes } from '../controllers/materialsController';
 import { meController } from '../controllers/meController';
+import { workspaceRoutes } from '../controllers/workspacesController';
 import { requireAuth } from '../middleware/auth';
 import { apiNotFound, errorHandler } from '../middleware/errors';
 
 export interface AppDependencies {
   verifier: TokenVerifier;
   users: UserService;
+  /** The rest are optional so tests can build only the part they exercise. */
+  workspaces?: WorkspaceService;
+  materials?: MaterialService;
+  jobs?: JobStore;
+  storage?: Pick<FileStorage, 'remove'>;
+  maxUploadBytes?: number;
+  enqueue?(input: { userId: string; workspaceId: string; kind: RunnableKind; subjectId: string | null }): Promise<string>;
+  cleanupLater?(paths: string[]): Promise<void>;
 }
 
 export interface AppOptions {
@@ -39,6 +55,24 @@ export function createApp(deps: AppDependencies, options: AppOptions = {}): Expr
   const me = meController(deps.users);
   api.get('/me', me.get);
   api.patch('/me', me.update);
+  api.get('/limits', (_req, res) => {
+    res.json({ maxUploadMb: Math.round((deps.maxUploadBytes ?? 50 * 1024 * 1024) / (1024 * 1024)) });
+  });
+
+  const cleanupLater = deps.cleanupLater ?? (async () => undefined);
+  if (deps.workspaces && deps.storage) {
+    api.use('/workspaces', workspaceRoutes({ workspaces: deps.workspaces, storage: deps.storage, cleanupLater }));
+  }
+  if (deps.materials && deps.storage && deps.enqueue) {
+    api.use(
+      '/workspaces/:id',
+      materialRoutes({ materials: deps.materials, storage: deps.storage, maxUploadBytes: deps.maxUploadBytes ?? 50 * 1024 * 1024, enqueue: deps.enqueue, cleanupLater }),
+    );
+  }
+  if (deps.jobs && deps.materials) {
+    api.use('/workspaces/:id', workspaceJobsRoute(deps.jobs, deps.materials.ownsWorkspace));
+    api.use('/jobs', jobRoutes(deps.jobs));
+  }
 
   api.use(apiNotFound);
   app.use('/api', api);

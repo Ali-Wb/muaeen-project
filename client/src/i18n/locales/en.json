@@ -10,7 +10,12 @@
   },
   "common": {
     "loading": "Loading…",
-    "retry": "Try again"
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "save": "Save",
+    "optional": "Optional",
+    "show": "Show",
+    "hide": "Hide"
   },
   "field": {
     "email": "Email address",
@@ -111,10 +116,19 @@
   },
   "courses": {
     "title": "Courses",
-    "signedInAs": "Signed in as",
+    "count_one": "{{count}} course",
+    "count_other": "{{count}} courses",
+    "loadFailed": "Your courses could not be loaded",
     "emptyTitle": "No courses yet",
     "emptyText": "Each course you study gets its own workspace here, with its material, plan and glossary.",
-    "loadFailed": "Your account could not be loaded"
+    "archived_one": "Archived ({{count}})",
+    "archived_other": "Archived ({{count}})",
+    "exam": "Exam",
+    "daysLeft_one": "in {{count}} day",
+    "daysLeft_other": "in {{count}} days",
+    "noExamDate": "Not set",
+    "completion": "Completed",
+    "daysLeft_zero": "today"
   },
   "about": {
     "title": "About Mu'een",
@@ -143,5 +157,140 @@
     "emailRequired": "Enter your email address.",
     "emailInvalid": "This does not look like an email address. Check it, for example name@example.com.",
     "passwordRequired": "Enter your password."
+  },
+  "workspace": {
+    "titleRequired": "Enter the course title.",
+    "createTitle": "New course",
+    "renameTitle": "Course details",
+    "courseTitle": "Course title",
+    "faculty": "Faculty",
+    "courseCode": "Course code",
+    "create": "New course",
+    "createFirst": "Create your first course",
+    "rename": "Edit details",
+    "archive": "Archive",
+    "unarchive": "Restore",
+    "delete": "Delete course",
+    "deleteTitle": "Delete this course?",
+    "deleteConfirm": "Delete course",
+    "deleteText": "Its material, recordings, transcripts, study plan and everything generated for it will be deleted for good. This cannot be undone.",
+    "deletedToast": "The course was deleted.",
+    "archivedToast": "The course was archived. You can find it under Archived.",
+    "restoredToast": "The course is back in your list.",
+    "archivedBadge": "Archived",
+    "noDetails": "No faculty or course code"
+  },
+  "settings": {
+    "title": "Study settings",
+    "saved": "Study settings saved.",
+    "examDate": "Exam date",
+    "examDatePast": "The exam date is in the past. Choose today or a later date.",
+    "hours": "Hours available for study",
+    "hoursHint": "For each day, in half-hours, up to {{max}}.",
+    "hoursTotal": "{{hours}} hours a week",
+    "hoursInvalid": "Each day needs a number of hours from 0 to {{max}}, in half-hours (for example 1.5).",
+    "depth": "Depth",
+    "depthOption": {
+      "quick_review": "Quick review",
+      "standard": "Standard",
+      "deep": "Deep study"
+    },
+    "style": "Preferred way to learn",
+    "styleOption": {
+      "video": "Video",
+      "reading": "Reading",
+      "practice": "Practice"
+    },
+    "save": "Save settings"
+  },
+  "upload": {
+    "title": "Add course material",
+    "rules": "PDF, PowerPoint (PPTX), Word (DOCX), photos (PNG, JPEG) and lecture recordings (MP3, M4A, WAV). Up to {{limit}} MB each; several at once.",
+    "choose": "Choose files",
+    "tooLarge": "This file is larger than {{limit}} MB. Split it or reduce its size, then upload it again.",
+    "tooLargeWav": "This recording is larger than {{limit}} MB. WAV files are very large: save the recording as MP3 or M4A and upload that instead.",
+    "unsupported_type": "This type of file is not supported. Upload PDF, PPTX, DOCX, PNG or JPEG documents, or MP3, M4A or WAV recordings.",
+    "wrong_kind": "The file's content does not match its name. Check that it is the file you meant to upload.",
+    "duplicate_file": "This exact file is already in this course.",
+    "empty_file": "The file is empty. Check it and upload it again.",
+    "network": "The upload was interrupted. Check your connection and try again.",
+    "state": {
+      "done": "Uploaded",
+      "failed": "Not uploaded"
+    }
+  },
+  "materials": {
+    "title": "Material",
+    "emptyTitle": "No material yet",
+    "emptyText": "Upload the slides, books, notes and recordings of this course.",
+    "open": "Open",
+    "remove": "Remove",
+    "openFailed": "The file could not be opened. Try again.",
+    "removeTitle": "Remove this file?",
+    "removeConfirm": "Remove file",
+    "removeText": "the file and everything taken from it (its text, transcript and links to topics) will be removed.",
+    "type": {
+      "pdf": "PDF",
+      "pptx": "Slides",
+      "docx": "Word",
+      "image": "Photo",
+      "audio": "Recording"
+    },
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages",
+    "slides_one": "{{count}} slide",
+    "slides_other": "{{count}} slides",
+    "status": {
+      "pending": "Waiting",
+      "processing": "Reading",
+      "completed": "Ready",
+      "no_text": "No text found",
+      "failed": "Failed"
+    },
+    "transcription": {
+      "pending": "Waiting",
+      "processing": "Transcribing",
+      "completed": "Transcribed",
+      "failed": "Failed"
+    },
+    "problem": {
+      "scanned_pdf": "This PDF has no text layer — it is probably a scan. Upload the pages as photos (PNG or JPEG) so they can be read, or find a PDF with selectable text.",
+      "garbled_text": "The text inside this PDF is damaged and cannot be read correctly. Export the file to PDF again from the original program, or upload the pages as photos.",
+      "unreadable_image": "No readable text was found in this photo. Take a sharper, well-lit photo of the page and upload it again.",
+      "empty_document": "This file contains no text. Check that it is the file you meant to upload.",
+      "damaged_file": "This file could not be opened; it may be damaged. Save it again from the original program and upload it again.",
+      "service_unavailable": "A service we rely on is unavailable right now. Your file is safe; it will be processed again when you upload it later.",
+      "internal": "Something went wrong while reading this file. Remove it and upload it again."
+    }
+  },
+  "jobs": {
+    "title": "Background work",
+    "kind": {
+      "ingest_document": "Reading a file",
+      "transcribe_recording": "Transcribing a recording",
+      "process_workspace": "Building the study environment",
+      "demo": "Test job"
+    },
+    "step": {
+      "ingest_document": {
+        "extract": "Extract the text",
+        "embed": "Prepare it for search",
+        "finish": "Finish"
+      },
+      "demo": {
+        "prepare": "Prepare",
+        "read": "Read",
+        "think": "Think",
+        "write": "Write",
+        "finish": "Finish"
+      }
+    },
+    "status": {
+      "queued": "Queued",
+      "running": "Running",
+      "completed": "Completed",
+      "failed": "Failed"
+    },
+    "retrying": "Retrying (attempt {{attempt}})"
   }
 }
