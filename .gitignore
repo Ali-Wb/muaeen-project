@@ -35,3 +35,6 @@ test-results/
 .idea/
 .DS_Store
 Thumbs.db
+
+# taste skill working files
+.taste-skill/
