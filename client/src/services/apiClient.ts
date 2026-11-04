@@ -3,11 +3,12 @@ import { supabase } from '../lib/supabase';
 
 /**
  * REST client. Every request carries the student's Supabase access token
- * (Arch §8). In development the browser calls /api on the Vite server, which
- * proxies to the API process; in production the API serves this app, so
- * VITE_API_URL is the same origin and is read only for production builds.
+ * (Arch §8). The API is called on the page's own address: in development the
+ * Vite server proxies /api to the API process, and in production the API
+ * serves this app itself (Arch §11). VITE_API_URL is only for an API hosted on
+ * another address and is empty by default.
  */
-const BASE = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
+const BASE = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
 export type ClientErrorCode = ApiErrorCode | 'network';
 

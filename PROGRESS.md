@@ -58,6 +58,21 @@ Covers: FR-1, FR-3, FR-4, FR-7, NFR-14 (ticked); FR-2 (built, needs the real Goo
 
 Open: Google sign-in and email delivery must be tested on the real Supabase project once `.env` exists (SETUP.md §1.6–1.7).
 
+### 5. Phase 1 verification (2026-11-04)
+
+Checked:
+1. **Fresh clone:** cloned `main` from GitHub into an empty folder (no `node_modules`, no build output) → `npm ci` → `npm run build` → typecheck, lint, 40 tests pass → `db:migrate` (11 migrations), `db:import-quran` (6,236 verses) and `db:verify` (all checks) on a brand-new Supabase PostgreSQL container → built API and worker start, `/api/health` ok, SPA served, `/api/me` without a token 401.
+2. **Secrets in the client bundle (NFR-17):** built with every variable set; none of the six server secrets appears in `client/dist` (only the public Supabase URL and publishable key do). Now repeatable with `npm run check:secrets`, which also caught a deliberately planted leak.
+3. **Token checks:** against the built API with a real GoTrue (ES256): no header, a Basic header, a token signed with another key, an HS256 token signed with the legacy secret and an expired token are all 401; a valid token is 200. Unit tests cover the same cases.
+4. **Tests:** 40 pass with the database tests (both on plain PostgreSQL 16 and on the Supabase image); 21 pass without a database (the rest skip).
+5. **UI review:** full account flow in the browser on the dev server and on the production build; every screen at 360px in English and Arabic without horizontal scroll; taste-skill lint 0 issues, inspector 0 FAIL on sign-in and sign-up.
+
+Fixed during the check:
+- The production build called the API on `VITE_API_URL` (another origin) and was blocked by the browser; the client now uses its own address and `VITE_API_URL` is empty by default (`.env.example`, SETUP.md, D17).
+- Earlier in this phase: the browser's own form validation (not localised) replaced by localised messages; migration 0010 made compatible with the real Supabase Storage schema; danger button uses a border instead of a shadow.
+
+Still open: run `db:migrate`, `db:import-quran` and the account flow on the real Supabase project, and test Google sign-in, once `.env` is filled in; `samples/` for the D3/D6/D16 checks.
+
 ## Functional requirements
 
 ### 3.2 Accounts and Interface
@@ -203,7 +218,7 @@ Open: Google sign-in and email delivery must be tested on the real Supabase proj
 - [x] **NFR-14** — Authentication shall be handled by Supabase Auth; the application shall never store passwords.
 - [ ] **NFR-15** — Database Row Level Security shall restrict every row of student data to its owner.
 - [ ] **NFR-16** — Uploaded files and lecture recordings shall be private to their owner and accessible only through time-limited links; recordings shall never be shared or published.
-- [ ] **NFR-17** — Keys for external services shall be kept on the server only and never sent to the browser.
+- [x] **NFR-17** — Keys for external services shall be kept on the server only and never sent to the browser.
 - [ ] **NFR-18** — All input shall be validated on the server, and database queries shall be parameterised.
 
 ### 4.4 Usability

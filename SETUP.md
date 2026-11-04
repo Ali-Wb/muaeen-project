@@ -171,7 +171,7 @@ When Railway gives you the app's address (e.g. `https://muaeen-production.up.rai
 
 1. Supabase → **Authentication → URL Configuration**: set **Site URL** to that address and make sure `https://<that address>/**` is in **Redirect URLs**.
 2. Google Cloud → **Google Auth Platform → Clients → Mu'een web**: add the address to **Authorized JavaScript origins**.
-3. In Railway's **Variables** tab, add the same variables as your `.env`, with `VITE_API_URL` set to the Railway address.
+3. In Railway's **Variables** tab, add the same variables as your `.env`. Leave `VITE_API_URL` empty: the Railway web service serves the app and the API on the same address.
 
 ---
 
