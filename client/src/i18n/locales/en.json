@@ -1,0 +1,36 @@
+{
+  "app": {
+    "name": "Mu'een",
+    "nameOther": "مُعين"
+  },
+  "language": {
+    "switchLabel": "Switch the interface to Arabic",
+    "switchTo": "العربية"
+  },
+  "home": {
+    "title": "Mu'een",
+    "lead": "A study environment for international students of the Islamic sciences. Your course material, explained in simplified Arabic and English side by side."
+  },
+  "status": {
+    "title": "Server status",
+    "api": "API server",
+    "checking": "Checking…",
+    "ok": "Running",
+    "down": "Not reachable",
+    "checkedAt": "Checked at {{time}}",
+    "downHelp": "The API server did not answer. Start it with npm run dev, then check again.",
+    "retry": "Check again"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "lead": "There is nothing at this address.",
+    "back": "Go to the start page"
+  },
+  "errors": {
+    "not_found": "We could not find what you asked for.",
+    "bad_request": "The request was not valid. Check what you entered and try again.",
+    "unauthorized": "Your session has ended. Sign in again to continue.",
+    "internal": "Something went wrong on our side. Try again in a moment.",
+    "network": "We could not reach the server. Check your connection and try again."
+  }
+}

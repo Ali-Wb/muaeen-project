@@ -1,0 +1,4 @@
+// Types shared by client and server. The server is the only producer of these
+// shapes; the client only reads them. RichText block types (CLAUDE.md G4) are
+// added here when the agents are built.
+export * from './api';

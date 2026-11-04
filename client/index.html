@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f4f3f1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Mu'een</title>
+    <script>
+      // Apply the remembered interface language before the first paint (FR-7),
+      // so an Arabic reader never sees the page flip from left-to-right.
+      try {
+        var lang = localStorage.getItem('muaeen.lang');
+        if (lang === 'ar') { document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl'; }
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

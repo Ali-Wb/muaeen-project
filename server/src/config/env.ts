@@ -1,0 +1,152 @@
+import { z } from 'zod';
+
+/**
+ * Environment schema. Every process (api and worker) validates the whole
+ * environment at start-up and refuses to run if anything is missing, so a
+ * misconfiguration is found immediately rather than on the first request.
+ * Variable names and meanings are documented in .env.example and SETUP.md.
+ */
+const required = (hint: string) => z.string({ error: `is missing (${hint})` }).trim().min(1, `is empty (${hint})`);
+
+const url = (hint: string) =>
+  required(hint).refine((v) => URL.canParse(v), `is not a valid URL (${hint})`);
+
+const modelId = (agent: string) => required(`OpenRouter model ID for ${agent}, see DECISIONS.md D4`);
+
+const envSchema = z.object({
+  PORT: z.coerce.number({ error: 'must be a number' }).int().positive().default(3000),
+
+  SUPABASE_URL: url('Supabase Project URL, SETUP.md §1.2'),
+  SUPABASE_ANON_KEY: required('Supabase publishable key, SETUP.md §1.2'),
+  SUPABASE_SERVICE_ROLE_KEY: required('Supabase secret key, SETUP.md §1.2'),
+  DATABASE_URL: required('Supabase Session pooler connection string, SETUP.md §1.3').refine(
+    (v) => /^postgres(ql)?:\/\//.test(v),
+    'must start with postgresql:// (SETUP.md §1.3)',
+  ),
+
+  OPENROUTER_API_KEY: required('OpenRouter key, SETUP.md §3.1'),
+  YOUTUBE_API_KEY: required('YouTube Data API v3 key, SETUP.md §2'),
+  TAVILY_API_KEY: required('Tavily key, SETUP.md §3.2'),
+
+  STT_PROVIDER: z.enum(['deepgram'], { error: 'must be "deepgram" (DECISIONS.md D1)' }),
+  DEEPGRAM_API_KEY: required('Deepgram key, SETUP.md §3.3'),
+  DEEPGRAM_MODEL: required('Deepgram model, e.g. nova-3'),
+  STT_LANGUAGE: required('transcription language code, e.g. ar'),
+
+  // CLAUDE.md G10
+  MAX_UPLOAD_MB: z.coerce.number({ error: 'must be a number' }).positive().default(50),
+
+  // NFR-32: one model per agent, from configuration.
+  MODEL_STRUCTURE_EXTRACTOR: modelId('Structure Extractor'),
+  MODEL_SUMMARISER: modelId('Summariser'),
+  MODEL_TERMINOLOGY: modelId('Terminology'),
+  MODEL_STUDY_PLANNER: modelId('Study Planner'),
+  MODEL_RESOURCE_FINDER: modelId('Resource Finder'),
+  MODEL_QUIZ_GENERATOR: modelId('Quiz Generator'),
+  MODEL_WRITING_COACH: modelId('Writing Coach'),
+  MODEL_SIMPLIFIER: modelId('Simplifier'),
+  MODEL_TUTOR: modelId('Tutor'),
+  MODEL_RULING_CLASSIFIER: modelId('ruling classifier'),
+  MODEL_OCR: modelId('OCR'),
+  EMBEDDING_MODEL: required('embedding model, DECISIONS.md D5'),
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+export interface Config {
+  port: number;
+  maxUploadBytes: number;
+  supabase: { url: string; anonKey: string; serviceRoleKey: string };
+  databaseUrl: string;
+  openRouter: { apiKey: string };
+  youtube: { apiKey: string };
+  tavily: { apiKey: string };
+  stt: { provider: 'deepgram'; language: string; deepgram: { apiKey: string; model: string } };
+  models: {
+    structureExtractor: string;
+    summariser: string;
+    terminology: string;
+    studyPlanner: string;
+    resourceFinder: string;
+    quizGenerator: string;
+    writingCoach: string;
+    simplifier: string;
+    tutor: string;
+    rulingClassifier: string;
+    ocr: string;
+    embedding: string;
+  };
+}
+
+export class ConfigError extends Error {
+  constructor(public readonly problems: string[]) {
+    super(
+      [
+        'Configuration is invalid. Fix these in .env (see .env.example and SETUP.md):',
+        ...problems.map((p) => `  - ${p}`),
+      ].join('\n'),
+    );
+    this.name = 'ConfigError';
+  }
+}
+
+/** Server secrets that must never be exposed under a VITE_ name (NFR-17). */
+const SECRET_KEYS = [
+  'SUPABASE_SERVICE_ROLE_KEY',
+  'DATABASE_URL',
+  'OPENROUTER_API_KEY',
+  'YOUTUBE_API_KEY',
+  'TAVILY_API_KEY',
+  'DEEPGRAM_API_KEY',
+] as const;
+
+/** Validates the environment and returns a typed configuration, or throws ConfigError listing every problem. */
+export function parseConfig(source: Record<string, string | undefined>): Config {
+  const problems: string[] = [];
+
+  // NFR-17: Vite copies every VITE_* variable into the browser bundle.
+  for (const [name, value] of Object.entries(source)) {
+    if (!name.startsWith('VITE_') || !value) continue;
+    if (SECRET_KEYS.some((secret) => source[secret] && source[secret] === value)) {
+      problems.push(`${name} contains a server secret; VITE_ variables are public (NFR-17)`);
+    }
+  }
+
+  const result = envSchema.safeParse(source);
+  if (!result.success) {
+    for (const issue of result.error.issues) {
+      problems.push(`${issue.path.join('.') || '(environment)'} ${issue.message}`);
+    }
+  }
+  if (problems.length > 0 || !result.success) throw new ConfigError(problems);
+
+  const e = result.data;
+  return {
+    port: e.PORT,
+    maxUploadBytes: Math.round(e.MAX_UPLOAD_MB * 1024 * 1024),
+    supabase: { url: e.SUPABASE_URL, anonKey: e.SUPABASE_ANON_KEY, serviceRoleKey: e.SUPABASE_SERVICE_ROLE_KEY },
+    databaseUrl: e.DATABASE_URL,
+    openRouter: { apiKey: e.OPENROUTER_API_KEY },
+    youtube: { apiKey: e.YOUTUBE_API_KEY },
+    tavily: { apiKey: e.TAVILY_API_KEY },
+    stt: {
+      provider: e.STT_PROVIDER,
+      language: e.STT_LANGUAGE,
+      deepgram: { apiKey: e.DEEPGRAM_API_KEY, model: e.DEEPGRAM_MODEL },
+    },
+    models: {
+      structureExtractor: e.MODEL_STRUCTURE_EXTRACTOR,
+      summariser: e.MODEL_SUMMARISER,
+      terminology: e.MODEL_TERMINOLOGY,
+      studyPlanner: e.MODEL_STUDY_PLANNER,
+      resourceFinder: e.MODEL_RESOURCE_FINDER,
+      quizGenerator: e.MODEL_QUIZ_GENERATOR,
+      writingCoach: e.MODEL_WRITING_COACH,
+      simplifier: e.MODEL_SIMPLIFIER,
+      tutor: e.MODEL_TUTOR,
+      rulingClassifier: e.MODEL_RULING_CLASSIFIER,
+      ocr: e.MODEL_OCR,
+      embedding: e.EMBEDDING_MODEL,
+    },
+  };
+}

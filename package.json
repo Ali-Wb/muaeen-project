@@ -1,0 +1,33 @@
+{
+  "name": "muaeen",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "concurrently --kill-others-on-fail --names client,api,worker --prefix-colors cyan,green,magenta \"npm run dev -w client\" \"npm run dev:api -w server\" \"npm run dev:worker -w server\"",
+    "build": "npm run build -w client && npm run build -w server",
+    "start": "npm run start:api -w server",
+    "start:worker": "npm run start:worker -w server",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.0.0",
+    "concurrently": "^10.0.6",
+    "eslint": "^10.14.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.72.1",
+    "vitest": "^5.1.0"
+  }
+}

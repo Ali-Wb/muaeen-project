@@ -1,0 +1,264 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+p,
+dl,
+dd {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Shell: no sidebar yet; a plain top bar over a centred column ---------- */
+
+.topbar {
+  height: var(--topbar-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  max-width: calc(var(--column) + 2 * var(--pad));
+  margin: 0 auto;
+  padding: 0 var(--pad);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  min-height: 44px;
+}
+
+.wordmark-mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-control);
+  background: var(--primary);
+  color: var(--ground);
+  font-size: 18px;
+  line-height: 1;
+  padding-bottom: 4px;
+}
+
+.wordmark-name {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.wordmark-other {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.canvas {
+  max-width: calc(var(--column) + 2 * var(--pad));
+  margin: 0 auto;
+  padding: 32px var(--pad) 64px;
+  display: grid;
+  gap: 32px;
+}
+
+/* ---------- Title row ---------- */
+
+.title-row {
+  display: grid;
+  gap: 8px;
+}
+
+h1 {
+  font-size: var(--fs-title);
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+:root[lang='ar'] h1 {
+  letter-spacing: 0;
+}
+
+.lead {
+  color: var(--muted);
+  font-size: calc(var(--fs-body) + 2px);
+  line-height: 1.6;
+  max-width: 62ch;
+}
+
+/* ---------- Panel ---------- */
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 20px;
+  display: grid;
+  gap: 16px;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+}
+
+h2 {
+  font-size: var(--fs-section);
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.panel-note {
+  color: var(--muted);
+}
+
+.status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px var(--gap);
+  min-height: var(--row-height);
+  border-top: 1px solid var(--rule);
+  padding-top: 12px;
+}
+
+.status-row dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.meta {
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+/* ---------- Controls ---------- */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-height);
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, transform 80ms ease;
+}
+
+.button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.button:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+.button-primary {
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+
+.button-primary:hover:not(:disabled) {
+  background: #2e2e2e;
+}
+
+.button-secondary {
+  background: var(--raised);
+  color: var(--text);
+}
+
+.button-secondary:hover {
+  background: #e2e2e2;
+}
+
+.pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.pill-positive {
+  background: var(--pill-positive-bg);
+  color: var(--pill-positive-ink);
+}
+
+.pill-negative {
+  background: var(--pill-negative-bg);
+  color: var(--pill-negative-ink);
+}
+
+.pill-neutral {
+  background: var(--pill-neutral-bg);
+  color: var(--pill-neutral-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+}
+
+/* ---------- Phone (NFR-21: 360px and up) ---------- */
+
+@media (max-width: 480px) {
+  :root {
+    --pad: 16px;
+  }
+  .canvas {
+    padding-top: 24px;
+    gap: 24px;
+  }
+  .wordmark-other {
+    display: none;
+  }
+  .button {
+    min-height: 44px;
+  }
+}

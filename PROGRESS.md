@@ -4,7 +4,25 @@ Checklist of every requirement in docs/Muaeen_Requirements.pdf (78 functional, 3
 
 ## Build log
 
-_Nothing built yet._
+### 1. Project skeleton (2026-11-04)
+
+Built:
+- npm workspaces `client/` (React 19 + Vite + TypeScript, React Router, TanStack Query, i18next), `server/` (Express 5 + TypeScript), `shared/` (API types).
+- Server entry points `src/api.ts` (REST under `/api`, serves the built client with SPA fallback, WebSocket upgrade gateway, SSE helper) and `src/worker.ts` (validates config, idle until the job queue is added). Layer folders per Arch §5.1: `interface/` (middleware, controllers, http, streaming), `services/`, `agents/`, `guard/`, `adapters/`, plus `server/prompts/`.
+- Config module: loads `.env`, validates every variable with zod, lists all problems and exits (fail fast); refuses a server secret under a `VITE_` name.
+- `GET /api/health`; JSON 404 for unknown API routes; JSON error handler with stable error codes.
+- Client: app shell with the product mark, English/Arabic switch with full RTL, language remembered on the device and applied before first paint; start page showing the API status with loading, running and not-reachable states; 404 page. All strings in `client/src/i18n/locales/{en,ar}.json`.
+- Root scripts: `dev` (client + api + worker), `build`, `start`, `start:worker`, `typecheck`, `lint`, `test`. Vite proxies `/api` (including WebSocket) to the API process.
+- Tests (Vitest): health endpoint, unknown route, config validation (missing variables, `VITE_` secret leak).
+
+Verified: typecheck, lint, 5 tests pass; `npm run dev` starts all three processes; `/api/health` returns ok directly and through the Vite proxy; production build serves the SPA and deep links; screenshots in English and Arabic at 1440px and 360px (no horizontal scroll, RTL mirrored, no console errors); taste-skill lint 0 issues, inspector 0 FAIL (1 WARN: the placeholder start page is short, by design until the workspace list replaces it).
+
+Requirements touched (partial, not yet ticked): FR-7 (switch + RTL + remembered on the device; saving the choice to the account comes with accounts), NFR-17 (secrets only in server config, guard against `VITE_` leaks), NFR-19/NFR-20/NFR-21/NFR-25 (bilingual shell, Arabic font, 360px, AA contrast), NFR-24 (error codes mapped to localised messages), NFR-34 (no in-memory sessions).
+
+Open:
+- `.env` is not filled in yet; the run above used placeholder values (no outside service is called yet).
+- `samples/` does not exist yet (needed for D3 and D6 checks).
+- `tsx watch` does not restart when `.env` changes; restart `npm run dev` after editing it.
 
 ## Functional requirements
 

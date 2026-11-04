@@ -86,3 +86,14 @@ All IDs verified on https://openrouter.ai/api/v1/models on 2026-11-04; all suppo
 
 - **Choice:** configure custom SMTP in Supabase Auth (SETUP.md §1.6).
 - **Why:** without it, Supabase's default email service only delivers to members of the project's team and is limited to 2 messages per hour, so registration confirmation and password reset (FR-1, FR-4) would not reach students.
+
+## D13 — Interface style and typefaces
+
+- **Style:** taste skill app style **Achromatic ledger** (seed 1737063322): chrome without colour, near-black primary action, one hue (`#1d5fbf`) reserved for the main data element, tight radii (8 / 6), no shadows at rest. Chosen over "Editorial greeting" because Mu'een is used in long reading sessions where the course text, not the chrome, must carry the colour. Face: a stone ground (`#f4f3f1`, like a book page) instead of `#f8f8f8`.
+- **Typefaces:** one stack for both languages, `Geist` then `Noto Naskh Arabic`, self-hosted through `@fontsource` (no font CDN). Geist has no Arabic glyphs, so Arabic letters fall through to Noto Naskh Arabic, whose tashkeel is clear (NFR-20), while Latin words inside Arabic text stay in Geist. Arabic interface text is set larger (body 17px / 30px line height) than Latin (14px / 20px) so the marks above and below the letters stay legible on a phone.
+- Tokens live in `client/src/styles/tokens.css`.
+
+## D14 — Tooling versions
+
+- **TypeScript 6.0.x**, not 7.x: `typescript-eslint` 8.72 supports TypeScript `<6.1.0` only.
+- npm workspaces (`shared`, `server`, `client`); the server is run with `tsx` in development and bundled with `tsup` (two entry points, `dist/api.js` and `dist/worker.js`); the client with Vite; tests with Vitest; lint with ESLint + typescript-eslint.
