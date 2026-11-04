@@ -5,26 +5,132 @@
   },
   "language": {
     "switchLabel": "Switch the interface to Arabic",
-    "switchTo": "العربية"
+    "switchTo": "العربية",
+    "saveFailed": "The language changed on this device, but we could not save it to your account. It will be saved next time you open Mu'een."
   },
-  "home": {
-    "title": "Mu'een",
-    "lead": "A study environment for international students of the Islamic sciences. Your course material, explained in simplified Arabic and English side by side."
+  "common": {
+    "loading": "Loading…",
+    "retry": "Try again"
   },
-  "status": {
-    "title": "Server status",
-    "api": "API server",
-    "checking": "Checking…",
-    "ok": "Running",
-    "down": "Not reachable",
-    "checkedAt": "Checked at {{time}}",
-    "downHelp": "The API server did not answer. Start it with npm run dev, then check again.",
-    "retry": "Check again"
+  "field": {
+    "email": "Email address",
+    "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
+  },
+  "dialog": {
+    "close": "Close"
+  },
+  "toast": {
+    "dismiss": "Dismiss"
+  },
+  "nav": {
+    "label": "Main",
+    "courses": "Courses",
+    "about": "About Mu'een",
+    "openMenu": "Open the menu",
+    "menu": "Menu"
+  },
+  "account": {
+    "signOut": "Sign out"
+  },
+  "auth": {
+    "continueWithGoogle": "Continue with Google",
+    "orWithEmail": "or with your email address"
+  },
+  "authAside": {
+    "title": "Your courses, in Arabic you can follow",
+    "reading": {
+      "title": "Reading",
+      "text": "Any passage of your books and slides, explained in simplified Arabic and English side by side."
+    },
+    "lectures": {
+      "title": "Lectures",
+      "text": "Transcribe a lecture live or from a recording, then search it and replay any sentence."
+    },
+    "terminology": {
+      "title": "Terminology",
+      "text": "Terms of fiqh, hadith and usul explained in their technical sense, gathered into a course glossary."
+    },
+    "writing": {
+      "title": "Writing",
+      "text": "Practise exam answers in Arabic and get separate feedback on language and on content."
+    }
+  },
+  "signIn": {
+    "title": "Sign in",
+    "lead": "Continue with your courses where you left off.",
+    "forgot": "Forgot your password?",
+    "submit": "Sign in",
+    "noAccount": "New to Mu'een?",
+    "toSignUp": "Create an account"
+  },
+  "signUp": {
+    "title": "Create your account",
+    "lead": "One account holds all your course workspaces.",
+    "passwordRule": "At least {{count}} characters.",
+    "passwordTooShort": "Your password is too short. Use at least {{count}} characters.",
+    "beforeYouStart": "Before you start",
+    "submit": "Create account",
+    "haveAccount": "Already have an account?",
+    "toSignIn": "Sign in",
+    "checkEmailTitle": "Confirm your email",
+    "checkEmailBefore": "We sent a confirmation link to",
+    "checkEmailAfter": "Open it on this device to finish creating your account. If it has not arrived in a few minutes, check your spam folder.",
+    "backToSignIn": "Back to sign in"
+  },
+  "disclaimer": {
+    "recording": "Recording a lecture requires the lecturer's permission. You are responsible for asking for it before you record.",
+    "studyAid": "Mu'een is a study aid, not a religious authority. It explains your course material and does not replace the lecturers of your course."
+  },
+  "forgot": {
+    "title": "Reset your password",
+    "lead": "Enter the email address of your account and we will send you a link to choose a new password.",
+    "submit": "Send reset link",
+    "sentBefore": "If an account exists for",
+    "sentAfter": ", a link to choose a new password is on its way. Open it on this device. The link works once.",
+    "backToSignIn": "Back to sign in"
+  },
+  "reset": {
+    "title": "Choose a new password",
+    "lead": "Enter the password you want to use from now on.",
+    "newPassword": "New password",
+    "submit": "Save new password",
+    "done": "Your password has been changed.",
+    "requestNew": "Send me a new link"
+  },
+  "authErrors": {
+    "invalidCredentials": "The email address or password is not right. Check both and try again, or reset your password.",
+    "emailNotConfirmed": "Your email address is not confirmed yet. Open the link we sent you, then sign in.",
+    "weakPassword": "This password is too weak. Choose a longer password that is harder to guess.",
+    "samePassword": "The new password is the same as the old one. Choose a different password.",
+    "rateLimited": "Too many attempts in a short time. Wait a few minutes, then try again.",
+    "linkExpired": "This link has expired or was already used. Ask for a new link and open it on this device.",
+    "network": "We could not reach the server. Check your internet connection and try again.",
+    "unknown": "Something went wrong while signing you in. Try again in a moment."
+  },
+  "courses": {
+    "title": "Courses",
+    "signedInAs": "Signed in as",
+    "emptyTitle": "No courses yet",
+    "emptyText": "Each course you study gets its own workspace here, with its material, plan and glossary.",
+    "loadFailed": "Your account could not be loaded"
+  },
+  "about": {
+    "title": "About Mu'een",
+    "lead": "Mu'een (مُعين, \"the one who assists\") helps international students of the Islamic sciences understand course material taught in Arabic.",
+    "aidTitle": "A study aid",
+    "rulings": "Mu'een does not give religious rulings. For a ruling, ask your lecturers or qualified scholars.",
+    "recordingTitle": "Recording lectures",
+    "quranTitle": "Quran text",
+    "quranText": "Mu'een never lets the AI write the text of a Quranic verse. Every verse is shown exactly as in a verified digital Quran text.",
+    "quranSource": "Quran text: Tanzil Quran Text (Uthmani, version 1.1), © 2007–2026",
+    "quranLicence": ", licensed under Creative Commons Attribution 3.0. Used verbatim, without changes."
   },
   "notFound": {
     "title": "Page not found",
     "lead": "There is nothing at this address.",
-    "back": "Go to the start page"
+    "back": "Go to your courses"
   },
   "errors": {
     "not_found": "We could not find what you asked for.",
@@ -32,5 +138,10 @@
     "unauthorized": "Your session has ended. Sign in again to continue.",
     "internal": "Something went wrong on our side. Try again in a moment.",
     "network": "We could not reach the server. Check your connection and try again."
+  },
+  "validation": {
+    "emailRequired": "Enter your email address.",
+    "emailInvalid": "This does not look like an email address. Check it, for example name@example.com.",
+    "passwordRequired": "Enter your password."
   }
 }

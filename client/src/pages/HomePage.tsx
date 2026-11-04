@@ -1,51 +1,36 @@
-import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { api } from '../services/apiClient';
+import { useProfile } from '../auth/useProfile';
+import { EmptyState } from '../components/ui/EmptyState';
+import { Notice } from '../components/ui/Notice';
+import { Button } from '../components/ui/Button';
+import { ApiError } from '../services/apiClient';
 
-/** Start page. Shows what Mu'een is and whether the API process answers. */
+/** The student's courses (FR-9). Workspaces are created in the next step; until then the list is empty. */
 export function HomePage() {
-  const { t, i18n } = useTranslation();
-  const health = useQuery({ queryKey: ['health'], queryFn: api.health, retry: false });
-
-  const checkedAt = health.dataUpdatedAt || health.errorUpdatedAt;
-  const time = checkedAt
-    ? new Intl.DateTimeFormat(i18n.resolvedLanguage, { timeStyle: 'medium' }).format(checkedAt)
-    : null;
-
-  let state: 'checking' | 'ok' | 'down' = 'checking';
-  if (health.isSuccess) state = 'ok';
-  else if (health.isError) state = 'down';
+  const { t } = useTranslation();
+  const profile = useProfile();
+  const errorCode = profile.error instanceof ApiError ? profile.error.code : 'internal';
 
   return (
     <>
       <div className="title-row">
-        <h1>{t('home.title')}</h1>
-        <p className="lead">{t('home.lead')}</p>
+        <h1>{t('courses.title')}</h1>
+        {profile.data && (
+          <p className="lead">
+            {t('courses.signedInAs')} <bdi dir="ltr">{profile.data.email}</bdi>
+          </p>
+        )}
       </div>
-
-      <section className="panel" aria-labelledby="status-title">
-        <div className="panel-header">
-          <h2 id="status-title">{t('status.title')}</h2>
-          <button
-            type="button"
-            className="button button-primary"
-            onClick={() => void health.refetch()}
-            disabled={health.isFetching}
-          >
-            {t('status.retry')}
-          </button>
-        </div>
-        <dl className="status-row" aria-live="polite">
-          <dt>{t('status.api')}</dt>
-          <dd>
-            <span className={`pill pill-${state === 'ok' ? 'positive' : state === 'down' ? 'negative' : 'neutral'}`}>
-              {t(`status.${health.isFetching && !health.isSuccess ? 'checking' : state}`)}
-            </span>
-            {time && <span className="meta num">{t('status.checkedAt', { time })}</span>}
-          </dd>
-        </dl>
-        {state === 'down' && <p className="panel-note">{t('status.downHelp')}</p>}
-      </section>
+      {profile.isError ? (
+        <Notice tone="error" title={t('courses.loadFailed')}>
+          <p>{t(`errors.${errorCode}`)}</p>
+          <Button variant="secondary" onClick={() => void profile.refetch()}>
+            {t('common.retry')}
+          </Button>
+        </Notice>
+      ) : (
+        <EmptyState title={t('courses.emptyTitle')}>{t('courses.emptyText')}</EmptyState>
+      )}
     </>
   );
 }

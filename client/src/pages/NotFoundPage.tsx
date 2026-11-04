@@ -8,7 +8,9 @@ export function NotFoundPage() {
       <h1>{t('notFound.title')}</h1>
       <p className="lead">{t('notFound.lead')}</p>
       <p>
-        <Link to="/">{t('notFound.back')}</Link>
+        <Link to="/" className="text-link">
+          {t('notFound.back')}
+        </Link>
       </p>
     </div>
   );

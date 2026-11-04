@@ -1,23 +1,26 @@
 /*
  * Design tokens — app style "Achromatic ledger" (taste skill, seed 1737063322, DECISIONS.md D13).
  * The chrome holds no colour; the one hue (--chart-3) is reserved for the main data element.
- * Face: a paper-toned ground (a book page) instead of the style's #f8f8f8.
- * Every text colour reaches 4.5:1 on the surface it sits on (NFR-25).
+ * Face: a stone ground (a book page) instead of the style's #f8f8f8.
+ * Every text colour reaches 4.5:1 on the surface it sits on (NFR-25); see DECISIONS.md D17.
  */
 :root {
   --ground: #f4f3f1;
   --surface: #ffffff;
-  --raised: #eeeeee;
-  --active: #e9e9e9;
-  --border: #e6e6e6;
-  --rule: #f0f0f0;
-  --control: #d4d4d4;
+  --raised: #eaeae8;
+  --raised-hover: #e0e0de;
+  --active: #e3e2df;
+  --border: #e3e2df;
+  --rule: #efefed;
+  --control: #c9c9c6;
+  --control-hover: #a9a9a6;
   --text: #0a0a0a;
-  --muted: #5f5f5f;
+  --muted: #595959;
   --primary: #141414;
+  --primary-hover: #2e2e2e;
   --primary-ink: #ffffff;
   --positive: #2e7d32;
-  --negative: #c4242a;
+  --negative: #b3261e;
   --warning: #92400e;
   --chart-1: #141414;
   --chart-2: #8a8a8a;
@@ -34,12 +37,14 @@
 
   --radius-card: 8px;
   --radius-control: 6px;
-  --row-height: 44px;
   --gap: 12px;
   --pad: 24px;
-  --control-height: 36px;
-  --topbar-height: 56px;
-  --column: 760px;
+  --canvas-pad: 40px;
+  --control-height: 40px;
+  --input-height: 44px;
+  --sidebar-width: 240px;
+  --column: 960px;
+  --auth-width: 1088px;
 
   /*
    * One stack for both languages: Geist has no Arabic glyphs, so Arabic letters fall through to
@@ -49,16 +54,22 @@
   --font: 'Geist Variable', 'Noto Naskh Arabic Variable', system-ui, sans-serif;
   --fs-title: 24px;
   --fs-section: 16px;
-  --fs-body: 14px;
-  --fs-small: 12px;
-  --lh-body: 20px;
+  --fs-aside-title: 24px;
+  --fs-lead: 16px;
+  --fs-body: 15px;
+  --fs-small: 13px;
+  --lh-body: 22px;
+  --lh-lead: 1.6;
 }
 
 /* Arabic needs more size and line height than Latin for the marks above and below the letters to stay legible on a phone (NFR-20). */
 :root[lang='ar'] {
-  --fs-title: 28px;
-  --fs-section: 18px;
-  --fs-body: 17px;
-  --fs-small: 14px;
-  --lh-body: 30px;
+  --fs-title: 30px;
+  --fs-section: 19px;
+  --fs-aside-title: 28px;
+  --fs-lead: 19px;
+  --fs-body: 18px;
+  --fs-small: 15px;
+  --lh-body: 32px;
+  --lh-lead: 1.8;
 }

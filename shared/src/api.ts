@@ -6,6 +6,21 @@ export interface HealthResponse {
   time: string;
 }
 
+export type InterfaceLanguage = 'en' | 'ar';
+
+/** GET /api/me, PATCH /api/me */
+export interface Profile {
+  id: string;
+  email: string;
+  displayName: string | null;
+  interfaceLang: InterfaceLanguage;
+}
+
+/** PATCH /api/me body */
+export interface UpdateProfileRequest {
+  interfaceLang: InterfaceLanguage;
+}
+
 /**
  * Body of every error response from the API. `code` is stable and is mapped to
  * a localised message in the client (NFR-24); `message` is for logs only.

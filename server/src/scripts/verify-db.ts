@@ -50,8 +50,12 @@ try {
   const fn = await client.query(`select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'match_chunks'`);
   check(fn.rowCount === 1, 'function public.match_chunks');
 
-  const bucket = await client.query<{ public: boolean }>('select public from storage.buckets where id = $1', [STORAGE_BUCKET]);
-  check(bucket.rowCount === 1 && bucket.rows[0]?.public === false, `private Storage bucket "${STORAGE_BUCKET}"`);
+  // `public` exists once the Storage service has migrated its schema (always on hosted Supabase).
+  const bucket = await client.query<{ is_public: boolean | null }>(
+    `select (to_jsonb(b) ->> 'public')::boolean as is_public from storage.buckets b where id = $1`,
+    [STORAGE_BUCKET],
+  );
+  check(bucket.rowCount === 1 && bucket.rows[0]?.is_public !== true, `private Storage bucket "${STORAGE_BUCKET}"`);
 
   const queue = await client.query(`select 1 from information_schema.tables where table_schema = 'pgboss' and table_name = 'version'`);
   check(queue.rowCount === 1, 'job queue schema pgboss');

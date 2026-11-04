@@ -1,11 +1,8 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import pg from 'pg';
+import type pg from 'pg';
 import { PgBoss } from 'pg-boss';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { migrate } from './migrator';
 import { STUDENT_TABLES } from './schema';
+import { createTestDatabase, hasLocalTestDatabase, type TestDatabase } from './testDatabase';
 
 /**
  * Behaviour of the schema on a throw-away local database: Row Level Security
@@ -13,9 +10,6 @@ import { STUDENT_TABLES } from './schema';
  * match_chunks, and the job queue. Runs only when TEST_DATABASE_URL points at a
  * local PostgreSQL with pgvector (it creates and drops its own database).
  */
-const adminUrl = process.env.TEST_DATABASE_URL;
-const isLocal = adminUrl ? ['localhost', '127.0.0.1'].includes(new URL(adminUrl).hostname) : false;
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 
 const A = '00000000-0000-4000-8000-00000000000a';
 const B = '00000000-0000-4000-8000-00000000000b';
@@ -26,8 +20,8 @@ function vec(hot: number): string {
   return `[${v.join(',')}]`;
 }
 
-describe.skipIf(!isLocal)('database schema (local PostgreSQL)', () => {
-  const dbName = `muaeen_test_${process.pid}`;
+describe.skipIf(!hasLocalTestDatabase)('database schema (local PostgreSQL)', () => {
+  let testDb: TestDatabase;
   let db: pg.Client;
   let dbUrl: string;
 
@@ -44,19 +38,9 @@ describe.skipIf(!isLocal)('database schema (local PostgreSQL)', () => {
   }
 
   beforeAll(async () => {
-    const admin = new pg.Client({ connectionString: adminUrl });
-    await admin.connect();
-    await admin.query(`drop database if exists ${dbName}`);
-    await admin.query(`create database ${dbName}`);
-    await admin.end();
-
-    const url = new URL(adminUrl!);
-    url.pathname = `/${dbName}`;
-    dbUrl = url.toString();
-    db = new pg.Client({ connectionString: dbUrl });
-    await db.connect();
-    await db.query(readFileSync(path.join(root, 'supabase/local/supabase-shim.sql'), 'utf8'));
-    await migrate(db, path.join(root, 'supabase/migrations'), () => undefined);
+    testDb = await createTestDatabase('schema');
+    db = testDb.client;
+    dbUrl = testDb.url;
 
     // Two students register; the trigger creates their users rows.
     await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, 'a@example.edu', '{"full_name":"Student A"}'), ($2, 'b@example.edu', '{}')`, [A, B]);
@@ -81,12 +65,7 @@ describe.skipIf(!isLocal)('database schema (local PostgreSQL)', () => {
   });
 
   afterAll(async () => {
-    await db?.end();
-    if (!isLocal) return;
-    const admin = new pg.Client({ connectionString: adminUrl });
-    await admin.connect();
-    await admin.query(`drop database if exists ${dbName}`);
-    await admin.end();
+    await testDb?.drop();
   });
 
   it('creates a users row when a student registers', async () => {

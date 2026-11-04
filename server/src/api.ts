@@ -1,7 +1,10 @@
 import { createServer } from 'node:http';
+import { createSupabaseTokenVerifier } from './adapters/supabaseAuth';
 import { loadConfigOrExit } from './config';
+import { createPool } from './db/pool';
 import { createApp, findClientDist } from './interface/http/app';
 import { attachStreamingGateway } from './interface/streaming/gateway';
+import { createUserService } from './services/userService';
 
 /**
  * API process (web service): serves the built client, the REST API, Server-Sent
@@ -9,8 +12,15 @@ import { attachStreamingGateway } from './interface/streaming/gateway';
  * through the job queue (NFR-8).
  */
 const config = loadConfigOrExit('api');
+const pool = createPool(config.databaseUrl);
 const clientDistDir = findClientDist();
-const app = createApp({ clientDistDir });
+const app = createApp(
+  {
+    verifier: createSupabaseTokenVerifier(config.supabase.url, config.supabase.serviceRoleKey),
+    users: createUserService(pool),
+  },
+  { clientDistDir },
+);
 const server = createServer(app);
 attachStreamingGateway(server);
 
@@ -21,7 +31,7 @@ server.listen(config.port, () => {
 
 function shutdown(signal: string): void {
   console.log(`[api] ${signal} received, closing`);
-  server.close(() => process.exit(0));
+  server.close(() => void pool.end().finally(() => process.exit(0)));
   setTimeout(() => process.exit(0), 5_000).unref();
 }
 process.on('SIGTERM', () => shutdown('SIGTERM'));

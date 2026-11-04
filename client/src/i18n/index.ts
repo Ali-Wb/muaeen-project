@@ -5,8 +5,9 @@ import ar from './locales/ar.json';
 
 /**
  * Interface localisation (FR-7, NFR-19). Every user-facing string lives in
- * locales/*.json. The chosen language is remembered on the device; it is the
- * only thing besides buffered audio the client stores (Arch §4.3).
+ * locales/*.json. The chosen language is remembered on the device (and, when
+ * signed in, in users.interface_lang); it is the only thing besides the sign-in
+ * session and buffered audio that the client stores (Arch §4.3).
  */
 export const LANGUAGES = ['en', 'ar'] as const;
 export type Language = (typeof LANGUAGES)[number];
@@ -17,7 +18,8 @@ export function directionOf(lang: Language): 'ltr' | 'rtl' {
   return lang === 'ar' ? 'rtl' : 'ltr';
 }
 
-function readStoredLanguage(): Language | null {
+/** The language this device remembers, or null if the student never chose one here. */
+export function storedLanguage(): Language | null {
   try {
     const value = localStorage.getItem(STORAGE_KEY);
     return value === 'en' || value === 'ar' ? value : null;
@@ -27,7 +29,7 @@ function readStoredLanguage(): Language | null {
 }
 
 function initialLanguage(): Language {
-  return readStoredLanguage() ?? (navigator.language?.toLowerCase().startsWith('ar') ? 'ar' : 'en');
+  return storedLanguage() ?? (navigator.language?.toLowerCase().startsWith('ar') ? 'ar' : 'en');
 }
 
 /** Puts the language and its direction on <html>, so the whole layout mirrors for Arabic. */
@@ -40,6 +42,7 @@ export function currentLanguage(): Language {
   return i18n.resolvedLanguage === 'ar' ? 'ar' : 'en';
 }
 
+/** Switches the interface and remembers the choice on this device. */
 export async function setLanguage(lang: Language): Promise<void> {
   try {
     localStorage.setItem(STORAGE_KEY, lang);

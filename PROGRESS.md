@@ -40,17 +40,35 @@ Open:
 - SSL to the Supabase pooler: decide with the real connection (the connection string's `sslmode`).
 - `study_configs.priority_topic_ids / excluded_topic_ids` and `topics.priority` both hold FR-55 choices (as in the UML); which one is authoritative is decided when FR-55 is built.
 
+### 3. Verified Quran text (2026-11-04)
+
+Built: Tanzil Uthmani text committed verbatim (`server/data/quran-uthmani.txt`, SHA-256 pinned); `npm run db:import-quran`; `server/src/guard/arabicNormalise.ts` (matching key only); `QuranIndex` (word-bigram index + alignment + similarity) and `PgQuranRepository` (`getVerse`, `getRange`, `findSimilar`); `npm run quran:measure`; attribution in README and the About page.
+
+Verified: table holds 6,236 verses / 114 surahs (on the Supabase PostgreSQL image); NFR-9 test — 64 sampled verses plus the whole table equal the source character for character; detection tests (exact, without tashkeel, one word changed, embedded, correct position) pass on 70 sampled verses and on all 6,073 eligible verses (D16); no matches on ordinary course text.
+
+Covers: NFR-9 (ticked); FR-45, FR-46 data side (the Guard that uses it comes later).
+
+### 4. Accounts and interface foundation (2026-11-04)
+
+Built: sign-up (email + password ≥ 8, confirmation email), sign-in, Google sign-in button, sign-out, password reset by email (request + set new password), session kept until sign-out or expiry; server auth middleware verifying the Supabase token on every protected request and creating the users row; `GET/PATCH /api/me` (interface language, validated); language switch everywhere with RTL, saved on the device and the account; sign-up and About state the recording-permission and study-aid statements; design system (tokens, type with Noto Naskh Arabic, buttons, fields with show-password, notices, toasts, native dialog/sheet, spinners, loading and empty states); signed-in shell with sidebar / phone menu; About page with the Tanzil attribution.
+
+Verified in a real browser against real Supabase Auth components (local Docker stack, D17): register → confirmation email → signed in; users row created; switch to Arabic (RTL, saved to `users.interface_lang`, survives reload); sign out; wrong password → Arabic error; sign in; session kept across pages; forgot password → email → new password → sign in with it. 360px in English and Arabic on every screen: no horizontal scroll. taste-skill lint 0 issues; inspector 0 FAIL on sign-in and sign-up.
+
+Covers: FR-1, FR-3, FR-4, FR-7, NFR-14 (ticked); FR-2 (built, needs the real Google client to test); NFR-35, NFR-36 (sign-up and About; NFR-35 also needs the recorder later); NFR-19, NFR-20, NFR-21, NFR-24, NFR-25 (for the screens built so far).
+
+Open: Google sign-in and email delivery must be tested on the real Supabase project once `.env` exists (SETUP.md §1.6–1.7).
+
 ## Functional requirements
 
 ### 3.2 Accounts and Interface
 
-- [ ] **FR-1** — The system shall allow a student to register with an email address and a password of at least eight characters.
+- [x] **FR-1** — The system shall allow a student to register with an email address and a password of at least eight characters.
 - [ ] **FR-2** — The system shall allow a student to register and sign in with a Google account.
-- [ ] **FR-3** — The system shall maintain the student's session until sign-out or token expiry.
-- [ ] **FR-4** — The system shall provide password reset by email.
+- [x] **FR-3** — The system shall maintain the student's session until sign-out or token expiry.
+- [x] **FR-4** — The system shall provide password reset by email.
 - [ ] **FR-5** — The system shall deny any student access to data owned by another student.
 - [ ] **FR-6** — The system shall allow a student to delete their account together with all their material, recordings and generated content.
-- [ ] **FR-7** — The system shall allow the student to switch the interface language between English and Arabic at any time, displaying a right-to-left layout for Arabic, and shall remember the choice.
+- [x] **FR-7** — The system shall allow the student to switch the interface language between English and Arabic at any time, displaying a right-to-left layout for Arabic, and shall remember the choice.
 
 ### 3.3 Course Workspaces
 
@@ -174,7 +192,7 @@ Open:
 
 ### 4.2 Content Integrity
 
-- [ ] **NFR-9** — Every Quranic verse displayed by the system shall match the verified source character for character, including diacritics. This shall be checked by automated tests over a sample of verses.
+- [x] **NFR-9** — Every Quranic verse displayed by the system shall match the verified source character for character, including diacritics. This shall be checked by automated tests over a sample of verses.
 - [ ] **NFR-10** — No output of any agent shall be displayed as Quranic or hadith text unless it came from the verified source or the uploaded material; this shall be enforced in code, not only by instructions to the AI model.
 - [ ] **NFR-11** — The team shall maintain a test set of questions requesting religious rulings and questions outside the material, and the system shall decline all of them appropriately before release.
 - [ ] **NFR-12** — Transcription accuracy shall be measured on sample lectures and reported, and segments below a confidence threshold shall be flagged rather than presented as reliable.
@@ -182,7 +200,7 @@ Open:
 ### 4.3 Security and Privacy
 
 - [ ] **NFR-13** — All communication shall use HTTPS.
-- [ ] **NFR-14** — Authentication shall be handled by Supabase Auth; the application shall never store passwords.
+- [x] **NFR-14** — Authentication shall be handled by Supabase Auth; the application shall never store passwords.
 - [ ] **NFR-15** — Database Row Level Security shall restrict every row of student data to its owner.
 - [ ] **NFR-16** — Uploaded files and lecture recordings shall be private to their owner and accessible only through time-limited links; recordings shall never be shared or published.
 - [ ] **NFR-17** — Keys for external services shall be kept on the server only and never sent to the browser.

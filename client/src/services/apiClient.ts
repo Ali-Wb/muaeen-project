@@ -1,9 +1,11 @@
-import type { ApiErrorBody, ApiErrorCode, HealthResponse } from '@muaeen/shared';
+import type { ApiErrorBody, ApiErrorCode, HealthResponse, Profile, UpdateProfileRequest } from '@muaeen/shared';
+import { supabase } from '../lib/supabase';
 
 /**
- * REST client. In development the browser calls /api on the Vite server, which
- * proxies to the API process. In production the API serves this app itself, so
- * VITE_API_URL is the same origin; it is read only for production builds.
+ * REST client. Every request carries the student's Supabase access token
+ * (Arch §8). In development the browser calls /api on the Vite server, which
+ * proxies to the API process; in production the API serves this app, so
+ * VITE_API_URL is the same origin and is read only for production builds.
  */
 const BASE = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
 
@@ -20,20 +22,31 @@ export class ApiError extends Error {
   }
 }
 
-async function getJson<T>(path: string): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const { data } = await supabase.auth.getSession();
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (data.session) headers.Authorization = `Bearer ${data.session.access_token}`;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+
   let res: Response;
   try {
-    res = await fetch(`${BASE}/api${path}`, { headers: { Accept: 'application/json' } });
+    res = await fetch(`${BASE}/api${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   } catch (err) {
     throw new ApiError('network', 0, err instanceof Error ? err.message : 'Network error');
   }
+  if (res.status === 401) {
+    // The token is no longer valid (FR-3): end the local session; the router returns to sign-in.
+    await supabase.auth.signOut({ scope: 'local' });
+  }
   if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as ApiErrorBody | null;
-    throw new ApiError(body?.error.code ?? (res.status >= 500 ? 'internal' : 'bad_request'), res.status, body?.error.message ?? res.statusText);
+    const err = (await res.json().catch(() => null)) as ApiErrorBody | null;
+    throw new ApiError(err?.error.code ?? (res.status >= 500 ? 'internal' : 'bad_request'), res.status, err?.error.message ?? res.statusText);
   }
   return (await res.json()) as T;
 }
 
 export const api = {
-  health: () => getJson<HealthResponse>('/health'),
+  health: () => request<HealthResponse>('GET', '/health'),
+  me: () => request<Profile>('GET', '/me'),
+  updateMe: (body: UpdateProfileRequest) => request<Profile>('PATCH', '/me', body),
 };

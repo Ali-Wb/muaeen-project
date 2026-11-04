@@ -19,7 +19,10 @@
     "lint": "eslint .",
     "test": "vitest run",
     "db:migrate": "npm run db:migrate -w server",
-    "db:verify": "npm run db:verify -w server"
+    "db:verify": "npm run db:verify -w server",
+    "db:import-quran": "npm run db:import-quran -w server",
+    "check:secrets": "npm run check:secrets -w server",
+    "quran:measure": "npm run quran:measure -w server"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
