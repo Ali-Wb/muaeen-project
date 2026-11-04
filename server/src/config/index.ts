@@ -11,7 +11,7 @@ export { ConfigError, parseConfig } from './env';
  * server/, so both are checked. Variables already set in the real environment
  * (Railway, the cloud session) win over the file.
  */
-function loadEnvFile(): void {
+export function loadEnvFile(): void {
   for (const dir of [process.cwd(), path.resolve(process.cwd(), '..')]) {
     const file = path.join(dir, '.env');
     if (existsSync(file)) {

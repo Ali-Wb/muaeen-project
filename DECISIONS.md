@@ -97,3 +97,16 @@ All IDs verified on https://openrouter.ai/api/v1/models on 2026-11-04; all suppo
 
 - **TypeScript 6.0.x**, not 7.x: `typescript-eslint` 8.72 supports TypeScript `<6.1.0` only.
 - npm workspaces (`shared`, `server`, `client`); the server is run with `tsx` in development and bundled with `tsup` (two entry points, `dist/api.js` and `dist/worker.js`); the client with Vite; tests with Vitest; lint with ESLint + typescript-eslint.
+
+## D15 — Database schema conventions
+
+- **Migrations:** plain SQL files in `supabase/migrations/NNNN_name.sql`, applied in order by `npm run db:migrate` (our own small runner, `server/src/db/migrator.ts`). Each file runs in its own transaction; applied files are recorded with a SHA-256 checksum in `public.schema_migrations`, and the runner refuses to continue if an applied file was edited (add a new file instead). `npm run db:verify` is a read-only check of the result.
+- **Fixed value sets** use `text` + `check` constraints rather than PostgreSQL enum types, so a later migration can extend a list with one statement.
+- **Ownership:** every student table has `user_id` and an owner-only RLS policy (NFR-15, G13). Child tables reference `(workspace_id, user_id)` → `workspaces (id, user_id)`, so a row can never sit in one student's workspace while carrying another student's id (FR-5). All foreign keys cascade, so deleting the auth user or a workspace deletes everything below it (FR-6, FR-10); generated content that only *points* at something optional (a chunk's topic, an explanation's chunk, a chat's topic scope) uses `on delete set null`.
+- **users rows** are created by a trigger on `auth.users` when a student registers (email or Google).
+- **FR-21 in the database:** a `live` recording cannot be stored without `permission_confirmed = true`.
+- **RichText (G4):** every AI-generated text column is `jsonb` (summaries, key concepts, explanations, glossary explanations, question prompts/options/answers/explanations, writing questions and feedback, chat content). Student-written text (a writing answer) stays `text`.
+- **Vector index:** HNSW with cosine distance on `chunks.embedding` (IVFFlat needs existing rows to build its lists; HNSW works from the first row). `match_chunks(workspace_id, user_id, query_embedding, match_count, topic_id)` returns `similarity = 1 − cosine distance`.
+- **Storage:** private bucket `materials`, file size limit 50 MB (G10); no storage policies, so only the server can read or write and students get signed links (NFR-16).
+- **Job queue:** pg-boss's own schema (`pgboss`) is migration `0011_job_queue.sql`, generated from `getConstructionPlans('pgboss')` for pg-boss 12.38.0. Later pg-boss versions migrate it themselves on start.
+- **Testing:** `supabase/local/supabase-shim.sql` imitates the parts of Supabase the migrations use (API roles, `auth.users`, `auth.uid()`, `storage.buckets`) on a plain local PostgreSQL; `server/src/db/schema.integration.test.ts` runs only when `TEST_DATABASE_URL` points at localhost.

@@ -17,7 +17,9 @@
     "start:worker": "npm run start:worker -w server",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:migrate": "npm run db:migrate -w server",
+    "db:verify": "npm run db:verify -w server"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

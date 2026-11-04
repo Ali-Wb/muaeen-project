@@ -24,6 +24,22 @@ Open:
 - `samples/` does not exist yet (needed for D3 and D6 checks).
 - `tsx watch` does not restart when `.env` changes; restart `npm run dev` after editing it.
 
+### 2. Database schema (2026-11-04)
+
+Built:
+- `supabase/migrations/0001..0011`: pgvector; `users` (+ sign-up trigger), `workspaces`, `study_configs`; `topics` (G1, G2, G5 content hash); `documents`, `recordings`, `transcript_segments`, `chunks` (location jsonb, `vector(1536)`); `explanations`, `glossary_terms`, `resources`, `quizzes`, `questions`, `writing_questions`; `quiz_attempts`, `writing_attempts`, `study_plans`, `study_sessions`, `session_topics` (G3), `chat_messages`; `agent_jobs`, `quran_verses` (read-only); RLS owner policies on every student table (NFR-15, G13); HNSW index + `match_chunks`; private Storage bucket `materials` (NFR-16); pg-boss schema.
+- `npm run db:migrate` (ordered, transactional, checksum-guarded) and `npm run db:verify` (read-only check of tables, RLS, user_id columns, vector index, function, bucket, queue).
+- Integration tests on a local PostgreSQL 16 + pgvector: sign-up trigger, RLS isolation between two students, RLS refuses writing another student's row, ownership guard, FR-21 check, `match_chunks` ranking/topic scope/owner, Quran table read-only, pg-boss send/fetch, workspace cascade (FR-10), account cascade (FR-6). Run with `TEST_DATABASE_URL=postgresql://postgres@localhost:54322/postgres npx vitest run` against a local server.
+
+Verified: migrations apply cleanly on a fresh local database and a second run is a no-op; `db:verify` all checks pass; 15 tests pass (10 database tests); typecheck and lint clean.
+
+Requirements touched (partial): NFR-15, FR-5 (database side), FR-6/FR-10 (cascades), NFR-16 (private bucket), FR-21 (constraint), FR-18 (chunks + embeddings storage), FR-63 (storage of results).
+
+Open:
+- **Not yet run against the real Supabase database**: DATABASE_URL is not set in this environment. Run `npm run db:migrate` then `npm run db:verify` once it is.
+- SSL to the Supabase pooler: decide with the real connection (the connection string's `sslmode`).
+- `study_configs.priority_topic_ids / excluded_topic_ids` and `topics.priority` both hold FR-55 choices (as in the UML); which one is authoritative is decided when FR-55 is built.
+
 ## Functional requirements
 
 ### 3.2 Accounts and Interface
