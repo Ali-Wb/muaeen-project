@@ -265,3 +265,23 @@ Quick self-check:
 - [ ] `OPENROUTER_API_KEY`, `YOUTUBE_API_KEY`, `TAVILY_API_KEY`, `DEEPGRAM_API_KEY` are filled.
 - [ ] `server/data/quran-uthmani.txt` exists.
 - [ ] Supabase: vector extension on; Email provider on with minimum length 8; custom SMTP saved; Google provider on; Site URL and Redirect URLs set.
+
+## 6. Checking processing on your own material (Phase 4)
+
+After `.env` is filled in and `samples/` holds real course files:
+
+1. Start the app (`npm run dev`), create a course, upload the files, set the study settings and press **Build study environment**.
+2. Copy the course id from the address bar (`/workspaces/<id>`), then check what was generated:
+
+```bash
+npm run verify:generated -- <course id>
+```
+
+3. Time a full run, in parallel and one agent after another (NFR-6). This makes real API calls; use a test course:
+
+```bash
+npm run measure:processing -- <course id> both
+```
+
+To try the app without any API cost, set `USE_STUB_AGENTS=true` in `.env`: the agents then answer with test data.
+

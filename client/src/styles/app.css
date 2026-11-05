@@ -1297,6 +1297,44 @@ h2 {
   max-width: 68ch;
 }
 
+.plan-status {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+
+.plan-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+
+.plan-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.plan-title {
+  font-weight: 600;
+}
+
+.plan-meta {
+  color: var(--muted);
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-left-out {
+  margin: 4px 0 8px;
+  padding-inline-start: 20px;
+  display: grid;
+  gap: 2px;
+}
+
 .run {
   display: grid;
   gap: 12px;
@@ -1410,7 +1448,8 @@ h2 {
   .agent-list {
     grid-template-columns: minmax(0, 1fr);
   }
-  .build-head .button {
+  .build-head .button,
+  .plan-line .button {
     flex: 1 1 auto;
   }
 }

@@ -154,7 +154,8 @@
     "network": "We could not reach the server. Check your connection and try again.",
     "archived": "Archived courses are read-only. Restore the course first.",
     "no_material": "Upload at least one readable file first.",
-    "not_retryable": "This step can no longer be retried. Refresh the page."
+    "not_retryable": "This step can no longer be retried. Refresh the page.",
+    "no_topics": "Build the study environment first."
   },
   "validation": {
     "emailRequired": "Enter your email address.",
@@ -272,7 +273,8 @@
       "ingest_document": "Reading a file",
       "transcribe_recording": "Transcribing a recording",
       "process_workspace": "Building the study environment",
-      "demo": "Test job"
+      "demo": "Test job",
+      "plan_workspace": "Making a new study plan"
     },
     "step": {
       "ingest_document": {
@@ -291,6 +293,9 @@
         "material": "Wait for the material",
         "organise": "Organise into topics",
         "generate": "Generate study content"
+      },
+      "plan_workspace": {
+        "plan": "Plan the sessions"
       }
     },
     "status": {
@@ -337,17 +342,37 @@
       "invalid_output": "The result did not pass the checks.",
       "service_unavailable": "The AI service could not be reached.",
       "internal": "Something went wrong.",
-      "not_started": "Did not start, because an earlier stage did not finish."
+      "not_started": "Did not start, because an earlier stage did not finish.",
+      "quota_exceeded": "The daily search limit is used up. Retry tomorrow."
     },
     "runError": {
       "structure_failed": "The material could not be organised into topics, so nothing else could be made. Retry the topics.",
       "no_material": "No readable material was found in this course.",
       "service_unavailable": "The AI service could not be reached. Try again later.",
-      "internal": "Something went wrong on our side. Try again."
+      "internal": "Something went wrong on our side. Try again.",
+      "plan_failed": "The study plan could not be made. Retry the study plan."
     },
     "attempt": "Attempt {{count}}",
     "retry": "Retry",
     "retryLabel": "Retry {{agent}}",
-    "retryStarted": "Retrying {{agent}}"
+    "retryStarted": "Retrying {{agent}}",
+    "lastPlanRun": "Latest plan update"
+  },
+  "plan": {
+    "title": "Study plan",
+    "summary_one": "Version {{version}} · {{count}} session · {{hours}}",
+    "summary_other": "Version {{version}} · {{count}} sessions · {{hours}}",
+    "regenerate": "Regenerate plan",
+    "regenerating": "Making a new plan. Completed sessions and topics stay completed.",
+    "started": "A new plan is being made.",
+    "settingsChanged": "Your study settings changed after this plan was made. Regenerate it to use them.",
+    "missed_one": "{{count}} planned session has passed without being completed. Regenerate the rest of the plan? The exam date stays the same.",
+    "missed_other": "{{count}} planned sessions have passed without being completed. Regenerate the rest of the plan? The exam date stays the same.",
+    "notFitTitle": "The material does not fit in the time left",
+    "notFitText": "It needs {{needed}}, and you have {{available}} until the exam. These topics were left out of the plan:",
+    "notFitAdvice": "To fit more, choose a lighter depth in Study settings, add study hours, or exclude low-priority topics, then regenerate the plan.",
+    "hours": "{{h}} h {{m}} min",
+    "hoursOnly": "{{h}} h",
+    "minutesOnly": "{{m}} min"
   }
 }

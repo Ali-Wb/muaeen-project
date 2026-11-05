@@ -59,4 +59,8 @@ export interface PlanSummary {
   availableMinutes: number;
   /** Topics that did not fit in the time left (FR-77). */
   unscheduledTopics: Array<{ id: string; title: string }>;
+  /** Study settings were changed after this plan was made (FR-56). */
+  settingsChanged: boolean;
+  /** Sessions dated before the student's today that were not completed (FR-76). */
+  missedSessions: number;
 }

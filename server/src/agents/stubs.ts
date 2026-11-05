@@ -46,12 +46,17 @@ const builders: Partial<Record<AgentName, (prompt: string) => unknown>> = {
     };
   },
   terminology(prompt) {
-    // Two words that really occur in the material, so the agent's checks keep them.
-    const chunks = [...prompt.matchAll(/\[chunk ([0-9a-f-]{36})\]\n([^\n]*)/gu)].map((m) => ({ id: m[1]!, text: m[2]! }));
-    const terms = chunks.slice(0, 2).flatMap((c) => {
-      const word = c.text.split(/\s+/u).find((w) => /^\p{Script=Arabic}{4,}$/u.test(w));
-      return word ? [{ term: word, simplifiedAr: [t('ar', `شرح مبسط للمصطلح. ${mark.ar}`)], english: [t('en', `A simple explanation. ${mark.en}`)], chunkId: c.id }] : [];
-    });
+    // Words that really occur in the material and are not in the glossary yet, so the agent's checks keep them.
+    const known = new Set((/^Terms already in this course's glossary \(do not repeat them\): (.*)$/mu.exec(prompt)?.[1] ?? '').split('، ').map((x) => x.trim()));
+    const chunks = [...prompt.matchAll(/\[chunk ([0-9a-f-]{36})\]\n([\s\S]*?)(?=\n\n\[chunk |$)/gu)].map((m) => ({ id: m[1]!, text: m[2]! }));
+    const used = new Set<string>();
+    const terms = chunks.slice(0, 3).flatMap((c) =>
+      c.text
+        .split(/[\s،:.؛()«»"]+/u)
+        .filter((w) => /^\p{Script=Arabic}{5,}$/u.test(w) && !known.has(w) && !used.has(w) && used.add(w))
+        .slice(0, 2)
+        .map((word) => ({ term: word, simplifiedAr: [t('ar', `شرح مبسط للمصطلح. ${mark.ar}`)], english: [t('en', `A simple explanation. ${mark.en}`)], chunkId: c.id })),
+    );
     return { terms };
   },
   study_planner(prompt) {

@@ -14,7 +14,9 @@
     "db:import-quran": "tsx src/scripts/import-quran.ts",
     "quran:measure": "tsx src/scripts/measure-quran-detection.ts",
     "check:secrets": "tsx src/scripts/check-bundle-secrets.ts",
-    "job:demo": "tsx src/scripts/demo-job.ts"
+    "job:demo": "tsx src/scripts/demo-job.ts",
+    "measure:processing": "tsx src/scripts/measure-processing.ts",
+    "verify:generated": "tsx src/scripts/verify-generated.ts"
   },
   "dependencies": {
     "@muaeen/shared": "*",

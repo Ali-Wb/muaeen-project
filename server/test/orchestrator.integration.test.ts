@@ -176,7 +176,8 @@ describe.skipIf(!hasLocalTestDatabase)('AgentOrchestrator (local PostgreSQL, stu
     );
     // The stub's verse reference was resolved by the Guard to the verified text (FR-45).
     expect(topic.rows[0]!.summary.find((b) => b.type === 'verse')?.text).toContain('ٱلْحَمْدُ');
-    expect(await count('glossary_terms', ws)).toBe(4); // two topics × two chunks, each with its own term
+    expect(await count('glossary_terms', ws)).toBeGreaterThanOrEqual(4); // every chunk gives at least one term
+    expect((await pool.query(`select term from public.glossary_terms where workspace_id = $1 group by term having count(*) > 1`, [ws])).rowCount).toBe(0); // none twice
     expect(await count('decks', ws)).toBe(2); // FR-36: one flashcard deck per topic
     expect(await count('resources', ws)).toBeGreaterThan(0);
     expect(await count('quizzes', ws)).toBe(2);
@@ -192,7 +193,8 @@ describe.skipIf(!hasLocalTestDatabase)('AgentOrchestrator (local PostgreSQL, stu
     expect(status.quiz_generator).toBe('failed');
     expect(Object.values(status).filter((s) => s === 'completed')).toHaveLength(6);
     expect(await count('quizzes', ws)).toBe(0);
-    expect(await count('glossary_terms', ws)).toBe(2);
+    const termsBefore = await count('glossary_terms', ws);
+    expect(termsBefore).toBeGreaterThanOrEqual(2);
     expect(await workspaceStatus(ws)).toBe('ready');
 
     const quizJob = (await pool.query<{ id: string; attempts: number }>(`select id, attempts from public.agent_jobs where run_id = $1 and agent = 'quiz_generator'`, [runId])).rows[0]!;
@@ -212,7 +214,7 @@ describe.skipIf(!hasLocalTestDatabase)('AgentOrchestrator (local PostgreSQL, stu
     expect((await jobs().getForUser(A.id, runId))?.status).toBe('completed');
     // Nothing else was regenerated.
     expect((await pool.query(`select summary_en, updated_at from public.topics where workspace_id = $1 order by position`, [ws])).rows).toEqual(summaryBefore);
-    expect(await count('glossary_terms', ws)).toBe(2);
+    expect(await count('glossary_terms', ws)).toBe(termsBefore); // the retry did not touch the glossary
     const attempts = (await pool.query<{ attempts: number }>(`select attempts from public.agent_jobs where id = $1`, [quizJob.id])).rows[0]!.attempts;
     expect(attempts).toBe(quizJob.attempts + 1);
   });
@@ -332,7 +334,7 @@ describe.skipIf(!hasLocalTestDatabase)('AgentOrchestrator (local PostgreSQL, stu
   it('regenerates the plan as a new version: keeps completed sessions, leaves out excluded topics, reports what does not fit (FR-55, FR-56, FR-77)', async () => {
     const ws = await newWorkspace(6);
     await run(ws);
-    const first = await service().currentPlan(A.id, ws);
+    const first = await service().currentPlan(A.id, ws, TODAY);
     expect(first).toMatchObject({ version: 1, unscheduledTopics: [] });
     expect(first!.requiredMinutes).toBeLessThanOrEqual(first!.availableMinutes);
     // The student completes the first session and excludes one topic.
@@ -351,11 +353,12 @@ describe.skipIf(!hasLocalTestDatabase)('AgentOrchestrator (local PostgreSQL, stu
     ]);
     const jobId = await plan(ws);
     expect((await jobs().getForUser(A.id, jobId))?.status).toBe('completed');
-    const second = await service().currentPlan(A.id, ws);
+    const second = await service().currentPlan(A.id, ws, TODAY);
     expect(second!.version).toBe(2);
     expect(second!.requiredMinutes).toBeGreaterThan(second!.availableMinutes);
     expect(second!.unscheduledTopics.length).toBeGreaterThan(0);
     expect(second!.unscheduledTopics.map((t) => t.id)).not.toContain(leaves[2]!.id); // excluded, not "did not fit"
+    expect(second).toMatchObject({ settingsChanged: false, missedSessions: 0 });
     const sessions = await pool.query<{ date: string; minutes: number; completed: boolean; topics: string[] }>(
       `select to_char(s.scheduled_date, 'YYYY-MM-DD') as date, s.duration_minutes as minutes, s.completed_at is not null as completed,
               array(select st.topic_id::text from public.session_topics st where st.session_id = s.id) as topics

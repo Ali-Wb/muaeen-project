@@ -91,15 +91,17 @@ export function createProcessingService(pool: Pool, jobs: JobStore, queue: Proce
     },
 
     /** The current plan's summary, with the topics that did not fit (FR-77); null when there is none. */
-    async currentPlan(userId: string, workspaceId: string): Promise<PlanSummary | null> {
+    async currentPlan(userId: string, workspaceId: string, today: string): Promise<PlanSummary | null> {
       const r = await pool.query<PlanSummary>(
         `select p.version, p.generated_at as "generatedAt", p.total_minutes as "totalMinutes",
                 p.required_minutes as "requiredMinutes", p.available_minutes as "availableMinutes",
                 (select count(*)::int from public.study_sessions s where s.plan_id = p.id) as "sessionCount",
+                coalesce((select c.updated_at > p.generated_at from public.study_configs c where c.workspace_id = p.workspace_id), false) as "settingsChanged",
+                (select count(*)::int from public.study_sessions s where s.plan_id = p.id and s.completed_at is null and s.scheduled_date < $3::date) as "missedSessions",
                 coalesce((select json_agg(json_build_object('id', t.id, 'title', t.title) order by t.position)
                             from public.topics t where t.id = any(p.unscheduled_topic_ids) and t.user_id = p.user_id), '[]'::json) as "unscheduledTopics"
            from public.study_plans p where p.workspace_id = $1 and p.user_id = $2 and p.is_current`,
-        [workspaceId, userId],
+        [workspaceId, userId, today],
       );
       return r.rows[0] ?? null;
     },

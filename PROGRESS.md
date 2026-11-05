@@ -107,6 +107,26 @@ Covers (ticked): FR-57, FR-58, FR-61, FR-62, FR-63, NFR-28, NFR-32, NFR-33. Part
 
 Open: the real models replace the stubs in Phase 4; the trigger after a lecture transcript is saved (G6) is ready in `processingService.requestProcessing` and will be called by the transcription job, which is not built yet; resource search (YouTube/Tavily) gives the Resource Finder no results until the adapters exist; results are stored but not shown yet (topic, glossary, quiz and plan screens come next).
 
+### 8. Phase 4 — batch agents (2026-11-05)
+
+Built:
+- **Structure Extractor (FR-59, G5, NFR-6):** v2 prompt; short aliases for chunks and topics; chunks may belong to no topic; batches of 150 chunks merged in code for large courses; teaching order; chapter time = sum of its topics; existing ids, completion marks and exclusions kept. See D24.
+- **Summariser (FR-29, FR-30, FR-53):** bilingual summary and key concepts, length by depth; both languages checked in code.
+- **Terminology (FR-32..FR-34, FR-36):** technical sense; the term stored exactly as the material writes it (tashkeel included) with its place; no term twice in a course (also under parallel processing); flashcard deck per topic from its terms.
+- **Resource Finder + YouTube and Tavily adapters (FR-64, FR-65, NFR-27, CON-6):** Arabic and English queries, one search per language per service, ranking by result number (no invented links), language labels from the results, timeouts, retries, quota errors reported as "daily search limit used up". See D25.
+- **Quiz Generator (FR-72, G7) and Writing Coach questions (FR-38, FR-42):** every kind of question, bilingual explanations, size and level by depth; model answers in academic Arabic only.
+- **Study Planner + Planning service (FR-54, FR-55, FR-60, FR-77, G18):** deterministic frame and checks of every rule; plan-only regeneration job and `POST/GET /api/workspaces/:id/plan` (FR-56, FR-76); completed sessions carried into the new version. See D26.
+- **UI:** the Study environment panel shows the current plan (version, sessions, hours), "Regenerate plan", and notices when the settings changed (FR-56), sessions passed uncompleted (FR-76) or the material does not fit (FR-77, with the topics left out and what to do); quota errors and plan failures have their own messages; English and Arabic.
+- Migration 0014; `USE_STUB_AGENTS`; `npm run measure:processing`, `npm run verify:generated`. See D27.
+
+Verified:
+- 212 tests pass with a local database (173 without). New: Planning service (15: exam tomorrow, exam passed, a day with 0 hours, more material than time, priorities, exclusions, completed topics, depth, learning style, completed sessions), search adapters against a stand-in server (7: mapping, language labels, quota stop, retries, bad key, timeout), each agent with a scripted model (12: every code check and its retry, batching and merge, id stability, ranking by number), orchestrator on a real database (11: full run, failing agent and retry, failed structure, incremental re-run, batched large course, YouTube quota, plan regeneration with completed session, exclusion and not-fit warning).
+- In a real browser on the local stack with stub models and stand-in search services: course with 3 files, exam in 3 days, 30 min a day → built in about 5 s; the plan and the FR-77 warning listing the topic left out; `verify:generated` passed (every topic has sources, bilingual summary, resources in both languages, quiz and writing questions; plan obeys FR-60; 108 text blocks searched, no verse text outside verified verse blocks). Changed the hours → "settings changed" notice → Regenerate → version 2, everything fits, warning gone. Marked a topic complete, added a file, pressed Update → all topic ids kept, completion kept, exactly one new quiz for the one new topic. Arabic (RTL) and 360px in both languages without horizontal scroll; no page errors.
+
+Covers (ticked): FR-56, FR-77. Partly (built and tested with stub models and stand-in search services; not yet run on real models or `samples/`): FR-29, FR-30, FR-32, FR-34, FR-36, FR-38, FR-42, FR-54, FR-55 (stored and used by the planner; no screen to mark topics yet), FR-59, FR-60, FR-64, FR-65, FR-72, FR-76 (offered on the course page; the plan screen comes later), NFR-6, NFR-27, NFR-31 (7 of 10 agents; Transcriber, Simplifier and Tutor later).
+
+Not verified (blocked — no OpenRouter, YouTube or Tavily keys and no `samples/` in this environment): the agents on real models and real course material; NFR-6 times (parallel vs sequential, under 5 minutes for 200 slides) — run `npm run measure:processing -- <course id> both` and `npm run verify:generated -- <course id>` once the keys and samples are there (SETUP.md §6). Results are stored but not shown yet (topic, glossary, quiz, plan and resources screens come next).
+
 ## Functional requirements
 
 ### 3.2 Accounts and Interface
@@ -190,7 +210,7 @@ Open: the real models replace the stubs in Phase 4; the trigger after a lecture 
 - [x] **FR-53** — The system shall allow the student to choose a depth: quick review, standard or deep study.
 - [ ] **FR-54** — The system shall allow the student to choose a preferred learning style — video, reading or practice — and weight study sessions accordingly.
 - [ ] **FR-55** — The system shall allow the student to mark topics as priority or excluded.
-- [ ] **FR-56** — The system shall allow any setting to be changed and the plan regenerated, keeping the progress already recorded.
+- [x] **FR-56** — The system shall allow any setting to be changed and the plan regenerated, keeping the progress already recorded.
 
 ### 3.11 Agent Processing
 
@@ -223,7 +243,7 @@ Open: the real models replace the stubs in Phase 4; the trigger after a lecture 
 - [ ] **FR-74** — The system shall allow the student to mark topics and study sessions complete, and to undo this.
 - [ ] **FR-75** — The system shall show completion per topic and per course, and whether the student is ahead of, on, or behind schedule.
 - [ ] **FR-76** — When planned sessions pass uncompleted, the system shall offer to regenerate the remaining plan without moving the examination date.
-- [ ] **FR-77** — When the remaining material cannot fit in the remaining time, the system shall warn the student and suggest reducing depth or excluding low-priority topics.
+- [x] **FR-77** — When the remaining material cannot fit in the remaining time, the system shall warn the student and suggest reducing depth or excluding low-priority topics.
 - [ ] **FR-78** — The system shall export the study plan as a PDF and as a calendar file (iCalendar).
 
 ## Non-functional requirements

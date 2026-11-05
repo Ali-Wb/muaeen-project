@@ -14,6 +14,7 @@ import type {
   UpdateWorkspaceRequest,
   UploadResponse,
   WorkspaceSummary,
+  PlanSummary,
 } from '@muaeen/shared';
 import { supabase } from '../lib/supabase';
 
@@ -137,5 +138,9 @@ export const api = {
   /** FR-57: "Build study environment". */
   processWorkspace: (id: string) => request<{ jobId: string }>('POST', `/workspaces/${id}/process`),
   /** FR-62: retry one failed agent; the id is the agent's job. */
+  /** FR-56, FR-76: regenerate only the study plan. */
+  regeneratePlan: (id: string) => request<{ jobId: string }>('POST', `/workspaces/${id}/plan`),
+  /** The current plan's summary and fit check (FR-77); null before the first plan. */
+  plan: (id: string) => request<PlanSummary | null>('GET', `/workspaces/${id}/plan`),
   retryAgent: (agentJobId: string) => request<{ jobId: string }>('POST', `/jobs/${agentJobId}/retry`),
 };

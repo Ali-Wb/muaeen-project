@@ -35,7 +35,7 @@ export function workspaceProcessRoute(processing: ProcessingService): Router {
     if (!id.success) return notFound(res, 'Workspace not found');
     const owns = await processing.ownsWorkspace(currentUser(res).id, id.data);
     if (!owns) return notFound(res, 'Workspace not found');
-    res.json(await processing.currentPlan(currentUser(res).id, id.data));
+    res.json(await processing.currentPlan(currentUser(res).id, id.data, studentToday(req)));
   }));
   return r;
 }
