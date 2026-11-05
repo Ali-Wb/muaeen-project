@@ -9,6 +9,7 @@ import type { ProcessingService } from '../../services/orchestrator/processingSe
 import type { StudyService } from '../../services/studyService';
 import type { OnDemandService } from '../../services/onDemandService';
 import type { MaterialService } from '../../services/materials/materialService';
+import type { TranscriptService } from '../../services/transcription/transcriptService';
 import type { UserService } from '../../services/userService';
 import type { WorkspaceService } from '../../services/workspaceService';
 import { getHealth } from '../controllers/healthController';
@@ -17,6 +18,7 @@ import { agentRetryRoute, workspaceProcessRoute } from '../controllers/processin
 import { topicRoutes, workspaceStudyRoutes } from '../controllers/studyController';
 import { topicOnDemandRoutes, workspaceOnDemandRoutes, writingRoutes } from '../controllers/onDemandController';
 import { materialRoutes } from '../controllers/materialsController';
+import { transcriptRoutes } from '../controllers/transcriptController';
 import { meController } from '../controllers/meController';
 import { workspaceRoutes } from '../controllers/workspacesController';
 import { requireAuth } from '../middleware/auth';
@@ -36,6 +38,7 @@ export interface AppDependencies {
   processing?: ProcessingService;
   study?: StudyService;
   onDemand?: OnDemandService;
+  transcripts?: TranscriptService;
 }
 
 export interface AppOptions {
@@ -91,6 +94,7 @@ export function createApp(deps: AppDependencies, options: AppOptions = {}): Expr
     api.use('/topics', topicOnDemandRoutes(deps.onDemand));
     api.use('/writing', writingRoutes(deps.onDemand));
   }
+  if (deps.transcripts) api.use('/recordings', transcriptRoutes(deps.transcripts));
   if (deps.processing) {
     api.use('/workspaces/:id', workspaceProcessRoute(deps.processing));
     api.use('/jobs', agentRetryRoute(deps.processing));

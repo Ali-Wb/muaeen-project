@@ -20,6 +20,7 @@ import { createRetrievalService } from './services/retrieval/retrievalService';
 import { createApp, findClientDist } from './interface/http/app';
 import { attachStreamingGateway } from './interface/streaming/gateway';
 import { createMaterialService } from './services/materials/materialService';
+import { createTranscriptService } from './services/transcription/transcriptService';
 import { createUserService } from './services/userService';
 import { createWorkspaceService } from './services/workspaceService';
 
@@ -60,6 +61,7 @@ const app = createApp(
     cleanupLater: (paths) => enqueueStorageCleanup(boss, paths),
     study: createStudyService(pool, quran),
     onDemand,
+    transcripts: createTranscriptService(pool, llm, config.models.embedding),
     processing: createProcessingService(pool, jobs, {
       enqueueRun: (input, withJob) => enqueueJob(boss, jobs, { ...input, subjectId: null }, withJob),
       enqueueAgentRetry: (agentJobId) => enqueueAgentRetry(boss, agentJobId),

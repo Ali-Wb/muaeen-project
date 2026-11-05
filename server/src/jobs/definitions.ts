@@ -12,8 +12,10 @@ export interface JobDefinition {
   expireInSeconds: number;
 }
 
-export const JOBS: Record<Exclude<JobKind, 'transcribe_recording'>, JobDefinition> = {
+export const JOBS: Record<JobKind, JobDefinition> = {
   ingest_document: { steps: ['extract', 'embed', 'finish'], retryLimit: 3, expireInSeconds: 30 * 60 },
+  // FR-22, FR-23: a recording's transcript, then its chunks; NFR-3: a 1-hour lecture within 15 minutes.
+  transcribe_recording: { steps: ['transcribe', 'chunk', 'embed', 'finish'], retryLimit: 3, expireInSeconds: 60 * 60 },
   // A processing run (Arch §5.3): material ready → Structure Extractor → six agents in parallel.
   process_workspace: { steps: ['material', 'organise', 'generate'], retryLimit: 2, expireInSeconds: 2 * 60 * 60 },
   // FR-56, FR-76: a new version of the study plan only.

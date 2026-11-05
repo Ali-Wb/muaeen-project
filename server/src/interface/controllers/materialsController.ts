@@ -59,6 +59,9 @@ export function materialRoutes(deps: MaterialRoutesDeps): Router {
         if (result.kind === 'document') {
           // G6: extraction and embedding start automatically after each upload.
           result.item.jobId = await deps.enqueue({ userId, workspaceId, kind: 'ingest_document', subjectId: result.item.id });
+        } else {
+          // FR-22, G6: an uploaded recording is transcribed automatically.
+          result.item.jobId = await deps.enqueue({ userId, workspaceId, kind: 'transcribe_recording', subjectId: result.item.id });
         }
         res.status(201).json(result);
       } catch (e) {

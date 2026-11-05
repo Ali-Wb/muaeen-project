@@ -6,12 +6,17 @@ import { STORAGE_BUCKET } from './db/schema';
 import { demoHandler } from './jobs/demoJob';
 import { STORAGE_CLEANUP_QUEUE } from './jobs/definitions';
 import { createJobStore } from './jobs/jobStore';
-import { startQueue } from './jobs/queue';
+import { enqueueAgentRetry, enqueueJob, startQueue } from './jobs/queue';
 import { registerWorkers } from './jobs/runner';
 import { ContentIntegrityGuard } from './guard/contentIntegrityGuard';
 import { PgQuranRepository } from './guard/quran/quranRepository';
 import { createIngestionHandler } from './services/ingestion/ingestDocument';
 import { createTavilyAdapter, createYouTubeAdapter } from './adapters/search';
+import { createDeepgramAdapter } from './adapters/speechToText';
+import { Transcriber } from './agents/transcriber';
+import { ffmpegVersion, setFfmpegPath } from './services/audio/ffmpeg';
+import { createProcessingService } from './services/orchestrator/processingService';
+import { createTranscriptionHandler } from './services/transcription/transcribeRecording';
 import { createAgents, createOrchestrator, createPlanHandler, createProcessingHandler, registerAgentRetryWorker } from './services/orchestrator/processing';
 
 /**
@@ -38,11 +43,31 @@ const orchestrator = createOrchestrator(pool, agents, {
   materialWaitMs: 15 * 60_000,
 });
 
+// G14: every recording goes through ffmpeg before the speech-to-text provider.
+setFfmpegPath(config.stt.ffmpegPath);
+const ffmpeg = await ffmpegVersion();
+if (ffmpeg) console.log(`[worker] ${ffmpeg}`);
+else console.error(`[worker] ffmpeg was not found at "${config.stt.ffmpegPath}": recordings cannot be transcribed (set FFMPEG_PATH)`);
+const stt = createDeepgramAdapter({ apiKey: config.stt.deepgram.apiKey, model: config.stt.deepgram.model, language: config.stt.language, baseUrl: config.stt.deepgram.baseUrl });
+const transcriber = new Transcriber(stt, `deepgram/${config.stt.deepgram.model}`);
+
 const boss = await startQueue(config.databaseUrl, 'worker');
+const processing = createProcessingService(pool, jobs, {
+  enqueueRun: (input, withJob) => enqueueJob(boss, jobs, { ...input, subjectId: null }, withJob),
+  enqueueAgentRetry: (id) => enqueueAgentRetry(boss, id),
+});
 await registerWorkers(boss, jobs, {
   ingest_document: createIngestionHandler({ pool, storage, llm, models: { ocr: config.models.ocr, embedding: config.models.embedding } }),
   process_workspace: createProcessingHandler(pool, orchestrator),
   plan_workspace: createPlanHandler(orchestrator),
+  transcribe_recording: createTranscriptionHandler({
+    pool,
+    storage,
+    llm,
+    transcriber,
+    embeddingModel: config.models.embedding,
+    requestProcessing: (userId, workspaceId) => processing.requestProcessing(userId, workspaceId),
+  }),
   demo: demoHandler,
 });
 await registerAgentRetryWorker(boss, pool, jobs, orchestrator);

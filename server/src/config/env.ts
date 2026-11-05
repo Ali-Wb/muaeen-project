@@ -40,6 +40,10 @@ const envSchema = z.object({
   STT_PROVIDER: z.enum(['deepgram'], { error: 'must be "deepgram" (DECISIONS.md D1)' }),
   DEEPGRAM_API_KEY: required('Deepgram key, SETUP.md §3.3'),
   DEEPGRAM_MODEL: required('Deepgram model, e.g. nova-3'),
+  // Only for local testing against a stand-in server; the default is the real service.
+  DEEPGRAM_BASE_URL: z.string().url({ error: 'is not a valid URL' }).default('https://api.deepgram.com'),
+  // ffmpeg converts all audio for the speech-to-text provider (G14); a path when it is not on PATH.
+  FFMPEG_PATH: z.string().default('ffmpeg'),
   STT_LANGUAGE: required('transcription language code, e.g. ar'),
 
   // NFR-6 measurement only: run the agents one after another instead of in parallel.
@@ -81,7 +85,7 @@ export interface Config {
   openRouter: { apiKey: string; baseUrl: string };
   youtube: { apiKey: string; baseUrl: string };
   tavily: { apiKey: string; baseUrl: string };
-  stt: { provider: 'deepgram'; language: string; deepgram: { apiKey: string; model: string } };
+  stt: { provider: 'deepgram'; language: string; deepgram: { apiKey: string; model: string; baseUrl: string }; ffmpegPath: string };
   models: {
     structureExtractor: string;
     summariser: string;
@@ -156,7 +160,8 @@ export function parseConfig(source: Record<string, string | undefined>): Config 
     stt: {
       provider: e.STT_PROVIDER,
       language: e.STT_LANGUAGE,
-      deepgram: { apiKey: e.DEEPGRAM_API_KEY, model: e.DEEPGRAM_MODEL },
+      deepgram: { apiKey: e.DEEPGRAM_API_KEY, model: e.DEEPGRAM_MODEL, baseUrl: e.DEEPGRAM_BASE_URL.replace(/\/$/, '') },
+      ffmpegPath: e.FFMPEG_PATH,
     },
     models: {
       structureExtractor: e.MODEL_STRUCTURE_EXTRACTOR,

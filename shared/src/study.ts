@@ -125,3 +125,30 @@ export interface AddTermRequest {
 
 export const GLOSSARY_TERM_MAX = 120;
 export const GLOSSARY_NOTE_MAX = 1000;
+
+/** A transcript segment (FR-23..FR-26). */
+export interface TranscriptSegmentItem {
+  id: string;
+  position: number;
+  start: number;
+  end: number;
+  text: string;
+  confidence: number;
+  /** FR-26: recognised with low confidence. */
+  lowConfidence: boolean;
+  /** G9: corrected by the student. */
+  edited: boolean;
+}
+
+/** GET /api/recordings/:id/transcript */
+export interface RecordingTranscript {
+  id: string;
+  workspaceId: string;
+  fileName: string;
+  mode: 'live' | 'uploaded';
+  durationSec: number | null;
+  status: 'pending' | 'processing' | 'completed' | 'failed';
+  segments: TranscriptSegmentItem[];
+}
+
+export const SEGMENT_TEXT_MAX = 2000;
