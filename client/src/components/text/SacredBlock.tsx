@@ -20,7 +20,7 @@ export function VerseView({ block }: { block: VerseBlock }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage === 'ar' ? 'ar' : 'en';
   return (
-    <figure className="sacred sacred-verse" dir="rtl">
+    <figure className="sacred sacred-verse" dir="rtl" data-surah={block.surah} data-ayah-from={block.ayahFrom} data-ayah-to={block.ayahTo}>
       <blockquote lang="ar" className="sacred-verse-text">
         {block.text}
       </blockquote>

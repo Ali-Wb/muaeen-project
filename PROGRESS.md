@@ -127,6 +127,23 @@ Covers (ticked): FR-56, FR-77. Partly (built and tested with stub models and sta
 
 Not verified (blocked — no OpenRouter, YouTube or Tavily keys and no `samples/` in this environment): the agents on real models and real course material; NFR-6 times (parallel vs sequential, under 5 minutes for 200 slides) — run `npm run measure:processing -- <course id> both` and `npm run verify:generated -- <course id>` once the keys and samples are there (SETUP.md §6). Results are stored but not shown yet (topic, glossary, quiz, plan and resources screens come next).
 
+### 9. Phase 5 — the study environment (2026-11-05)
+
+Built:
+- **API:** `GET /api/workspaces/:id/study` (tree with studied marks, course glossary with places, progress), `GET /api/topics/:id` (source grouped by file with places and the verses it quotes, summary, key concepts, resources by relevance, practice counts), `PATCH /api/topics/:id` (studied mark), `POST /api/workspaces/:id/glossary` (manual term). Arabic normaliser, term matching and surah names (Tanzil metadata) in `shared/`.
+- **Screen (5.1):** editor-like layout — topic tree, content tabs (Source, Explanation, Resources, Practice, Glossary), tutor panel placeholder, status bar with completion, schedule and the study-aid notice; one pane at a time with a bottom bar below 1100px; first run on the course setup with its three steps; Build and live per-agent progress there; loading skeletons; English and Arabic. See D28.
+- **Text (5.2):** Source tab grouped by file and place with "Open original"; Arabic renderer (tashkeel, underlined terms, verses quoted in the material in the Quran face with references, select a passage to explain); sacred-text blocks for verse and quote blocks; RichText renderer; term popover on hover or tap; summary and key concepts side by side.
+- **Glossary and Resources (5.3):** search ignoring tashkeel, by topic or course, places linked to the source, manual terms marked; videos with thumbnails and articles with their site, labelled by language, most relevant first.
+- **Fix found on the way:** in a DOCX, a paragraph that ended with a page break was filed under the next page, and a manual break plus Word's rendered-break marker could count twice. Text before a break now stays on its page and consecutive breaks count once (2 regression tests).
+
+Verified:
+- 221 tests pass with a local database. New: study API (5, incl. another student's 404s and a verse quoted in the material located and merged across two ayahs), term matching (2), DOCX page breaks (2).
+- Browser walkthrough as a new student on the production build (Chromium; local stack with stub models and stand-in search services; a 3-page Tafsir lecture DOCX quoting 4 verses, a PPTX and a PDF): first run explains the steps and Build waits for material; live progress; the study environment opens on the first topic; every tab of all 5 topics in English; all 5 verse blocks equal the `quran_verses` text exactly and all 4 verses quoted in the material are shown in the sacred style with the right references; popover in 57–132 ms with no request; a selected passage goes to the tutor panel without the added references; a manual term found by a search without tashkeel; a glossary place opens the Source tab at that page; resources open in a new tab with language labels; marking a topic studied updates the tree and status bar; arrow keys move between tabs; the study-aid notice opens from the status bar; every tab in Arabic; 360px and 768px in Arabic with no horizontal scroll in any pane or tab; tapping a term on a touch phone. Course opened to readable text in 0.87 s. No page errors. Taste lint 0 FAIL; inspector 0 FAIL (2 warnings kept on purpose, D28).
+
+Covers (ticked): FR-16, FR-33, FR-35, FR-37, NFR-5, NFR-20, NFR-21, NFR-36. Partly: FR-28 (selection and request; the explanation comes with the tutor), FR-29, FR-34, FR-64, FR-65 (shown; generated so far by stub models and stand-in search), FR-50 (verses everywhere and quotes from the Guard; a hadith in the raw material is not recognised as such), FR-74 (topics; sessions with the plan screen), FR-75 (completion and a first schedule status; full logic with the plan screen), NFR-1 (0.87 s measured locally only), NFR-23.
+
+Not verified: Safari / WebKit (not installed in this environment); real `samples/` and real model output (no keys). The topic titles in the walkthrough were set in the database because the stub model names topics after files.
+
 ## Functional requirements
 
 ### 3.2 Accounts and Interface
@@ -152,7 +169,7 @@ Not verified (blocked — no OpenRouter, YouTube or Tavily keys and no `samples/
 - [x] **FR-13** — The system shall reject unsupported or oversized files and tell the student why.
 - [x] **FR-14** — The system shall extract text from each document, recording for every fragment its source file and page or slide number.
 - [ ] **FR-15** — The system shall apply optical character recognition to images, including images of handwritten Arabic notes.
-- [ ] **FR-16** — The system shall preserve Arabic diacritics (tashkeel) present in the source text throughout extraction, storage and display.
+- [x] **FR-16** — The system shall preserve Arabic diacritics (tashkeel) present in the source text throughout extraction, storage and display.
 - [x] **FR-17** — The system shall detect material from which no usable text can be extracted and inform the student.
 - [ ] **FR-18** — The system shall divide extracted text into chunks and store an embedding of each for retrieval.
 - [x] **FR-19** — The system shall keep every original file unchanged, allow the student to view or download it, and allow its removal together with everything derived from it.
@@ -178,11 +195,11 @@ Not verified (blocked — no OpenRouter, YouTube or Tavily keys and no `samples/
 ### 3.7 Terminology
 
 - [ ] **FR-32** — The system shall identify specialised terms of the Islamic sciences in the course material, in their technical sense as used in the material.
-- [ ] **FR-33** — When the student taps or hovers over an identified term, the system shall show a short explanation in simplified Arabic and English.
+- [x] **FR-33** — When the student taps or hovers over an identified term, the system shall show a short explanation in simplified Arabic and English.
 - [ ] **FR-34** — The system shall build a glossary for each course, giving for each term its explanation in simplified Arabic, its English explanation and the place in the material where it appears.
-- [ ] **FR-35** — The glossary shall be searchable and viewable by topic.
+- [x] **FR-35** — The glossary shall be searchable and viewable by topic.
 - [ ] **FR-36** — The system shall generate flashcards from the glossary terms.
-- [ ] **FR-37** — The system shall allow the student to add a term to the glossary manually.
+- [x] **FR-37** — The system shall allow the student to add a term to the glossary manually.
 
 ### 3.8 Writing Practice
 
@@ -254,7 +271,7 @@ Not verified (blocked — no OpenRouter, YouTube or Tavily keys and no `samples/
 - [ ] **NFR-2** — During live transcription, recognised text shall appear within five seconds of being spoken.
 - [ ] **NFR-3** — An uploaded one-hour lecture recording shall be fully transcribed within fifteen minutes.
 - [ ] **NFR-4** — The explanation of a selected passage of up to 300 words shall begin to appear within five seconds.
-- [ ] **NFR-5** — A term explanation shown on tap shall appear within one second, the glossary having been prepared in advance.
+- [x] **NFR-5** — A term explanation shown on tap shall appear within one second, the glossary having been prepared in advance.
 - [ ] **NFR-6** — Full processing of a course of up to 200 slides shall complete within five minutes, and parallel execution shall make it measurably faster than running the agents one after another.
 - [ ] **NFR-7** — The first words of a tutor answer shall appear within four seconds of the question.
 - [x] **NFR-8** — Long-running AI and transcription work shall run in the background and never block the interface; the student may leave and return to find it finished.
@@ -278,8 +295,8 @@ Not verified (blocked — no OpenRouter, YouTube or Tavily keys and no `samples/
 ### 4.4 Usability
 
 - [ ] **NFR-19** — The interface shall be fully usable in English and in Arabic, with correct right-to-left layout in Arabic.
-- [ ] **NFR-20** — Arabic text shall be rendered with a font that displays diacritics clearly, at a size readable on a phone.
-- [ ] **NFR-21** — Live transcription and reading shall be comfortable on a phone screen of 360 pixels width or more.
+- [x] **NFR-20** — Arabic text shall be rendered with a font that displays diacritics clearly, at a size readable on a phone.
+- [x] **NFR-21** — Live transcription and reading shall be comfortable on a phone screen of 360 pixels width or more.
 - [ ] **NFR-22** — Simplified Arabic explanations shall use short sentences and common vocabulary, suitable for a student who is still learning Arabic.
 - [ ] **NFR-23** — A new student shall be able to upload material and receive a first explanation without reading instructions.
 - [ ] **NFR-24** — Error messages shall be shown in the interface language and shall say what went wrong and what the student can do.
@@ -306,6 +323,6 @@ Not verified (blocked — no OpenRouter, YouTube or Tavily keys and no `samples/
 ### 4.8 Legal, Ethical and Cost
 
 - [ ] **NFR-35** — The system shall make clear, at sign-up and before each live recording, that recording a lecture requires the lecturer's permission.
-- [ ] **NFR-36** — The system shall state clearly that it is a study aid, not a religious authority, and that its explanations do not replace the lecturers of the course.
+- [x] **NFR-36** — The system shall state clearly that it is a study aid, not a religious authority, and that its explanations do not replace the lecturers of the course.
 - [ ] **NFR-37** — Uploaded material shall be used only to serve the student who uploaded it.
 - [ ] **NFR-38** — Operating cost shall be kept within the team's budget by using free service tiers where available, caching all AI and transcription results, and using economical AI models for simple tasks.

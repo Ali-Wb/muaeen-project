@@ -17,7 +17,13 @@ export function SelectionExplain({ onExplain }: { onExplain(passage: string): vo
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
         const sel = window.getSelection();
-        const text = sel?.toString().trim() ?? '';
+        // The passage as the material has it: without the verse references the page adds beside quoted verses.
+        let text = '';
+        if (sel && sel.rangeCount) {
+          const frag = sel.getRangeAt(0).cloneContents();
+          frag.querySelectorAll('.sacred-ref').forEach((e) => e.remove());
+          text = (frag.textContent ?? '').replace(/[ \t]+/gu, ' ').trim();
+        }
         if (!sel || sel.isCollapsed || text.length < 2 || sel.rangeCount === 0) return setAt(null);
         const node = sel.anchorNode instanceof Element ? sel.anchorNode : sel.anchorNode?.parentElement;
         if (!node?.closest('[data-explainable]')) return setAt(null);

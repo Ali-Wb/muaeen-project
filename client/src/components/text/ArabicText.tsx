@@ -34,7 +34,7 @@ export function ArabicText({ text, verses = [], as = 'div', className }: { text:
       const slice = text.slice(m.start, m.end);
       if (m.kind === 'verse') {
         out.push(
-          <span key={`v${i}`} className="sacred-inline">
+          <span key={`v${i}`} className="sacred-inline" data-surah={m.surah} data-ayah-from={m.ayahFrom} data-ayah-to={m.ayahTo}>
             <span className="sacred-inline-text">{slice}</span>
             <span className="sacred-ref" lang={lang} dir="auto">
               {verseReference(m, lang, t)}
