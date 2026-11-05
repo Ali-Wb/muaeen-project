@@ -134,4 +134,8 @@ export const api = {
 
   workspaceJobs: (id: string) => request<JobState[]>('GET', `/workspaces/${id}/jobs`),
   job: (jobId: string) => request<JobState>('GET', `/jobs/${jobId}`),
+  /** FR-57: "Build study environment". */
+  processWorkspace: (id: string) => request<{ jobId: string }>('POST', `/workspaces/${id}/process`),
+  /** FR-62: retry one failed agent; the id is the agent's job. */
+  retryAgent: (agentJobId: string) => request<{ jobId: string }>('POST', `/jobs/${agentJobId}/retry`),
 };

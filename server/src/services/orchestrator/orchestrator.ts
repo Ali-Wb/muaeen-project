@@ -49,6 +49,8 @@ const MATERIAL_POLL_MS = 2000;
 export class AgentOrchestrator {
   /** UML: maxRetries = 3 — attempts at an agent task that fails for a temporary reason. */
   static readonly maxRetries = 3;
+  /** Model and prompt version per agent (fixed by config and the template files). */
+  private readonly trace = new Map<string, { model: string; promptVersion: string }>();
 
   constructor(
     private readonly pool: Pool,
@@ -125,7 +127,7 @@ export class AgentOrchestrator {
     );
     for (let attempt = 1; ; attempt++) {
       try {
-        const detail = await task();
+        const detail = { ...(await task()), ...this.trace.get(agent) };
         await this.pool.query(`update public.agent_jobs set status = 'completed', finished_at = now(), error = null, detail = $3 where run_id = $1 and agent = $2`, [
           runId,
           agent,
@@ -159,7 +161,7 @@ export class AgentOrchestrator {
       },
       context: { chunks },
     });
-    const output = checked(result);
+    const output = this.checked(result);
     const { topicIds } = await this.store.saveStructure(o, output);
     return { topics: topicIds.length };
   }
@@ -176,19 +178,19 @@ export class AgentOrchestrator {
       const context = { chunks: t.chunks.map((c) => locations.get(c.id)!).filter(Boolean) };
       const material: TopicMaterial = { topicId: t.id, title: t.title, chunks: t.chunks };
       try {
-        if (perTopic === 'summariser') await this.store.saveSummary(o, t.id, checked(await this.agents.summariser.run({ data: material, context })) as never, t.contentHash, runId);
+        if (perTopic === 'summariser') await this.store.saveSummary(o, t.id, this.checked(await this.agents.summariser.run({ data: material, context })) as never, t.contentHash, runId);
         if (perTopic === 'terminology') {
-          const out = checked(await this.agents.terminology.run({ data: material, context })) as never;
+          const out = this.checked(await this.agents.terminology.run({ data: material, context })) as never;
           await this.store.saveTerms(o, t.id, out, t.contentHash, runId, (id) => {
             const c = locations.get(id);
             return c ? { documentId: c.documentId, recordingId: c.recordingId, ...c.location } : null;
           });
         }
-        if (perTopic === 'quiz_generator') await this.store.saveQuiz(o, t.id, depth, checked(await this.agents.quiz.run({ data: { ...material, depth }, context })) as never, t.contentHash, runId);
-        if (perTopic === 'writing_coach') await this.store.saveWritingQuestions(o, t.id, checked(await this.agents.writing.run({ data: material, context })) as never, t.contentHash, runId);
+        if (perTopic === 'quiz_generator') await this.store.saveQuiz(o, t.id, depth, this.checked(await this.agents.quiz.run({ data: { ...material, depth }, context })) as never, t.contentHash, runId);
+        if (perTopic === 'writing_coach') await this.store.saveWritingQuestions(o, t.id, this.checked(await this.agents.writing.run({ data: material, context })) as never, t.contentHash, runId);
         if (perTopic === 'resource_finder') {
           // Search results come from the YouTube and Tavily adapters (Phase 4); none yet.
-          const out = checked(await this.agents.resources.run({ data: { title: t.title, results: [] }, context })) as never;
+          const out = this.checked(await this.agents.resources.run({ data: { title: t.title, results: [] }, context })) as never;
           await this.store.saveResources(o, t.id, out, (url) => (/youtube\.com|youtu\.be/u.test(url) ? 'youtube' : 'tavily'), t.contentHash, runId);
         }
       } catch (err) {
@@ -210,7 +212,7 @@ export class AgentOrchestrator {
       [o.workspaceId, o.userId],
     );
     const today = new Date().toISOString().slice(0, 10);
-    const plan = checked(await this.agents.planner.run({ data: { today, config, topics: topics.rows }, context: { chunks: [] } }));
+    const plan = this.checked(await this.agents.planner.run({ data: { today, config, topics: topics.rows }, context: { chunks: [] } }));
     await this.store.savePlan(o, plan);
     return { sessions: plan.sessions.length };
   }
@@ -245,13 +247,18 @@ export class AgentOrchestrator {
     return r.rows[0] ?? null;
   }
 
+  /**
+   * The Guard's verdict for a batch agent: anything but 'ok' is not stored.
+   * Notes the model and prompt version that produced it, stored with the
+   * agent's job (NFR-32, NFR-33).
+   */
+  private checked<T>(result: AgentResult<T>): T {
+    this.trace.set(result.agent, { model: result.model, promptVersion: result.promptVersion });
+    if (result.status !== 'ok') throw new AgentFailed(result.agent, `guard returned ${result.status}`, result.attempts);
+    return result.output;
+  }
+
   private async setWorkspaceStatus(o: Owner, status: 'processing' | 'ready' | 'failed'): Promise<void> {
     await this.pool.query(`update public.workspaces set status = $3, updated_at = now() where id = $1 and user_id = $2`, [o.workspaceId, o.userId, status]);
   }
-}
-
-/** The Guard's verdict for a batch agent: anything but 'ok' is not stored. */
-function checked<T>(result: AgentResult<T>): T {
-  if (result.status !== 'ok') throw new AgentFailed(result.agent, `guard returned ${result.status}`, result.attempts);
-  return result.output;
 }

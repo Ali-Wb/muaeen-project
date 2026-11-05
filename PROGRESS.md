@@ -90,6 +90,23 @@ Covers (ticked): FR-8, FR-9, FR-10, FR-11, FR-12, FR-13, FR-14, FR-17, FR-19, FR
 
 Not verified (blocked): real OpenRouter embeddings and OCR (no key); `samples/` (none provided — all checks used generated fixtures in `server/test/fixtures/`); Safari (no WebKit here); the real Supabase project (no `.env`). Uploaded recordings stay "Waiting" until transcription is built.
 
+### 7. Phase 3 — agent framework, Integrity Guard, orchestrator (2026-11-05)
+
+Built:
+- **Agents (NFR-31..NFR-33, FR-61):** `Agent` interface, `BaseAgent` template method (versioned prompt files with shared system rules, JSON mode, schema validation, 3 attempts, always the Guard), streaming mode for on-demand agents, `LLMAdapter` with JSON and streaming; the seven batch agents (Structure Extractor, Summariser, Terminology, Study Planner with FR-60 checks in code, Resource Finder, Quiz Generator, Writing Coach questions) with v1 prompts; RichText blocks in `shared/` (G4). See D21.
+- **Content Integrity Guard (NFR-9..NFR-11, FR-45..FR-50):** schema check, verse/quote reference resolution, verse-text detection and the G17 quotation rule, ruling filter (FR-48, G16) and grounding (FR-49), and the streaming version. See D22.
+- **Orchestrator (FR-57..FR-63, G5):** processing runs with live per-agent status, parallel agents and per-topic concurrency, immediate storage, incremental re-runs (migration 0013 `topic_generation`), retry of one agent, `AGENTS_SEQUENTIAL` (NFR-6), stub models and `STUB_AGENTS_FAIL`. `POST /api/workspaces/:id/process`, `POST /api/jobs/:id/retry`. See D23.
+- **UI:** "Study environment" panel on the course page — state, Build / Update / Build again, the run's three stages, one row per agent with status, attempt, a reason when it failed and Retry; English and Arabic. Also fixed: status pills had no style at all (the "Archived" badge and job statuses showed as plain text).
+
+Verified:
+- 173 tests pass with a local database. Integrity: 84 (verses, quotations, `rulings.json`, `out-of-material.json`, streaming). Orchestrator on a real database with the stub agents: full run (structure first, six agents, everything stored, verse reference resolved to the verified text, model and prompt version stored), an always-failing Quiz Generator → other six kept → only the owner can retry, only a failed agent → retry regenerates quizzes only, nothing else touched; failed Structure Extractor stops the run and its retry runs the rest; incremental re-run keeps topic ids and completion, generates only the new topics, keeps the old quiz; repeated presses reuse the queued run; no material → refused; sequential setting gives the same results.
+- Audit — every place agent output is stored or sent: `resultStore.saveStructure / saveSummary / saveTerms / saveResources / saveQuiz / saveWritingQuestions / savePlan` are called only from the orchestrator, each with `checked(agent.run(...))`; `BaseAgent.run` returns only after `guard.check`, and `checked` stores nothing unless the Guard's verdict is `ok`. `BaseAgent.runStream` yields only blocks released by `GuardStream` (ruling requests answered without calling the model). Other model calls are not agent output shown to students as content: the ruling classifier (a yes/no used by the Guard itself) and OCR in ingestion (it becomes source material, like extracted PDF text, and is never treated as verified Quran text).
+- In a real browser on the local stack with `STUB_AGENTS_FAIL=quiz_generator`: Build disabled until a file was uploaded; pressed Build while files were still being read (the run waited for them); closed the tab mid-run, the run continued; reopened → the panel picked up the live state and followed it to the end; Quizzes "Failed — the result did not pass the checks", the other six completed, course "Ready"; restarted the worker without the failure and pressed Retry on Quizzes → only quizzes were generated (topics byte-for-byte unchanged), the run completed again. Checked in Arabic (RTL) and at 360px (no horizontal scroll); no page errors.
+
+Covers (ticked): FR-57, FR-58, FR-61, FR-62, FR-63, NFR-28, NFR-32, NFR-33. Partly: FR-45..FR-50 and NFR-10/NFR-11 (the Guard and its tests are done; the screens that show verses, explanations and the tutor come later; ruling/out-of-material sets checked with the rules and a stand-in classifier, not yet with the real model), FR-59 and FR-60 (extractor and planner built with checks; output so far from stubs), NFR-6 (sequential switch built, not measured), NFR-31 (7 of 10 agents).
+
+Open: the real models replace the stubs in Phase 4; the trigger after a lecture transcript is saved (G6) is ready in `processingService.requestProcessing` and will be called by the transcription job, which is not built yet; resource search (YouTube/Tavily) gives the Resource Finder no results until the adapters exist; results are stored but not shown yet (topic, glossary, quiz and plan screens come next).
+
 ## Functional requirements
 
 ### 3.2 Accounts and Interface
@@ -177,13 +194,13 @@ Not verified (blocked): real OpenRouter embeddings and OCR (no key); `samples/` 
 
 ### 3.11 Agent Processing
 
-- [ ] **FR-57** — The system shall run agents whose inputs are independent in parallel, running them in sequence only where one depends on another's output.
-- [ ] **FR-58** — The system shall show the student the live status of each agent: queued, running, completed or failed.
+- [x] **FR-57** — The system shall run agents whose inputs are independent in parallel, running them in sequence only where one depends on another's output.
+- [x] **FR-58** — The system shall show the student the live status of each agent: queued, running, completed or failed.
 - [ ] **FR-59** — The system shall extract a topic tree from the material, each topic linked to its source pages, slides or transcript segments.
 - [ ] **FR-60** — The system shall generate a study plan of dated sessions that ends on or before the examination date and never exceeds the student's available hours.
-- [ ] **FR-61** — The system shall check every structured AI response against its expected format and retry a limited number of times before marking the task failed.
-- [ ] **FR-62** — The failure of one agent shall not discard the results of the others, and the student shall be able to retry the failed agent alone.
-- [ ] **FR-63** — The system shall store all agent results so that viewing them again does not repeat the processing.
+- [x] **FR-61** — The system shall check every structured AI response against its expected format and retry a limited number of times before marking the task failed.
+- [x] **FR-62** — The failure of one agent shall not discard the results of the others, and the student shall be able to retry the failed agent alone.
+- [x] **FR-63** — The system shall store all agent results so that viewing them again does not repeat the processing.
 
 ### 3.12 Recommended Resources
 
@@ -252,7 +269,7 @@ Not verified (blocked): real OpenRouter embeddings and OCR (no key); `samples/` 
 
 - [ ] **NFR-26** — If the connection drops during live transcription, the recording shall continue on the device and be uploaded when the connection returns, so that no part of the lecture is lost.
 - [ ] **NFR-27** — A failure of any external service shall be reported as recoverable, and no previously generated content shall be lost.
-- [ ] **NFR-28** — Agent tasks shall be safe to retry, producing a consistent result.
+- [x] **NFR-28** — Agent tasks shall be safe to retry, producing a consistent result.
 
 ### 4.6 Compatibility
 
@@ -262,8 +279,8 @@ Not verified (blocked): real OpenRouter embeddings and OCR (no key); `samples/` 
 ### 4.7 Maintainability and Scalability
 
 - [ ] **NFR-31** — Each of the ten agents shall be a separate module with a common interface, so that one can be changed without affecting the others.
-- [ ] **NFR-32** — The AI model used by each agent, and the speech-to-text provider, shall be configuration settings, replaceable without rewriting application logic.
-- [ ] **NFR-33** — Prompts given to AI models shall be stored as versioned templates separate from the code.
+- [x] **NFR-32** — The AI model used by each agent, and the speech-to-text provider, shall be configuration settings, replaceable without rewriting application logic.
+- [x] **NFR-33** — Prompts given to AI models shall be stored as versioned templates separate from the code.
 - [ ] **NFR-34** — The server shall keep no session state in memory, so that more instances can be added as usage grows.
 
 ### 4.8 Legal, Ethical and Cost

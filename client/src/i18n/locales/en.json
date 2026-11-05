@@ -151,7 +151,10 @@
     "bad_request": "The request was not valid. Check what you entered and try again.",
     "unauthorized": "Your session has ended. Sign in again to continue.",
     "internal": "Something went wrong on our side. Try again in a moment.",
-    "network": "We could not reach the server. Check your connection and try again."
+    "network": "We could not reach the server. Check your connection and try again.",
+    "archived": "Archived courses are read-only. Restore the course first.",
+    "no_material": "Upload at least one readable file first.",
+    "not_retryable": "This step can no longer be retried. Refresh the page."
   },
   "validation": {
     "emailRequired": "Enter your email address.",
@@ -283,6 +286,11 @@
         "think": "Think",
         "write": "Write",
         "finish": "Finish"
+      },
+      "process_workspace": {
+        "material": "Wait for the material",
+        "organise": "Organise into topics",
+        "generate": "Generate study content"
       }
     },
     "status": {
@@ -292,5 +300,54 @@
       "failed": "Failed"
     },
     "retrying": "Retrying (attempt {{attempt}})"
+  },
+  "build": {
+    "title": "Study environment",
+    "state": {
+      "draft": "Not built yet",
+      "processing": "Being built",
+      "ready": "Ready",
+      "failed": "Not finished"
+    },
+    "explain": {
+      "draft": "Build it once your material is uploaded. You get topics, summaries, terms, quizzes, writing questions and a study plan.",
+      "processing": "You can close this page. The work continues, and you will see the result when you come back.",
+      "ready": "Upload more material and update it to add the new topics. Existing topics and your progress are kept.",
+      "failed": "The last build did not finish. The details are below."
+    },
+    "build": "Build study environment",
+    "update": "Update study environment",
+    "again": "Build again",
+    "started": "Building started. You can leave this page.",
+    "needsMaterial": "Upload at least one readable file first.",
+    "waitUploads": "Files are still being read. You can start now; the build waits for them.",
+    "archived": "Archived courses are read-only. Restore the course to build it.",
+    "lastRun": "Latest build",
+    "agentsTitle": "Parts of the study environment",
+    "agent": {
+      "structure_extractor": "Topics",
+      "summariser": "Summaries",
+      "terminology": "Terms",
+      "study_planner": "Study plan",
+      "resource_finder": "Resources",
+      "quiz_generator": "Quizzes",
+      "writing_coach": "Writing questions"
+    },
+    "agentError": {
+      "invalid_output": "The result did not pass the checks.",
+      "service_unavailable": "The AI service could not be reached.",
+      "internal": "Something went wrong.",
+      "not_started": "Did not start, because an earlier stage did not finish."
+    },
+    "runError": {
+      "structure_failed": "The material could not be organised into topics, so nothing else could be made. Retry the topics.",
+      "no_material": "No readable material was found in this course.",
+      "service_unavailable": "The AI service could not be reached. Try again later.",
+      "internal": "Something went wrong on our side. Try again."
+    },
+    "attempt": "Attempt {{count}}",
+    "retry": "Retry",
+    "retryLabel": "Retry {{agent}}",
+    "retryStarted": "Retrying {{agent}}"
   }
 }

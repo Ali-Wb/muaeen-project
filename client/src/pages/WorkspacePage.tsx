@@ -6,6 +6,7 @@ import type { JobState } from '@muaeen/shared';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { JobProgress } from '../components/JobProgress';
 import { Materials } from '../components/materials/Materials';
+import { BuildPanel } from '../components/workspace/BuildPanel';
 import { StudySettingsForm } from '../components/workspace/StudySettingsForm';
 import { WorkspaceFormDialog } from '../components/workspace/WorkspaceFormDialog';
 import { Button } from '../components/ui/Button';
@@ -16,7 +17,7 @@ import { useJobProgress } from '../hooks/useJobProgress';
 import { ApiError, api } from '../services/apiClient';
 import { NotFoundPage } from './NotFoundPage';
 
-/** One course: its material, study settings and background work (FR-8..FR-19, FR-51..FR-54, FR-58). */
+/** One course: building its study environment, its material, study settings and background work (FR-8..FR-19, FR-51..FR-58, FR-62). */
 export function WorkspacePage() {
   const { id = '' } = useParams();
   const { t } = useTranslation();
@@ -78,6 +79,8 @@ export function WorkspacePage() {
         </div>
       </div>
 
+      <BuildPanel workspace={w} />
+
       <div className="workspace-grid">
         <section className="panel" aria-labelledby="materials-title">
           <h2 id="materials-title">{t('materials.title')}</h2>
@@ -129,7 +132,10 @@ export function WorkspacePage() {
 function BackgroundWork({ workspaceId }: { workspaceId: string }) {
   const { t } = useTranslation();
   const jobs = useQuery({ queryKey: ['jobs', workspaceId], queryFn: () => api.workspaceJobs(workspaceId), refetchInterval: 15_000 });
-  const visible = (jobs.data ?? []).filter((j) => j.status === 'queued' || j.status === 'running' || j.kind !== 'ingest_document').slice(0, 5);
+  // Processing runs are shown in the build panel above.
+  const visible = (jobs.data ?? [])
+    .filter((j) => j.kind !== 'process_workspace' && (j.status === 'queued' || j.status === 'running' || j.kind !== 'ingest_document'))
+    .slice(0, 5);
   if (visible.length === 0) return null;
   return (
     <section className="panel" aria-labelledby="jobs-title">

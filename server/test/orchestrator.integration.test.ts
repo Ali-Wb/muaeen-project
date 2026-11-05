@@ -119,6 +119,9 @@ describe.skipIf(!hasLocalTestDatabase)('AgentOrchestrator (local PostgreSQL, stu
     expect(job?.status).toBe('completed');
     expect(job?.agents?.map((a) => a.agent)).toEqual([...RUN_AGENTS]); // FR-58: in pipeline order
     expect(await workspaceStatus(ws)).toBe('ready');
+    // NFR-33: the prompt version and model are stored with each agent's job.
+    const detail = await pool.query<{ detail: { promptVersion: string; model: string } }>(`select detail from public.agent_jobs where run_id = $1 and agent = 'summariser'`, [runId]);
+    expect(detail.rows[0]!.detail).toMatchObject({ promptVersion: 'summariser/v1', model: 'stub' });
     // 1 chapter + 2 topics (two chunks each); every chunk attached to a topic (FR-59).
     expect(await count('topics', ws)).toBe(3);
     expect((await pool.query(`select 1 from public.chunks where workspace_id = $1 and topic_id is null`, [ws])).rowCount).toBe(0);
