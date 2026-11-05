@@ -12,8 +12,10 @@ export interface JobDefinition {
   expireInSeconds: number;
 }
 
-export const JOBS: Record<Exclude<JobKind, 'transcribe_recording' | 'process_workspace'>, JobDefinition> = {
+export const JOBS: Record<Exclude<JobKind, 'transcribe_recording'>, JobDefinition> = {
   ingest_document: { steps: ['extract', 'embed', 'finish'], retryLimit: 3, expireInSeconds: 30 * 60 },
+  // A processing run (Arch §5.3): material ready → Structure Extractor → six agents in parallel.
+  process_workspace: { steps: ['material', 'organise', 'generate'], retryLimit: 2, expireInSeconds: 2 * 60 * 60 },
   // A ~20 s job with several steps, used only to test the queue, the worker and progress streaming.
   demo: { steps: ['prepare', 'read', 'think', 'write', 'finish'], retryLimit: 3, expireInSeconds: 5 * 60 },
 };
@@ -22,5 +24,8 @@ export type RunnableKind = keyof typeof JOBS;
 
 /** Internal queue with no student-visible row: removes Storage files left after a deletion. */
 export const STORAGE_CLEANUP_QUEUE = 'storage_cleanup';
+
+/** Internal queue: retry one failed agent of a run (FR-62). Its progress shows on the run's agent_jobs rows. */
+export const AGENT_RETRY_QUEUE = 'agent_retry';
 
 export const HEARTBEAT_SECONDS = 10; // pg-boss minimum

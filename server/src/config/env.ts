@@ -35,6 +35,11 @@ const envSchema = z.object({
   DEEPGRAM_MODEL: required('Deepgram model, e.g. nova-3'),
   STT_LANGUAGE: required('transcription language code, e.g. ar'),
 
+  // NFR-6 measurement only: run the agents one after another instead of in parallel.
+  AGENTS_SEQUENTIAL: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+  // Testing only, until the real agents exist (Phase 4): stub agents that always fail, comma-separated.
+  STUB_AGENTS_FAIL: z.string().default(''),
+
   // CLAUDE.md G10
   MAX_UPLOAD_MB: z.coerce.number({ error: 'must be a number' }).positive().default(50),
 
@@ -58,6 +63,8 @@ export type Env = z.infer<typeof envSchema>;
 export interface Config {
   port: number;
   maxUploadBytes: number;
+  agentsSequential: boolean;
+  stubAgentsFail: string[];
   supabase: { url: string; anonKey: string; serviceRoleKey: string };
   databaseUrl: string;
   openRouter: { apiKey: string; baseUrl: string };
@@ -126,6 +133,8 @@ export function parseConfig(source: Record<string, string | undefined>): Config 
   return {
     port: e.PORT,
     maxUploadBytes: Math.round(e.MAX_UPLOAD_MB * 1024 * 1024),
+    agentsSequential: e.AGENTS_SEQUENTIAL,
+    stubAgentsFail: e.STUB_AGENTS_FAIL.split(',').map((s) => s.trim()).filter(Boolean),
     supabase: { url: e.SUPABASE_URL, anonKey: e.SUPABASE_ANON_KEY, serviceRoleKey: e.SUPABASE_SERVICE_ROLE_KEY },
     databaseUrl: e.DATABASE_URL,
     openRouter: { apiKey: e.OPENROUTER_API_KEY, baseUrl: e.OPENROUTER_BASE_URL.replace(/\/$/, '') },

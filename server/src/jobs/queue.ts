@@ -1,5 +1,5 @@
 import { PgBoss } from 'pg-boss';
-import { HEARTBEAT_SECONDS, JOBS, STORAGE_CLEANUP_QUEUE, type RunnableKind } from './definitions';
+import { AGENT_RETRY_QUEUE, HEARTBEAT_SECONDS, JOBS, STORAGE_CLEANUP_QUEUE, type RunnableKind } from './definitions';
 import type { JobStore } from './jobStore';
 
 /**
@@ -25,6 +25,7 @@ export async function startQueue(databaseUrl: string, role: 'api' | 'worker'): P
       heartbeatSeconds: HEARTBEAT_SECONDS,
     });
   }
+  await ensureQueue(boss, AGENT_RETRY_QUEUE, { retryLimit: 1, expireInSeconds: 60 * 60, heartbeatSeconds: HEARTBEAT_SECONDS });
   await ensureQueue(boss, STORAGE_CLEANUP_QUEUE, { retryLimit: 10, retryDelay: 30, retryBackoff: true, expireInSeconds: 300 });
   return boss;
 }
@@ -40,10 +41,17 @@ export async function enqueueJob(
   boss: PgBoss,
   jobs: JobStore,
   input: { userId: string; workspaceId: string; kind: RunnableKind; subjectId: string | null },
+  /** Runs after the job row exists and before it is queued, e.g. creating a run's agent_jobs rows. */
+  withJob?: (jobId: string) => Promise<void>,
 ): Promise<string> {
   const jobId = await jobs.create({ ...input, steps: JOBS[input.kind].steps });
+  if (withJob) await withJob(jobId);
   await boss.send(input.kind, { jobId }, { singletonKey: jobId });
   return jobId;
+}
+
+export async function enqueueAgentRetry(boss: PgBoss, agentJobId: string): Promise<void> {
+  await boss.send(AGENT_RETRY_QUEUE, { agentJobId });
 }
 
 export async function enqueueStorageCleanup(boss: PgBoss, paths: string[]): Promise<void> {

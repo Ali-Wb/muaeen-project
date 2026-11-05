@@ -35,7 +35,7 @@ export function jobRoutes(jobs: JobStore): Router {
     let last = '';
     let closed = false;
     const emit = (job: JobState) => {
-      const key = `${job.status}|${String(job.updatedAt)}|${JSON.stringify(job.steps)}`;
+      const key = `${job.status}|${String(job.updatedAt)}|${JSON.stringify(job.steps)}|${JSON.stringify(job.agents ?? null)}`;
       if (key !== last) {
         last = key;
         send('state', job);

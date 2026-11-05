@@ -1,0 +1,118 @@
+import type { AgentBlock, RichBlock } from '@muaeen/shared';
+import type { ContentIntegrityGuard, GuardContext, GuardReport } from './contentIntegrityGuard';
+
+/**
+ * Streaming mode of the Guard for on-demand agents (Arch §9.4: "checked in
+ * segments as it streams"; FR-69). The model streams plain text with inline
+ * markers instead of JSON:
+ *
+ *   [[covered:yes]] or [[covered:no]]   first, before anything else
+ *   [[verse:2:255]] / [[verse:2:1-5]]   a verse reference
+ *   [[quote:<chunkId>:<start>:<end>]]   a quotation from a provided chunk
+ *   [[cite:<chunkId>]]                  a citation of a provided chunk
+ *
+ * Text is held back until a sentence ends (and never inside an open marker or
+ * an open quotation), then the segment goes through checks 2 and 3 before it
+ * is released. Nothing reaches the student unchecked.
+ */
+const SENTENCE_END = /[.!?؟\n]/gu;
+const MAX_HOLD = 1500; // characters; a very long sentence is checked and released at a space
+
+export interface StreamEnd {
+  covered: boolean;
+  citations: string[];
+  /** True when the answer said it was covered but cited none of the material (check 4b). */
+  ungrounded: boolean;
+}
+
+export class GuardStream {
+  private buffer = '';
+  private header: 'pending' | 'yes' | 'no' = 'pending';
+  private readonly citations = new Set<string>();
+  readonly report: GuardReport = { versesResolved: 0, quotesResolved: 0, referencesRemoved: 0, verseTextReplaced: 0, quotationsRemoved: 0 };
+
+  constructor(
+    private readonly guard: ContentIntegrityGuard,
+    private readonly ctx: GuardContext,
+  ) {}
+
+  /** True once the model has said the material does not cover the question. */
+  get notCovered(): boolean {
+    return this.header === 'no';
+  }
+
+  /** Adds streamed text; returns the checked blocks that may now be shown. */
+  async push(delta: string): Promise<RichBlock[]> {
+    this.buffer += delta;
+    if (this.header === 'pending') {
+      const m = /^\s*\[\[covered:(yes|no)\]\]/u.exec(this.buffer);
+      if (!m) {
+        if (this.buffer.length > 40 && !/^\s*\[\[/u.test(this.buffer)) this.header = 'no'; // the model broke the format
+        return [];
+      }
+      this.header = m[1] as 'yes' | 'no';
+      this.buffer = this.buffer.slice(m[0].length);
+    }
+    if (this.header === 'no') return [];
+    const cut = this.safeCut();
+    if (cut <= 0) return [];
+    const segment = this.buffer.slice(0, cut);
+    this.buffer = this.buffer.slice(cut);
+    return this.checkSegment(segment);
+  }
+
+  /** Flushes what is left and reports grounding. */
+  async end(): Promise<{ blocks: RichBlock[]; result: StreamEnd }> {
+    const blocks = this.header === 'yes' && this.buffer.trim() ? await this.checkSegment(this.buffer) : [];
+    this.buffer = '';
+    const covered = this.header === 'yes';
+    return { blocks, result: { covered, citations: [...this.citations], ungrounded: covered && this.citations.size === 0 } };
+  }
+
+  /** The last position where the text can be cut: after a sentence end, outside markers and quotations. */
+  private safeCut(): number {
+    let cut = -1;
+    for (const m of this.buffer.matchAll(SENTENCE_END)) {
+      const upto = this.buffer.slice(0, m.index + 1);
+      if (isOpen(upto)) continue;
+      cut = m.index + 1;
+    }
+    if (cut < 0 && this.buffer.length > MAX_HOLD) {
+      const space = this.buffer.lastIndexOf(' ', MAX_HOLD);
+      if (space > 0 && !isOpen(this.buffer.slice(0, space))) cut = space + 1;
+    }
+    return cut;
+  }
+
+  private async checkSegment(segment: string): Promise<RichBlock[]> {
+    const blocks: AgentBlock[] = [];
+    let rest = 0;
+    const text = (s: string) => {
+      if (s) blocks.push({ type: 'text', lang: /[ء-ي]/u.test(s) ? 'ar' : 'en', text: s });
+    };
+    for (const m of segment.matchAll(/\[\[(verse|quote|cite):([^\]]*)\]\]/gu)) {
+      text(segment.slice(rest, m.index));
+      rest = m.index + m[0].length;
+      const parts = m[2]!.split(':');
+      if (m[1] === 'verse') {
+        const [from, to] = (parts[1] ?? '').split('-').map(Number);
+        blocks.push({ type: 'verse_ref', surah: Number(parts[0]), ayahFrom: from!, ayahTo: to ?? from! });
+      } else if (m[1] === 'quote') {
+        blocks.push({ type: 'source_quote', chunkId: parts[0] ?? '', start: Number(parts[1]), end: Number(parts[2]) });
+      } else if (this.ctx.chunks.some((c) => c.id === parts[0])) {
+        this.citations.add(parts[0]!); // citations are kept as data; invalid ones are dropped
+      }
+    }
+    text(segment.slice(rest));
+    const resolved = await this.guard.resolveReferences(blocks, this.ctx, this.report);
+    return this.guard.detectVerseText(resolved, this.ctx, this.report);
+  }
+}
+
+/** True when the text ends inside an unfinished [[marker]] or an unclosed quotation. */
+function isOpen(text: string): boolean {
+  if (text.lastIndexOf('[[') > text.lastIndexOf(']]')) return true;
+  const count = (c: string) => text.split(c).length - 1;
+  if (count('«') > count('»') || count('“') > count('”') || count('﴿') > count('﴾')) return true;
+  return count('"') % 2 === 1;
+}

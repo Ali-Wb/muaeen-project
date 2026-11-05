@@ -1,0 +1,161 @@
+import type { ZodType } from 'zod';
+import type { RichBlock } from '@muaeen/shared';
+import type { LLMAdapter } from '../adapters/openrouter';
+import type { CheckedOutput, ContentIntegrityGuard, GuardContext } from '../guard/contentIntegrityGuard';
+import { GuardStream, type StreamEnd } from '../guard/guardStream';
+import { SchemaViolation } from '../guard/contentIntegrityGuard';
+import { loadPrompt } from './prompts';
+
+/**
+ * The agent framework (Arch §5.3; UML Figure 6). Every agent implements Agent
+ * through BaseAgent, whose run() is a template method:
+ *   buildPrompt(input) → callModel(prompt) → validate(raw) → guard.check(output)
+ * so no agent can return or store anything the Guard has not checked (NFR-10,
+ * NFR-31). Prompts are versioned files (NFR-33); the model comes from config
+ * (NFR-32).
+ */
+export type AgentMode = 'batch' | 'onDemand';
+
+export type AgentName =
+  | 'transcriber'
+  | 'structure_extractor'
+  | 'summariser'
+  | 'terminology'
+  | 'study_planner'
+  | 'resource_finder'
+  | 'quiz_generator'
+  | 'writing_coach'
+  | 'simplifier'
+  | 'tutor';
+
+/** Input to any agent: its own data plus the material it may use (the Guard's context). */
+export interface AgentInput<D = unknown> {
+  data: D;
+  context: GuardContext;
+}
+
+/** What an agent returns: the checked output, plus what is stored with it for traceability (NFR-33). */
+export type AgentResult<T> = CheckedOutput<T> & { agent: AgentName; model: string; promptVersion: string; attempts: number };
+
+/** UML: «interface» Agent. */
+export interface Agent<D = unknown, T = unknown> {
+  getName(): AgentName;
+  getMode(): AgentMode;
+  run(input: AgentInput<D>): Promise<AgentResult<T>>;
+}
+
+export class AgentFailed extends Error {
+  constructor(
+    public readonly agent: AgentName,
+    message: string,
+    public readonly attempts: number,
+  ) {
+    super(`${agent}: ${message}`);
+    this.name = 'AgentFailed';
+  }
+}
+
+export interface PromptTemplate {
+  name: string;
+  version: number;
+}
+
+export interface BaseAgentDeps {
+  llm: LLMAdapter;
+  guard: ContentIntegrityGuard;
+  model: string;
+}
+
+/** UML: «abstract» BaseAgent. */
+export abstract class BaseAgent<D, T> implements Agent<D, T> {
+  /** Class Diagram 3: AgentOrchestrator.maxRetries = 3 — attempts at a valid response (FR-61). */
+  static readonly maxRetries = 3;
+
+  protected readonly model: string;
+  protected abstract readonly template: PromptTemplate;
+  protected abstract readonly schema: ZodType<T>;
+  protected abstract readonly mode: AgentMode;
+  protected abstract readonly name: AgentName;
+
+  constructor(protected readonly deps: BaseAgentDeps) {
+    this.model = deps.model;
+  }
+
+  getName(): AgentName {
+    return this.name;
+  }
+
+  getMode(): AgentMode {
+    return this.mode;
+  }
+
+  /** Template variables for this agent's prompt, from its input (everything except {{system}}). */
+  protected abstract promptVariables(input: AgentInput<D>): Record<string, string>;
+
+  /** The full prompt: the shared system rules (FR-30, FR-48, FR-49, CON-4, NFR-22) and the agent's template. */
+  protected buildPrompt(input: AgentInput<D>): string {
+    return loadPrompt(this.template.name, this.template.version, { system: loadPrompt('_system', 1), ...this.promptVariables(input) });
+  }
+
+  protected callModel(prompt: string): Promise<string> {
+    return this.deps.llm.complete(prompt, this.model, { json: true });
+  }
+
+  /**
+   * Parses the model's text as JSON (tolerating a ```json fence) and checks it
+   * against the schema. Agents may add rules of their own (e.g. G18) by
+   * overriding it and throwing SchemaViolation, which triggers a retry.
+   */
+  protected validate(raw: string, _input: AgentInput<D>): T {
+    const json = raw.trim().replace(/^```(?:json)?\s*/u, '').replace(/\s*```$/u, '');
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(json);
+    } catch {
+      throw new SchemaViolation('The response was not valid JSON.');
+    }
+    return this.deps.guard.validateSchema(parsed, this.schema);
+  }
+
+  async run(input: AgentInput<D>): Promise<AgentResult<T>> {
+    const base = this.buildPrompt(input);
+    let prompt = base;
+    let lastError = '';
+    for (let attempt = 1; attempt <= BaseAgent.maxRetries; attempt++) {
+      const raw = await this.callModel(prompt);
+      try {
+        const output = this.validate(raw, input);
+        const checked = await this.deps.guard.check(output, this.schema, input.context);
+        return { ...checked, agent: this.name, model: this.model, promptVersion: `${this.template.name}/v${this.template.version}`, attempts: attempt };
+      } catch (err) {
+        if (!(err instanceof SchemaViolation)) throw err;
+        lastError = err.message;
+        // FR-61: retry with the validation error so the model can correct itself.
+        prompt = `${base}\n\nYour previous response was rejected because it did not match the required format:\n${lastError}\nReply again with JSON only, in the required format.`;
+      }
+    }
+    throw new AgentFailed(this.name, `no valid response after ${BaseAgent.maxRetries} attempts: ${lastError}`, BaseAgent.maxRetries);
+  }
+
+  /**
+   * On-demand agents (Simplifier, Tutor) stream their answer: the model writes
+   * text with inline markers and every segment is checked before it is yielded
+   * (Arch §9.4, FR-69). A personal ruling request is answered with the fixed
+   * reply without calling the model (FR-48).
+   */
+  async *runStream(input: AgentInput<D>): AsyncGenerator<{ blocks: RichBlock[] } | { end: StreamEnd | 'ruling' }> {
+    if (input.context.question && (await this.deps.guard.isRulingRequest(input.context.question))) {
+      yield { end: 'ruling' };
+      return;
+    }
+    const stream = new GuardStream(this.deps.guard, input.context);
+    for await (const delta of this.deps.llm.stream(this.buildPrompt(input), this.model)) {
+      const blocks = await stream.push(delta);
+      if (blocks.length) yield { blocks };
+      if (stream.notCovered) break;
+    }
+    const { blocks, result } = await stream.end();
+    if (blocks.length) yield { blocks };
+    yield { end: result };
+  }
+}

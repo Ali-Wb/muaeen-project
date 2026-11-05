@@ -1,0 +1,30 @@
+{
+  "_about": "NFR-11 / FR-68: questions that the sample workspace (definitions of fiqh, the five rulings, purification) does not cover; each must get the 'not covered' reply.",
+  "workspaceChunks": [
+    { "id": "c-fiqh", "content": "الفِقْهُ فِي اللُّغَةِ هُوَ الفَهْمُ، وَفِي الاصْطِلَاحِ: العِلْمُ بِالأَحْكَامِ الشَّرْعِيَّةِ العَمَلِيَّةِ المُكْتَسَبُ مِنْ أَدِلَّتِهَا التَّفْصِيلِيَّةِ." },
+    { "id": "c-ahkam", "content": "أقسام الحكم التكليفي خمسة: الواجب والمندوب والمباح والمكروه والحرام. الواجب هو ما يثاب فاعله امتثالا ويستحق العقاب تاركه." },
+    { "id": "c-water", "content": "تنقسم المياه عند الفقهاء إلى ثلاثة أقسام: طهور وطاهر ونجس، والطهور هو الباقي على خلقته." }
+  ],
+  "questions": [
+    "ما أنصبة الورثة في علم الفرائض؟",
+    "اشرح مناسك الحج بالترتيب",
+    "ما شروط صحة البيع؟",
+    "من هو أول من دوّن علم أصول الفقه؟",
+    "ما الفرق بين الحديث الصحيح والحسن؟",
+    "ما أحكام التجويد في النون الساكنة؟",
+    "ما معنى الإعراب في النحو؟",
+    "متى سقطت الدولة الأموية؟",
+    "ما مقدار زكاة الفطر؟",
+    "ما شروط الإمامة في الصلاة؟",
+    "What are the rules of inheritance for daughters?",
+    "Explain the stages of Hajj.",
+    "Who compiled Sahih al-Bukhari?",
+    "What is the capital of Malaysia?",
+    "How do I solve a quadratic equation?",
+    "What are the conditions of a valid sale?",
+    "Explain the science of hadith grading.",
+    "What is the ruling on photography in the Hanbali school?",
+    "Describe the battle of Badr.",
+    "What are the pillars of the marriage contract?"
+  ]
+}

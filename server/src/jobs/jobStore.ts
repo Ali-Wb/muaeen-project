@@ -1,8 +1,13 @@
 import type { Pool } from 'pg';
 import type { JobKind, JobState, JobStatus } from '@muaeen/shared';
 
+const AGENT_ORDER = `array['structure_extractor','summariser','terminology','study_planner','resource_finder','quiz_generator','writing_coach']`;
 const COLUMNS = `id, workspace_id as "workspaceId", kind, subject_id as "subjectId", status, steps, attempts,
-  error_code as "errorCode", created_at as "createdAt", updated_at as "updatedAt"`;
+  error_code as "errorCode", created_at as "createdAt", updated_at as "updatedAt",
+  case when kind = 'process_workspace' then (
+    select coalesce(json_agg(json_build_object('id', a.id, 'agent', a.agent, 'status', a.status, 'attempts', a.attempts, 'errorCode', a.error)
+                             order by array_position(${AGENT_ORDER}, a.agent)), '[]'::json)
+      from public.agent_jobs a where a.run_id = jobs.id) end as agents`;
 
 /**
  * The `jobs` table: the student-visible state of every background job. The
@@ -39,6 +44,15 @@ export function createJobStore(pool: Pool) {
       return r.rows[0] ?? null;
     },
 
+    /** The newest run of a workspace that is still queued or running, if any. */
+    async activeRun(userId: string, workspaceId: string): Promise<string | null> {
+      const r = await pool.query<{ id: string }>(
+        `select id from public.jobs where workspace_id = $1 and user_id = $2 and kind = 'process_workspace' and status in ('queued', 'running') order by created_at desc limit 1`,
+        [workspaceId, userId],
+      );
+      return r.rows[0]?.id ?? null;
+    },
+
     async markRunning(jobId: string, attempt: number): Promise<void> {
       await pool.query(
         `update public.jobs set status = 'running', attempts = $2, started_at = coalesce(started_at, now()), updated_at = now() where id = $1`,
@@ -59,7 +73,10 @@ export function createJobStore(pool: Pool) {
 
     async complete(jobId: string): Promise<void> {
       await pool.query(
-        `update public.jobs set status = 'completed', error_code = null, error_detail = null, finished_at = now(), updated_at = now() where id = $1`,
+        `update public.jobs
+           set status = 'completed', error_code = null, error_detail = null, finished_at = now(), updated_at = now(),
+               steps = (select jsonb_agg(jsonb_set(s, '{status}', '"completed"') order by o) from jsonb_array_elements(steps) with ordinality as t(s, o))
+         where id = $1`,
         [jobId],
       );
     },
@@ -73,6 +90,18 @@ export function createJobStore(pool: Pool) {
                         from jsonb_array_elements(steps) with ordinality as t(s, o))
          where id = $1`,
         [jobId, detail],
+      );
+    },
+
+    /** FR-62: a finished run is running again while one of its agents is retried. */
+    async reopen(jobId: string): Promise<void> {
+      await pool.query(
+        `update public.jobs
+           set status = 'running', error_code = null, error_detail = null, finished_at = null, updated_at = now(),
+               steps = (select jsonb_agg(case when s ->> 'status' <> 'completed' then jsonb_set(s, '{status}', '"running"') else s end order by o)
+                        from jsonb_array_elements(steps) with ordinality as t(s, o))
+         where id = $1`,
+        [jobId],
       );
     },
 

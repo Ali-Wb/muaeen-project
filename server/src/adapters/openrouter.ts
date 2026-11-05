@@ -13,11 +13,21 @@ export interface ImageInput {
   mimeType: string;
 }
 
+export interface CompleteOptions {
+  images?: ImageInput[];
+  maxTokens?: number;
+  /** Ask the model for a JSON object (structured agents). */
+  json?: boolean;
+}
+
+/** UML Figure 6: «interface» LLMAdapter. */
 export interface LLMAdapter {
+  /** A single completion (structured agents, OCR). */
+  complete(prompt: string, model: string, options?: CompleteOptions): Promise<string>;
+  /** The completion as it is generated, piece by piece (on-demand agents, FR-69). */
+  stream(prompt: string, model: string, options?: { maxTokens?: number; signal?: AbortSignal }): AsyncIterable<string>;
   /** One embedding per input, in order, each of EMBEDDING_DIMENSIONS numbers. */
-  embed(model: string, inputs: string[]): Promise<number[][]>;
-  /** A single completion for a prompt with optional images (vision models). */
-  complete(model: string, prompt: string, options?: { images?: ImageInput[]; maxTokens?: number }): Promise<string>;
+  embed(inputs: string[], model: string): Promise<number[][]>;
 }
 
 interface Options {
@@ -59,7 +69,7 @@ export function createOpenRouterAdapter({ apiKey, baseUrl, timeoutMs = 60_000 }:
   }
 
   return {
-    async embed(model, inputs) {
+    async embed(inputs, model) {
       const out: number[][] = [];
       for (let i = 0; i < inputs.length; i += EMBED_BATCH) {
         const batch = inputs.slice(i, i + EMBED_BATCH);
@@ -78,7 +88,7 @@ export function createOpenRouterAdapter({ apiKey, baseUrl, timeoutMs = 60_000 }:
       return out;
     },
 
-    async complete(model, prompt, { images = [], maxTokens = 4096 } = {}) {
+    async complete(prompt, model, { images = [], maxTokens = 4096, json = false } = {}) {
       const content = [
         { type: 'text', text: prompt },
         ...images.map((img) => ({ type: 'image_url', image_url: { url: `data:${img.mimeType};base64,${img.data.toString('base64')}` } })),
@@ -89,11 +99,50 @@ export function createOpenRouterAdapter({ apiKey, baseUrl, timeoutMs = 60_000 }:
           max_tokens: maxTokens,
           temperature: 0,
           messages: [{ role: 'user', content }],
+          ...(json ? { response_format: { type: 'json_object' } } : {}),
         }),
       );
       const text = body.choices?.[0]?.message?.content;
       if (typeof text !== 'string') throw new ServiceUnavailableError('openrouter', 'completion had no text');
       return text;
+    },
+
+    async *stream(prompt, model, { maxTokens = 4096, signal } = {}) {
+      let res: Response;
+      try {
+        res = await fetch(`${baseUrl}/chat/completions`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'X-Title': "Mu'een" },
+          body: JSON.stringify({ model, max_tokens: maxTokens, temperature: 0, stream: true, messages: [{ role: 'user', content: prompt }] }),
+          signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
+        });
+      } catch (err) {
+        throw new ServiceUnavailableError('openrouter', `request failed: ${(err as Error).message}`, true, { cause: err });
+      }
+      if (!res.ok || !res.body) {
+        const retryable = res.status === 408 || res.status === 429 || res.status >= 500;
+        throw new ServiceUnavailableError('openrouter', `HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`, retryable);
+      }
+      // OpenRouter streams Server-Sent Events: "data: {json}" lines, ending with "data: [DONE]".
+      const decoder = new TextDecoder();
+      let buffer = '';
+      for await (const part of res.body as unknown as AsyncIterable<Uint8Array>) {
+        buffer += decoder.decode(part, { stream: true });
+        let nl;
+        while ((nl = buffer.indexOf('\n')) >= 0) {
+          const line = buffer.slice(0, nl).trim();
+          buffer = buffer.slice(nl + 1);
+          if (!line.startsWith('data:')) continue;
+          const data = line.slice(5).trim();
+          if (data === '[DONE]') return;
+          try {
+            const delta = (JSON.parse(data) as { choices?: Array<{ delta?: { content?: string } }> }).choices?.[0]?.delta?.content;
+            if (delta) yield delta;
+          } catch {
+            // a keep-alive or partial line: ignore
+          }
+        }
+      }
     },
   };
 }

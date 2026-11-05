@@ -41,11 +41,18 @@ afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
 const adapter = (timeoutMs = 2000) => createOpenRouterAdapter({ apiKey: 'test-key', baseUrl, timeoutMs });
 
 describe('OpenRouter adapter', () => {
+  it('asks for a JSON object when told to', async () => {
+    seen.length = 0;
+    script = [() => ({ status: 200, json: { choices: [{ message: { content: '{}' } }] } })];
+    await adapter().complete('p', 'm', { json: true });
+    expect((seen[0]!.body as { response_format?: unknown }).response_format).toEqual({ type: 'json_object' });
+  });
+
   it('embeds in batches of 64, in order, sending the key only to the server', async () => {
     seen.length = 0;
     script = [];
     const inputs = Array.from({ length: 70 }, (_, i) => `نص ${i}`);
-    const out = await adapter().embed('openai/text-embedding-3-small', inputs);
+    const out = await adapter().embed(inputs, 'openai/text-embedding-3-small');
     expect(out).toHaveLength(70);
     expect(out.every((v) => v.length === EMBEDDING_DIMENSIONS)).toBe(true);
     expect(seen.map((s) => (s.body as { input: string[] }).input.length)).toEqual([64, 6]);
@@ -56,7 +63,7 @@ describe('OpenRouter adapter', () => {
   it('retries a temporary failure (429, 503) and then succeeds', async () => {
     seen.length = 0;
     script = [() => ({ status: 429, json: { error: 'rate' } }), () => ({ status: 503, json: { error: 'busy' } })];
-    const out = await adapter().embed('m', ['a', 'b']);
+    const out = await adapter().embed(['a', 'b'], 'm');
     expect(out).toHaveLength(2);
     expect(seen).toHaveLength(3);
   });
@@ -64,7 +71,7 @@ describe('OpenRouter adapter', () => {
   it('does not retry a permanent failure (401) and reports it as a service error', async () => {
     seen.length = 0;
     script = [() => ({ status: 401, json: { error: 'bad key' } })];
-    const err = await adapter().embed('m', ['a']).catch((e) => e);
+    const err = await adapter().embed(['a'], 'm').catch((e) => e);
     expect(err).toBeInstanceOf(ServiceUnavailableError);
     expect(err.retryable).toBe(false);
     expect(seen).toHaveLength(1);
@@ -72,21 +79,21 @@ describe('OpenRouter adapter', () => {
 
   it('rejects embeddings of the wrong size (Vector(1536))', async () => {
     script = [(b) => embeddingResponse(b.input ?? [], 3072)];
-    const err = await adapter().embed('m', ['a']).catch((e) => e);
+    const err = await adapter().embed(['a'], 'm').catch((e) => e);
     expect(err).toBeInstanceOf(ServiceUnavailableError);
     expect(String(err.message)).toContain('3072');
   });
 
   it('times out a request that never answers', async () => {
     script = ['hang', 'hang', 'hang'].map(() => () => 'hang' as const);
-    const err = await adapter(200).embed('m', ['a']).catch((e) => e);
+    const err = await adapter(200).embed(['a'], 'm').catch((e) => e);
     expect(err).toBeInstanceOf(ServiceUnavailableError);
   }, 10_000);
 
   it('sends images to a vision model and returns the text', async () => {
     seen.length = 0;
     script = [() => ({ status: 200, json: { choices: [{ message: { content: 'العِلْمُ نُورٌ' } }] } })];
-    const text = await adapter().complete('google/gemini-3.8-flash', 'Transcribe', { images: [{ data: Buffer.from([1, 2, 3]), mimeType: 'image/png' }] });
+    const text = await adapter().complete('Transcribe', 'google/gemini-3.8-flash', { images: [{ data: Buffer.from([1, 2, 3]), mimeType: 'image/png' }] });
     expect(text).toBe('العِلْمُ نُورٌ');
     const content = (seen[0]!.body as { messages: Array<{ content: Array<{ type: string; image_url?: { url: string } }> }> }).messages[0]!.content;
     expect(content[1]!.image_url!.url).toBe('data:image/png;base64,AQID');

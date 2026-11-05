@@ -51,7 +51,7 @@ export function createIngestionHandler(deps: IngestionDeps): JobHandler {
       throw new JobFailure('damaged_file', `could not read the ${fileType}: ${(err as Error).message}`);
     }
     // Images: OCR through the vision model (FR-15, DECISIONS.md D3).
-    const text = await llm.complete(models.ocr, loadPrompt('ocr', OCR_PROMPT_VERSION), {
+    const text = await llm.complete(loadPrompt('ocr', OCR_PROMPT_VERSION), models.ocr, {
       images: [{ data, mimeType: mimeType ?? 'image/png' }],
     });
     if (text.trim() === '[[NO_TEXT]]' || !text.trim()) throw new JobFailure('unreadable_image', 'OCR found no text');
@@ -103,7 +103,7 @@ export function createIngestionHandler(deps: IngestionDeps): JobHandler {
             [docId, EMBED_BATCH],
           );
           if (pending.rows.length === 0) break;
-          const vectors = await llm.embed(models.embedding, pending.rows.map((r) => r.content));
+          const vectors = await llm.embed(pending.rows.map((r) => r.content), models.embedding);
           await pool.query(
             `update public.chunks c set embedding = v.e::extensions.vector
              from unnest($1::uuid[], $2::text[]) as v(id, e) where c.id = v.id`,

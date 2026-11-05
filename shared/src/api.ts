@@ -37,4 +37,4 @@ export interface ApiErrorBody {
   };
 }
 
-export type ApiErrorCode = 'not_found' | 'bad_request' | 'unauthorized' | 'internal';
+export type ApiErrorCode = 'not_found' | 'bad_request' | 'unauthorized' | 'internal' | 'archived' | 'no_material' | 'not_retryable';

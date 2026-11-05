@@ -4,3 +4,4 @@
 export * from './api';
 export * from './workspaces';
 export * from './materials';
+export * from './richText';

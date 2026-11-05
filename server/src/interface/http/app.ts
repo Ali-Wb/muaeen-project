@@ -5,11 +5,13 @@ import type { TokenVerifier } from '../../adapters/supabaseAuth';
 import type { FileStorage } from '../../adapters/storage';
 import type { RunnableKind } from '../../jobs/definitions';
 import type { JobStore } from '../../jobs/jobStore';
+import type { ProcessingService } from '../../services/orchestrator/processingService';
 import type { MaterialService } from '../../services/materials/materialService';
 import type { UserService } from '../../services/userService';
 import type { WorkspaceService } from '../../services/workspaceService';
 import { getHealth } from '../controllers/healthController';
 import { jobRoutes, workspaceJobsRoute } from '../controllers/jobsController';
+import { agentRetryRoute, workspaceProcessRoute } from '../controllers/processingController';
 import { materialRoutes } from '../controllers/materialsController';
 import { meController } from '../controllers/meController';
 import { workspaceRoutes } from '../controllers/workspacesController';
@@ -27,6 +29,7 @@ export interface AppDependencies {
   maxUploadBytes?: number;
   enqueue?(input: { userId: string; workspaceId: string; kind: RunnableKind; subjectId: string | null }): Promise<string>;
   cleanupLater?(paths: string[]): Promise<void>;
+  processing?: ProcessingService;
 }
 
 export interface AppOptions {
@@ -72,6 +75,10 @@ export function createApp(deps: AppDependencies, options: AppOptions = {}): Expr
   if (deps.jobs && deps.materials) {
     api.use('/workspaces/:id', workspaceJobsRoute(deps.jobs, deps.materials.ownsWorkspace));
     api.use('/jobs', jobRoutes(deps.jobs));
+  }
+  if (deps.processing) {
+    api.use('/workspaces/:id', workspaceProcessRoute(deps.processing));
+    api.use('/jobs', agentRetryRoute(deps.processing));
   }
 
   api.use(apiNotFound);

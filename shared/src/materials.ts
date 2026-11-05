@@ -65,6 +65,15 @@ export interface JobStep {
   status: JobStatus;
 }
 
+/** One agent of a processing run (agent_jobs row; FR-58, FR-62). */
+export interface AgentJobState {
+  id: string;
+  agent: string;
+  status: JobStatus;
+  attempts: number;
+  errorCode: string | null;
+}
+
 /** GET /api/jobs/:id and each "state" event of /api/jobs/:id/stream */
 export interface JobState {
   id: string;
@@ -77,6 +86,8 @@ export interface JobState {
   errorCode: string | null;
   createdAt: string;
   updatedAt: string;
+  /** For a processing run: each agent's status (FR-58). */
+  agents?: AgentJobState[];
 }
 
 /** 202 body of an endpoint that starts a long operation (Arch §8). */
