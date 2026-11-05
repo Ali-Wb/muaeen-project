@@ -22,6 +22,10 @@ import { attachStreamingGateway } from './interface/streaming/gateway';
 import { createMaterialService } from './services/materials/materialService';
 import { createTranscriptService } from './services/transcription/transcriptService';
 import { createUserService } from './services/userService';
+import { createDeepgramAdapter } from './adapters/speechToText';
+import { setFfmpegPath } from './services/audio/ffmpeg';
+import { createLiveService } from './services/live/liveService';
+import { liveSocketRoute } from './interface/streaming/liveSocket';
 import { createWorkspaceService } from './services/workspaceService';
 
 /**
@@ -48,10 +52,15 @@ const onDemand = createOnDemandService(pool, createRetrievalService(pool, llm, c
   evaluator: new WritingCoachEvaluator({ llm: model('writing_coach'), guard, model: config.models.writingCoach }),
 }, guard, quran);
 
+const verifier = createSupabaseTokenVerifier(config.supabase.url, config.supabase.serviceRoleKey);
+const users = createUserService(pool);
+setFfmpegPath(config.stt.ffmpegPath); // G14: live audio is decoded by ffmpeg before the speech-to-text stream
+const stt = createDeepgramAdapter({ apiKey: config.stt.deepgram.apiKey, model: config.stt.deepgram.model, language: config.stt.language, baseUrl: config.stt.deepgram.baseUrl });
+
 const app = createApp(
   {
-    verifier: createSupabaseTokenVerifier(config.supabase.url, config.supabase.serviceRoleKey),
-    users: createUserService(pool),
+    verifier,
+    users,
     workspaces: createWorkspaceService(pool),
     materials: createMaterialService(pool, storage),
     jobs,
@@ -70,7 +79,16 @@ const app = createApp(
   { clientDistDir },
 );
 const server = createServer(app);
-attachStreamingGateway(server);
+attachStreamingGateway(server, {
+  // FR-20, Arch §9.2: live lecture audio.
+  '/api/live': liveSocketRoute({
+    verifier,
+    users,
+    stt,
+    maxBytes: config.maxUploadBytes,
+    live: createLiveService({ pool, storage, enqueue: (input) => enqueueJob(boss, jobs, input) }),
+  }),
+});
 
 server.listen(config.port, () => {
   console.log(`[api] listening on http://localhost:${config.port}`);

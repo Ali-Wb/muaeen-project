@@ -73,7 +73,7 @@ export interface PcmDecoder {
  * linear16 PCM out as it is decoded. One per live session.
  */
 export function pcmDecoder(onPcm: (pcm: Buffer) => void, onExit: (code: number | null) => void): PcmDecoder {
-  const p = spawn(binary, ['-hide_banner', '-loglevel', 'error', '-nostdin', '-fflags', '+nobuffer', '-i', 'pipe:0', '-vn', '-ac', '1', '-ar', String(SAMPLE_RATE), '-f', 's16le', 'pipe:1']);
+  const p = spawn(binary, ['-hide_banner', '-loglevel', 'error', '-nostdin', '-fflags', '+nobuffer', '-probesize', '8192', '-analyzeduration', '0', '-i', 'pipe:0', '-vn', '-ac', '1', '-ar', String(SAMPLE_RATE), '-f', 's16le', 'pipe:1']);
   p.stdout.on('data', (d: Buffer) => onPcm(d));
   p.stderr.on('data', () => undefined);
   p.stdin.on('error', () => undefined);
