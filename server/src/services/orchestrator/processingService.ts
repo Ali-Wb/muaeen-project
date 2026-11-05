@@ -1,4 +1,5 @@
 import type { Pool } from 'pg';
+import type { PlanSummary } from '@muaeen/shared';
 import type { JobStore } from '../../jobs/jobStore';
 import { RUN_AGENTS } from './orchestrator';
 
@@ -17,7 +18,7 @@ export type RetryRequest = { status: 'queued'; jobId: string } | { status: 'not_
 
 export interface ProcessingQueue {
   /** Creates the run's job row (plus whatever `withJob` adds in the same step) and queues it. */
-  enqueueRun(input: { userId: string; workspaceId: string }, withJob: (jobId: string) => Promise<void>): Promise<string>;
+  enqueueRun(input: { userId: string; workspaceId: string; kind: 'process_workspace' | 'plan_workspace' }, withJob: (jobId: string) => Promise<void>): Promise<string>;
   enqueueAgentRetry(agentJobId: string): Promise<void>;
 }
 
@@ -28,7 +29,7 @@ export function createProcessingService(pool: Pool, jobs: JobStore, queue: Proce
      * is saved (G6). A run that is already queued or running is reused, so
      * pressing twice does not start two runs.
      */
-    async requestProcessing(userId: string, workspaceId: string): Promise<ProcessingRequest> {
+    async requestProcessing(userId: string, workspaceId: string, today?: string): Promise<ProcessingRequest> {
       const ws = await pool.query<{ archived: boolean; material: number }>(
         `select w.archived,
                 (select count(*)::int from public.documents d where d.workspace_id = w.id and d.extraction_status not in ('failed', 'no_text'))
@@ -41,18 +42,66 @@ export function createProcessingService(pool: Pool, jobs: JobStore, queue: Proce
       if (row.archived) return { status: 'archived' };
       if (row.material === 0) return { status: 'no_material' };
 
-      const active = await jobs.activeRun(userId, workspaceId);
+      const active = await jobs.activeRun(userId, workspaceId, 'process_workspace');
       if (active) return { status: 'queued', jobId: active };
 
-      const jobId = await queue.enqueueRun({ userId, workspaceId }, async (runId) => {
+      const jobId = await queue.enqueueRun({ userId, workspaceId, kind: 'process_workspace' }, async (runId) => {
         // FR-58: every agent of the run is visible from the start, waiting.
         await pool.query(
-          `insert into public.agent_jobs (user_id, workspace_id, run_id, agent) select $1, $2, $3, unnest($4::text[])`,
-          [userId, workspaceId, runId, [...RUN_AGENTS]],
+          `insert into public.agent_jobs (user_id, workspace_id, run_id, agent, detail)
+           select $1, $2, $3, a, case when a = 'study_planner' then $5::jsonb else '{}'::jsonb end from unnest($4::text[]) a`,
+          [userId, workspaceId, runId, [...RUN_AGENTS], JSON.stringify(today ? { today } : {})],
         );
       });
       await pool.query(`update public.workspaces set status = 'processing', updated_at = now() where id = $1 and user_id = $2`, [workspaceId, userId]);
       return { status: 'queued', jobId };
+    },
+
+    /**
+     * FR-56, FR-76: regenerate only the study plan after settings changed or
+     * sessions passed, from the student's today; the exam date is not moved and
+     * recorded progress is kept. Needs the topic tree of an earlier build.
+     */
+    async requestPlan(userId: string, workspaceId: string, today?: string): Promise<ProcessingRequest | { status: 'no_topics' }> {
+      const ws = await pool.query<{ archived: boolean; topics: number }>(
+        `select w.archived, (select count(*)::int from public.topics t where t.workspace_id = w.id and t.content_hash is not null) as topics
+           from public.workspaces w where w.id = $1 and w.user_id = $2`,
+        [workspaceId, userId],
+      );
+      const row = ws.rows[0];
+      if (!row) return { status: 'not_found' };
+      if (row.archived) return { status: 'archived' };
+      if (row.topics === 0) return { status: 'no_topics' };
+      // A build in progress makes a new plan anyway; a plan job in progress is reused.
+      const active = (await jobs.activeRun(userId, workspaceId, 'process_workspace')) ?? (await jobs.activeRun(userId, workspaceId, 'plan_workspace'));
+      if (active) return { status: 'queued', jobId: active };
+      const jobId = await queue.enqueueRun({ userId, workspaceId, kind: 'plan_workspace' }, async (runId) => {
+        await pool.query(`insert into public.agent_jobs (user_id, workspace_id, run_id, agent, detail) values ($1, $2, $3, 'study_planner', $4)`, [
+          userId,
+          workspaceId,
+          runId,
+          JSON.stringify(today ? { today } : {}),
+        ]);
+      });
+      return { status: 'queued', jobId };
+    },
+
+    async ownsWorkspace(userId: string, workspaceId: string): Promise<boolean> {
+      return (await pool.query(`select 1 from public.workspaces where id = $1 and user_id = $2`, [workspaceId, userId])).rowCount === 1;
+    },
+
+    /** The current plan's summary, with the topics that did not fit (FR-77); null when there is none. */
+    async currentPlan(userId: string, workspaceId: string): Promise<PlanSummary | null> {
+      const r = await pool.query<PlanSummary>(
+        `select p.version, p.generated_at as "generatedAt", p.total_minutes as "totalMinutes",
+                p.required_minutes as "requiredMinutes", p.available_minutes as "availableMinutes",
+                (select count(*)::int from public.study_sessions s where s.plan_id = p.id) as "sessionCount",
+                coalesce((select json_agg(json_build_object('id', t.id, 'title', t.title) order by t.position)
+                            from public.topics t where t.id = any(p.unscheduled_topic_ids) and t.user_id = p.user_id), '[]'::json) as "unscheduledTopics"
+           from public.study_plans p where p.workspace_id = $1 and p.user_id = $2 and p.is_current`,
+        [workspaceId, userId],
+      );
+      return r.rows[0] ?? null;
     },
 
     /**

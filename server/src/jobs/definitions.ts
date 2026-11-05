@@ -16,6 +16,8 @@ export const JOBS: Record<Exclude<JobKind, 'transcribe_recording'>, JobDefinitio
   ingest_document: { steps: ['extract', 'embed', 'finish'], retryLimit: 3, expireInSeconds: 30 * 60 },
   // A processing run (Arch §5.3): material ready → Structure Extractor → six agents in parallel.
   process_workspace: { steps: ['material', 'organise', 'generate'], retryLimit: 2, expireInSeconds: 2 * 60 * 60 },
+  // FR-56, FR-76: a new version of the study plan only.
+  plan_workspace: { steps: ['plan'], retryLimit: 2, expireInSeconds: 30 * 60 },
   // A ~20 s job with several steps, used only to test the queue, the worker and progress streaming.
   demo: { steps: ['prepare', 'read', 'think', 'write', 'finish'], retryLimit: 3, expireInSeconds: 5 * 60 },
 };

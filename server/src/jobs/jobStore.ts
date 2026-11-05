@@ -4,7 +4,7 @@ import type { JobKind, JobState, JobStatus } from '@muaeen/shared';
 const AGENT_ORDER = `array['structure_extractor','summariser','terminology','study_planner','resource_finder','quiz_generator','writing_coach']`;
 const COLUMNS = `id, workspace_id as "workspaceId", kind, subject_id as "subjectId", status, steps, attempts,
   error_code as "errorCode", created_at as "createdAt", updated_at as "updatedAt",
-  case when kind = 'process_workspace' then (
+  case when kind in ('process_workspace', 'plan_workspace') then (
     select coalesce(json_agg(json_build_object('id', a.id, 'agent', a.agent, 'status', a.status, 'attempts', a.attempts, 'errorCode', a.error)
                              order by array_position(${AGENT_ORDER}, a.agent)), '[]'::json)
       from public.agent_jobs a where a.run_id = jobs.id) end as agents`;
@@ -44,11 +44,11 @@ export function createJobStore(pool: Pool) {
       return r.rows[0] ?? null;
     },
 
-    /** The newest run of a workspace that is still queued or running, if any. */
-    async activeRun(userId: string, workspaceId: string): Promise<string | null> {
+    /** The newest run of a workspace (a build, or a plan-only job) that is still queued or running, if any. */
+    async activeRun(userId: string, workspaceId: string, kind: 'process_workspace' | 'plan_workspace' = 'process_workspace'): Promise<string | null> {
       const r = await pool.query<{ id: string }>(
-        `select id from public.jobs where workspace_id = $1 and user_id = $2 and kind = 'process_workspace' and status in ('queued', 'running') order by created_at desc limit 1`,
-        [workspaceId, userId],
+        `select id from public.jobs where workspace_id = $1 and user_id = $2 and kind = $3 and status in ('queued', 'running') order by created_at desc limit 1`,
+        [workspaceId, userId, kind],
       );
       return r.rows[0]?.id ?? null;
     },

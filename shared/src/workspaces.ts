@@ -47,3 +47,16 @@ export interface StudyConfig {
 
 export const MAX_HOURS_PER_DAY = 16;
 export const COURSE_TITLE_MAX = 200;
+
+/** GET /api/workspaces/:id/plan — the current study plan's summary (FR-60, FR-77); null before the first plan. */
+export interface PlanSummary {
+  version: number;
+  generatedAt: string;
+  sessionCount: number;
+  totalMinutes: number;
+  /** Minutes the remaining topics need at the chosen depth, and minutes available until the exam. */
+  requiredMinutes: number;
+  availableMinutes: number;
+  /** Topics that did not fit in the time left (FR-77). */
+  unscheduledTopics: Array<{ id: string; title: string }>;
+}

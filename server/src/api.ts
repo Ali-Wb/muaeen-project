@@ -37,7 +37,7 @@ const app = createApp(
     enqueue: (input) => enqueueJob(boss, jobs, input),
     cleanupLater: (paths) => enqueueStorageCleanup(boss, paths),
     processing: createProcessingService(pool, jobs, {
-      enqueueRun: (input, withJob) => enqueueJob(boss, jobs, { ...input, kind: 'process_workspace', subjectId: null }, withJob),
+      enqueueRun: (input, withJob) => enqueueJob(boss, jobs, { ...input, subjectId: null }, withJob),
       enqueueAgentRetry: (agentJobId) => enqueueAgentRetry(boss, agentJobId),
     }),
   },

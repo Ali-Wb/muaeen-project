@@ -11,7 +11,8 @@ import { registerWorkers } from './jobs/runner';
 import { ContentIntegrityGuard } from './guard/contentIntegrityGuard';
 import { PgQuranRepository } from './guard/quran/quranRepository';
 import { createIngestionHandler } from './services/ingestion/ingestDocument';
-import { createOrchestrator, createProcessingHandler, createStubAgents, registerAgentRetryWorker } from './services/orchestrator/processing';
+import { createTavilyAdapter, createYouTubeAdapter } from './adapters/search';
+import { createAgents, createOrchestrator, createPlanHandler, createProcessingHandler, registerAgentRetryWorker } from './services/orchestrator/processing';
 
 /**
  * Worker process (background jobs): takes jobs from the PostgreSQL queue and
@@ -28,7 +29,10 @@ const jobs = createJobStore(pool);
 
 // Every agent's output passes the Content Integrity Guard (NFR-9..NFR-12).
 const guard = new ContentIntegrityGuard(new PgQuranRepository(pool), { llm, model: config.models.rulingClassifier });
-const orchestrator = createOrchestrator(pool, createStubAgents(guard, config.models, config.stubAgentsFail), {
+const search = { youtube: createYouTubeAdapter(config.youtube), web: createTavilyAdapter(config.tavily) };
+const agents = createAgents(guard, config.models, llm, search, config.useStubAgents ? { failing: config.stubAgentsFail } : undefined);
+if (config.useStubAgents) console.warn('[worker] USE_STUB_AGENTS=true: batch agents answer with stub test data, not the models');
+const orchestrator = createOrchestrator(pool, agents, {
   sequential: config.agentsSequential, // NFR-6 measurement switch
   topicConcurrency: 4,
   materialWaitMs: 15 * 60_000,
@@ -38,6 +42,7 @@ const boss = await startQueue(config.databaseUrl, 'worker');
 await registerWorkers(boss, jobs, {
   ingest_document: createIngestionHandler({ pool, storage, llm, models: { ocr: config.models.ocr, embedding: config.models.embedding } }),
   process_workspace: createProcessingHandler(pool, orchestrator),
+  plan_workspace: createPlanHandler(orchestrator),
   demo: demoHandler,
 });
 await registerAgentRetryWorker(boss, pool, jobs, orchestrator);

@@ -7,7 +7,11 @@ import { loadSourceVerses } from '../src/guard/quran/tanzil';
 import { createJobStore } from '../src/jobs/jobStore';
 import { runJob } from '../src/jobs/runner';
 import { RUN_AGENTS } from '../src/services/orchestrator/orchestrator';
-import { createOrchestrator, createProcessingHandler, createStubAgents, runAgentRetry } from '../src/services/orchestrator/processing';
+import { QuotaExceededError } from '../src/adapters/errors';
+import type { LLMAdapter } from '../src/adapters/openrouter';
+import type { SearchAdapter } from '../src/adapters/search';
+import { JOBS } from '../src/jobs/definitions';
+import { createAgents, createOrchestrator, createPlanHandler, createProcessingHandler, runAgentRetry } from '../src/services/orchestrator/processing';
 import { createProcessingService } from '../src/services/orchestrator/processingService';
 
 /**
@@ -16,8 +20,12 @@ import { createProcessingService } from '../src/services/orchestrator/processing
  * and its retry, an incremental re-run that keeps topic ids, and the
  * sequential setting. The queue is replaced by direct calls to the worker code.
  */
+const TODAY = new Date().toISOString().slice(0, 10);
 const A = { id: '00000000-0000-4000-8000-0000000000a1', email: 'a@example.edu' };
 const B = { id: '00000000-0000-4000-8000-0000000000b2', email: 'b@example.edu' };
+// A different technical word at the start of each chunk, so each chunk gives its own glossary term.
+const WORDS = ['الطهارة', 'الوضوء', 'التيمم', 'الغسل', 'النجاسة', 'الحيض', 'الأذان', 'الإقامة', 'القبلة', 'الخشوع', 'السجود', 'الركوع', 'التشهد', 'القنوت'];
+let wordIndex = 0;
 const MODELS = {
   structureExtractor: 'stub',
   summariser: 'stub',
@@ -44,7 +52,7 @@ describe.skipIf(!hasLocalTestDatabase)('AgentOrchestrator (local PostgreSQL, stu
   function service() {
     return createProcessingService(pool, jobs(), {
       async enqueueRun(input, withJob) {
-        const id = await jobs().create({ ...input, kind: 'process_workspace', subjectId: null, steps: ['material', 'organise', 'generate'] });
+        const id = await jobs().create({ ...input, subjectId: null, steps: JOBS[input.kind].steps });
         await withJob(id);
         runs.push(id);
         return id;
@@ -55,8 +63,29 @@ describe.skipIf(!hasLocalTestDatabase)('AgentOrchestrator (local PostgreSQL, stu
     });
   }
 
-  function orchestrator(failing: string[] = [], sequential = false) {
-    return createOrchestrator(pool, createStubAgents(guard, MODELS, failing), { sequential, topicConcurrency: 3, materialWaitMs: 5_000 });
+  // Stand-in search services: two results per search, labelled with the language searched.
+  const fakeSearch = (kind: 'video' | 'article'): SearchAdapter => ({
+    async search(query, language) {
+      return [1, 2].map((n) => ({
+        kind,
+        title: `${language === 'ar' ? 'شرح' : 'Lesson'} ${n}`,
+        url: `https://example.org/${kind}/${language}/${encodeURIComponent(query)}/${n}`,
+        snippet: '',
+        language,
+        provider: kind === 'video' ? ('youtube' as const) : ('tavily' as const),
+      }));
+    },
+  });
+  const search = { youtube: fakeSearch('video'), web: fakeSearch('article') };
+  const noModel = {} as LLMAdapter; // stub agents never call the real model
+
+  function orchestrator(failing: string[] = [], sequential = false, extra: { youtube?: SearchAdapter; structureBatchChunks?: number } = {}) {
+    return createOrchestrator(pool, createAgents(guard, MODELS, noModel, { ...search, youtube: extra.youtube ?? search.youtube }, { failing }), {
+      sequential,
+      topicConcurrency: 3,
+      materialWaitMs: 5_000,
+      structureBatchChunks: extra.structureBatchChunks,
+    });
   }
 
   async function newWorkspace(chunks: number): Promise<string> {
@@ -82,23 +111,39 @@ describe.skipIf(!hasLocalTestDatabase)('AgentOrchestrator (local PostgreSQL, stu
         ws,
         d.rows[0]!.id,
         i,
-        `${name} part ${i + 1}: الطهارة شرط لصحة الصلاة، وهي رفع الحدث وزوال الخبث.`,
+        `${WORDS[wordIndex++ % WORDS.length]} ${name} part ${i + 1}: شرط لصحة الصلاة، وهي رفع الحدث وزوال الخبث.`,
         JSON.stringify({ kind: 'page', value: i + 1 }),
       ]);
     }
   }
 
-  async function run(ws: string, failing: string[] = [], sequential = false): Promise<string> {
-    const r = await service().requestProcessing(A.id, ws);
+  async function run(ws: string, failing: string[] = [], sequential = false, extra: Parameters<typeof orchestrator>[2] = {}): Promise<string> {
+    const r = await service().requestProcessing(A.id, ws, TODAY);
     if (r.status !== 'queued') throw new Error(r.status);
-    await runJob(jobs(), 'process_workspace', createProcessingHandler(pool, orchestrator(failing, sequential)), r.jobId, 0);
+    await runJob(jobs(), 'process_workspace', createProcessingHandler(pool, orchestrator(failing, sequential, extra)), r.jobId, 0);
+    return r.jobId;
+  }
+
+  async function plan(ws: string): Promise<string> {
+    const r = await service().requestPlan(A.id, ws, TODAY);
+    if (r.status !== 'queued') throw new Error(r.status);
+    await runJob(jobs(), 'plan_workspace', createPlanHandler(orchestrator()), r.jobId, 0);
     return r.jobId;
   }
 
   const agentStatus = async (runId: string) =>
     Object.fromEntries((await pool.query<{ agent: string; status: string }>(`select agent, status from public.agent_jobs where run_id = $1`, [runId])).rows.map((r) => [r.agent, r.status]));
   const workspaceStatus = async (ws: string) => (await pool.query<{ status: string }>(`select status from public.workspaces where id = $1`, [ws])).rows[0]!.status;
-  const count = async (table: string, ws: string) => (await pool.query<{ n: number }>(`select count(*)::int as n from public.${table} where workspace_id = $1`, [ws])).rows[0]!.n;
+  // Quizzes from the Quiz Generator; glossary flashcard decks are counted separately as 'decks'.
+  const count = async (table: string, ws: string) =>
+    (
+      await pool.query<{ n: number }>(
+        table === 'quizzes' || table === 'decks'
+          ? `select count(*)::int as n from public.quizzes where workspace_id = $1 and source = '${table === 'quizzes' ? 'generated' : 'glossary'}'`
+          : `select count(*)::int as n from public.${table} where workspace_id = $1`,
+        [ws],
+      )
+    ).rows[0]!.n;
 
   beforeAll(async () => {
     db = await createTestDatabase('orchestrator');
@@ -121,7 +166,7 @@ describe.skipIf(!hasLocalTestDatabase)('AgentOrchestrator (local PostgreSQL, stu
     expect(await workspaceStatus(ws)).toBe('ready');
     // NFR-33: the prompt version and model are stored with each agent's job.
     const detail = await pool.query<{ detail: { promptVersion: string; model: string } }>(`select detail from public.agent_jobs where run_id = $1 and agent = 'summariser'`, [runId]);
-    expect(detail.rows[0]!.detail).toMatchObject({ promptVersion: 'summariser/v1', model: 'stub' });
+    expect(detail.rows[0]!.detail).toMatchObject({ promptVersion: 'summariser/v2', model: 'stub' });
     // 1 chapter + 2 topics (two chunks each); every chunk attached to a topic (FR-59).
     expect(await count('topics', ws)).toBe(3);
     expect((await pool.query(`select 1 from public.chunks where workspace_id = $1 and topic_id is null`, [ws])).rowCount).toBe(0);
@@ -131,7 +176,9 @@ describe.skipIf(!hasLocalTestDatabase)('AgentOrchestrator (local PostgreSQL, stu
     );
     // The stub's verse reference was resolved by the Guard to the verified text (FR-45).
     expect(topic.rows[0]!.summary.find((b) => b.type === 'verse')?.text).toContain('ٱلْحَمْدُ');
-    expect(await count('glossary_terms', ws)).toBe(2);
+    expect(await count('glossary_terms', ws)).toBe(4); // two topics × two chunks, each with its own term
+    expect(await count('decks', ws)).toBe(2); // FR-36: one flashcard deck per topic
+    expect(await count('resources', ws)).toBeGreaterThan(0);
     expect(await count('quizzes', ws)).toBe(2);
     expect(await count('writing_questions', ws)).toBe(2);
     expect(await count('study_plans', ws)).toBe(1);
@@ -145,7 +192,7 @@ describe.skipIf(!hasLocalTestDatabase)('AgentOrchestrator (local PostgreSQL, stu
     expect(status.quiz_generator).toBe('failed');
     expect(Object.values(status).filter((s) => s === 'completed')).toHaveLength(6);
     expect(await count('quizzes', ws)).toBe(0);
-    expect(await count('glossary_terms', ws)).toBe(1);
+    expect(await count('glossary_terms', ws)).toBe(2);
     expect(await workspaceStatus(ws)).toBe('ready');
 
     const quizJob = (await pool.query<{ id: string; attempts: number }>(`select id, attempts from public.agent_jobs where run_id = $1 and agent = 'quiz_generator'`, [runId])).rows[0]!;
@@ -165,7 +212,7 @@ describe.skipIf(!hasLocalTestDatabase)('AgentOrchestrator (local PostgreSQL, stu
     expect((await jobs().getForUser(A.id, runId))?.status).toBe('completed');
     // Nothing else was regenerated.
     expect((await pool.query(`select summary_en, updated_at from public.topics where workspace_id = $1 order by position`, [ws])).rows).toEqual(summaryBefore);
-    expect(await count('glossary_terms', ws)).toBe(1);
+    expect(await count('glossary_terms', ws)).toBe(2);
     const attempts = (await pool.query<{ attempts: number }>(`select attempts from public.agent_jobs where id = $1`, [quizJob.id])).rows[0]!.attempts;
     expect(attempts).toBe(quizJob.attempts + 1);
   });
@@ -236,5 +283,102 @@ describe.skipIf(!hasLocalTestDatabase)('AgentOrchestrator (local PostgreSQL, stu
     const runId = await run(ws, [], true);
     expect(Object.values(await agentStatus(runId)).every((s) => s === 'completed')).toBe(true);
     expect(await count('quizzes', ws)).toBe(2);
+  });
+
+  it('stores resources in both languages, glossary terms with their place and flashcards, no term twice (FR-34, FR-36, FR-64)', async () => {
+    const ws = await newWorkspace(4);
+    // The two topics' second chunks start with the same term as their first: each term is stored once in the course.
+    await pool.query(`update public.chunks set content = 'الطهارة ' || content where workspace_id = $1`, [ws]);
+    await run(ws);
+    const res = await pool.query<{ kind: string; language: string; provider: string }>(`select kind, language, provider from public.resources where workspace_id = $1`, [ws]);
+    for (const kind of ['video', 'article']) for (const language of ['ar', 'en']) expect(res.rows.some((r) => r.kind === kind && r.language === language)).toBe(true);
+    const terms = await pool.query<{ term: string; location: { kind: string; documentId: string } }>(`select term, source_location as location from public.glossary_terms where workspace_id = $1`, [ws]);
+    expect(terms.rows.filter((t) => t.term === 'الطهارة')).toHaveLength(1);
+    expect(terms.rows.every((t) => t.location.kind === 'page' && t.location.documentId)).toBe(true);
+    const cards = await pool.query<{ n: number }>(
+      `select count(*)::int as n from public.questions q join public.quizzes z on z.id = q.quiz_id where z.workspace_id = $1 and z.source = 'glossary' and q.kind = 'flashcard'`,
+      [ws],
+    );
+    expect(cards.rows[0]!.n).toBe(terms.rowCount);
+  });
+
+  it('builds the topic tree of a large course in batches; every chunk is placed (FR-59, NFR-6)', async () => {
+    const ws = await newWorkspace(8);
+    await addDocument(ws, 'lecture-2.pdf', 5);
+    const runId = await run(ws, [], false, { structureBatchChunks: 3 });
+    expect((await agentStatus(runId)).structure_extractor).toBe('completed');
+    expect((await pool.query(`select 1 from public.chunks where workspace_id = $1 and topic_id is null`, [ws])).rowCount).toBe(0);
+    const chapters = await pool.query<{ title: string }>(`select title from public.topics where workspace_id = $1 and parent_id is null order by position`, [ws]);
+    expect(chapters.rows.map((r) => r.title)).toEqual(['lecture-1.pdf', 'lecture-2.pdf']);
+    // Topics are in teaching order and a chapter's time is the sum of its topics.
+    const t = await pool.query<{ ok: boolean }>(
+      `select c.estimated_minutes = (select sum(k.estimated_minutes) from public.topics k where k.parent_id = c.id) as ok from public.topics c where c.workspace_id = $1 and c.parent_id is null`,
+      [ws],
+    );
+    expect(t.rows.every((r) => r.ok)).toBe(true);
+  });
+
+  it('a used-up YouTube quota fails only the Resource Finder, with a clear code (CON-6, NFR-27)', async () => {
+    const ws = await newWorkspace(2);
+    const quota: SearchAdapter = { search: async () => Promise.reject(new QuotaExceededError('youtube', 'the daily search quota is used up')) };
+    const runId = await run(ws, [], false, { youtube: quota });
+    const rows = await pool.query<{ agent: string; status: string; error: string | null }>(`select agent, status, error from public.agent_jobs where run_id = $1`, [runId]);
+    expect(rows.rows.find((r) => r.agent === 'resource_finder')).toMatchObject({ status: 'failed', error: 'quota_exceeded' });
+    expect(rows.rows.filter((r) => r.status === 'completed')).toHaveLength(6);
+    expect(await count('resources', ws)).toBe(0);
+    expect(await workspaceStatus(ws)).toBe('ready');
+  });
+
+  it('regenerates the plan as a new version: keeps completed sessions, leaves out excluded topics, reports what does not fit (FR-55, FR-56, FR-77)', async () => {
+    const ws = await newWorkspace(6);
+    await run(ws);
+    const first = await service().currentPlan(A.id, ws);
+    expect(first).toMatchObject({ version: 1, unscheduledTopics: [] });
+    expect(first!.requiredMinutes).toBeLessThanOrEqual(first!.availableMinutes);
+    // The student completes the first session and excludes one topic.
+    const s1 = (await pool.query<{ id: string }>(
+      `select s.id from public.study_sessions s join public.study_plans p on p.id = s.plan_id where p.workspace_id = $1 and p.is_current order by s.scheduled_date limit 1`,
+      [ws],
+    )).rows[0]!.id;
+    await pool.query(`update public.study_sessions set completed_at = now() where id = $1`, [s1]);
+    const leaves = (await pool.query<{ id: string }>(`select id from public.topics where workspace_id = $1 and parent_id is not null order by position`, [ws])).rows;
+    await pool.query(`update public.topics set priority = 'excluded' where id = $1`, [leaves[2]!.id]);
+    // Only 15 minutes a day for four days (today is used up by the completed session): the material no longer fits.
+    await pool.query(`update public.study_configs set exam_date = $2::date + 3, hours_per_weekday = $3 where workspace_id = $1`, [
+      ws,
+      TODAY,
+      JSON.stringify({ mon: 0.25, tue: 0.25, wed: 0.25, thu: 0.25, fri: 0.25, sat: 0.25, sun: 0.25 }),
+    ]);
+    const jobId = await plan(ws);
+    expect((await jobs().getForUser(A.id, jobId))?.status).toBe('completed');
+    const second = await service().currentPlan(A.id, ws);
+    expect(second!.version).toBe(2);
+    expect(second!.requiredMinutes).toBeGreaterThan(second!.availableMinutes);
+    expect(second!.unscheduledTopics.length).toBeGreaterThan(0);
+    expect(second!.unscheduledTopics.map((t) => t.id)).not.toContain(leaves[2]!.id); // excluded, not "did not fit"
+    const sessions = await pool.query<{ date: string; minutes: number; completed: boolean; topics: string[] }>(
+      `select to_char(s.scheduled_date, 'YYYY-MM-DD') as date, s.duration_minutes as minutes, s.completed_at is not null as completed,
+              array(select st.topic_id::text from public.session_topics st where st.session_id = s.id) as topics
+         from public.study_sessions s join public.study_plans p on p.id = s.plan_id where p.workspace_id = $1 and p.is_current`,
+      [ws],
+    );
+    expect(sessions.rows.filter((r) => r.completed)).toHaveLength(1); // carried over (FR-56)
+    expect(sessions.rows.some((r) => r.topics.includes(leaves[2]!.id) && !r.completed)).toBe(false);
+    const perDay = new Map<string, number>();
+    for (const r of sessions.rows) if (!r.completed) perDay.set(r.date, (perDay.get(r.date) ?? 0) + r.minutes);
+    for (const m of perDay.values()) expect(m).toBeLessThanOrEqual(15);
+    expect(sessions.rows.every((r) => r.date <= new Date(Date.parse(`${TODAY}T00:00:00Z`) + 3 * 864e5).toISOString().slice(0, 10))).toBe(true);
+    // Earlier versions are kept.
+    expect(await count('study_plans', ws)).toBe(2);
+    // The excluded topic stays in the tree after another build, still marked (FR-55).
+    await addDocument(ws, 'lecture-2.pdf', 2);
+    await run(ws);
+    expect((await pool.query<{ priority: string }>(`select priority from public.topics where id = $1`, [leaves[2]!.id])).rows[0]!.priority).toBe('excluded');
+  });
+
+  it('needs a topic tree before a plan can be regenerated', async () => {
+    const ws = await newWorkspace(1);
+    expect((await service().requestPlan(A.id, ws)).status).toBe('no_topics');
+    expect((await service().requestPlan(B.id, ws)).status).toBe('not_found');
   });
 });

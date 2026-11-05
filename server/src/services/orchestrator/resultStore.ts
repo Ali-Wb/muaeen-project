@@ -1,7 +1,10 @@
 import { createHash } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import type { z } from 'zod';
-import type { PlanOutput, quizSchema, resourcesSchema, StructureOutput, summarySchema, terminologySchema, writingQuestionsSchema } from '../../agents/batchAgents';
+import type { PlanOutput, quizSchema, summarySchema, terminologySchema, writingQuestionsSchema } from '../../agents/batchAgents';
+import type { FoundResource } from '../../agents/resourceFinder';
+import { normaliseArabic } from '../../guard/arabicNormalise';
+import type { TreeTopic } from './structure';
 
 /**
  * Stores agents' CHECKED output (after the Content Integrity Guard) as soon as
@@ -13,13 +16,54 @@ type Summary = z.infer<typeof summarySchema>;
 type Terms = z.infer<typeof terminologySchema>;
 type Quiz = z.infer<typeof quizSchema>;
 type Writing = z.infer<typeof writingQuestionsSchema>;
-type Resources = z.infer<typeof resourcesSchema>;
 
 export type PerTopicAgent = 'summariser' | 'terminology' | 'resource_finder' | 'quiz_generator' | 'writing_coach';
+
+export interface PlanFit {
+  requiredMinutes: number;
+  availableMinutes: number;
+  unscheduledTopicIds: string[];
+}
 
 export interface Owner {
   userId: string;
   workspaceId: string;
+}
+
+/**
+ * FR-36: a topic's glossary terms as a deck of flashcards (front: the term as
+ * the material writes it; back: its simplified-Arabic and English explanations).
+ * The previous deck is replaced unless the student has already used it; then it
+ * is kept with its attempts (FR-73) and a new deck is added.
+ */
+async function saveGlossaryDeck(c: PoolClient, o: Owner, topicId: string, terms: Terms['terms']): Promise<void> {
+  const old = await c.query<{ id: string; used: boolean }>(
+    `select q.id, exists (select 1 from public.quiz_attempts a where a.quiz_id = q.id) as used
+       from public.quizzes q where q.topic_id = $1 and q.user_id = $2 and q.source = 'glossary'`,
+    [topicId, o.userId],
+  );
+  for (const q of old.rows) if (!q.used) await c.query(`delete from public.quizzes where id = $1`, [q.id]);
+  if (!terms.length) return;
+  const depth = (await c.query<{ depth: string }>(`select depth from public.study_configs where workspace_id = $1 and user_id = $2`, [o.workspaceId, o.userId])).rows[0]?.depth ?? 'standard';
+  const q = await c.query<{ id: string }>(
+    `insert into public.quizzes (user_id, workspace_id, topic_id, depth, question_count, source) values ($1, $2, $3, $4, $5, 'glossary') returning id`,
+    [o.userId, o.workspaceId, topicId, depth, terms.length],
+  );
+  for (const [position, term] of terms.entries()) {
+    await c.query(
+      `insert into public.questions (user_id, workspace_id, quiz_id, position, kind, prompt, answer, explanation_ar, explanation_en) values ($1, $2, $3, $4, 'flashcard', $5, $6, $7, $8)`,
+      [
+        o.userId,
+        o.workspaceId,
+        q.rows[0]!.id,
+        position,
+        JSON.stringify([{ type: 'text', lang: 'ar', text: term.term }]),
+        JSON.stringify([...term.simplifiedAr, ...term.english]),
+        JSON.stringify(term.simplifiedAr),
+        JSON.stringify(term.english),
+      ],
+    );
+  }
 }
 
 async function tx<T>(pool: Pool, fn: (c: PoolClient) => Promise<T>): Promise<T> {
@@ -44,7 +88,8 @@ export function createResultStore(pool: Pool) {
      * the extractor returned), new ones are inserted, chunks are re-attached and
      * each topic's content_hash is recomputed from its chunks.
      */
-    async saveStructure(o: Owner, tree: StructureOutput): Promise<{ topicIds: string[] }> {
+    async saveStructure(o: Owner, topics: TreeTopic[]): Promise<{ topicIds: string[] }> {
+      const tree = { topics };
       return tx(pool, async (c) => {
         const existing = new Set((await c.query<{ id: string }>(`select id from public.topics where workspace_id = $1 and user_id = $2`, [o.workspaceId, o.userId])).rows.map((r) => r.id));
         const idOf = new Map<string, string>();
@@ -65,6 +110,8 @@ export function createResultStore(pool: Pool) {
           );
         }
         // Re-attach chunks of this workspace only (FR-59: each topic linked to its sources).
+        // A chunk the extractor left out (title slide, contents) belongs to no topic.
+        await c.query(`update public.chunks set topic_id = null where workspace_id = $1 and user_id = $2 and topic_id is not null`, [o.workspaceId, o.userId]);
         for (const t of tree.topics) {
           if (t.chunkIds.length) {
             await c.query(`update public.chunks set topic_id = $1 where id = any($2::uuid[]) and workspace_id = $3 and user_id = $4`, [
@@ -128,27 +175,43 @@ export function createResultStore(pool: Pool) {
       });
     },
 
-    /** Generated terms of the topic are replaced; terms the student added by hand stay (FR-37). */
+    /**
+     * Generated terms of the topic are replaced; terms the student added by hand
+     * stay (FR-37). A term already in another topic of the course is not added
+     * twice. The topic's glossary flashcards (FR-36) are made from its terms.
+     */
     async saveTerms(o: Owner, topicId: string, terms: Terms, hash: string, runId: string, chunkLocation: (chunkId: string) => unknown) {
       await tx(pool, async (c) => {
+        // Topics of one course are processed in parallel: one at a time here, so two topics cannot add the same term.
+        await c.query(`select pg_advisory_xact_lock(hashtext($1))`, [`glossary:${o.workspaceId}`]);
         await c.query(`delete from public.glossary_terms where topic_id = $1 and user_id = $2 and not is_manual`, [topicId, o.userId]);
+        const others = await c.query<{ term: string }>(`select term from public.glossary_terms where workspace_id = $1 and user_id = $2`, [o.workspaceId, o.userId]);
+        const seen = new Set(others.rows.map((r) => normaliseArabic(r.term) || r.term.toLowerCase()));
+        const kept: Terms['terms'] = [];
         for (const term of terms.terms) {
+          const key = normaliseArabic(term.term) || term.term.toLowerCase();
+          if (seen.has(key)) continue;
+          seen.add(key);
+          kept.push(term);
           await c.query(
             `insert into public.glossary_terms (user_id, workspace_id, topic_id, term, simplified_arabic, english, source_location) values ($1, $2, $3, $4, $5, $6, $7)`,
             [o.userId, o.workspaceId, topicId, term.term, JSON.stringify(term.simplifiedAr), JSON.stringify(term.english), JSON.stringify(chunkLocation(term.chunkId) ?? null)],
           );
         }
+        await saveGlossaryDeck(c, o, topicId, kept);
         await this.markGenerated(c, o, topicId, 'terminology', hash, runId);
       });
     },
 
-    async saveResources(o: Owner, topicId: string, r: Resources, providerOf: (url: string) => 'youtube' | 'tavily', hash: string, runId: string) {
+    /** FR-64, FR-65: the topic's recommendations are replaced by the new ranked list and stored, never searched again on view. */
+    async saveResources(o: Owner, topicId: string, resources: FoundResource[], hash: string, runId: string) {
       await tx(pool, async (c) => {
-        for (const res of r.resources) {
+        await c.query(`delete from public.resources where topic_id = $1 and user_id = $2`, [topicId, o.userId]);
+        for (const res of resources) {
           await c.query(
             `insert into public.resources (user_id, workspace_id, topic_id, kind, title, url, language, relevance, provider) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-             on conflict (topic_id, url) do update set title = excluded.title, relevance = excluded.relevance`,
-            [o.userId, o.workspaceId, topicId, res.kind, res.title, res.url, res.language, res.relevance, providerOf(res.url)],
+             on conflict (topic_id, url) do nothing`,
+            [o.userId, o.workspaceId, topicId, res.kind, res.title, res.url, res.language, res.relevance, res.provider],
           );
         }
         await this.markGenerated(c, o, topicId, 'resource_finder', hash, runId);
@@ -201,27 +264,50 @@ export function createResultStore(pool: Pool) {
       });
     },
 
-    /** A new plan version becomes current; earlier versions and completed sessions are kept (FR-56). */
-    async savePlan(o: Owner, plan: PlanOutput) {
+    /**
+     * A new plan version becomes current; earlier versions are kept (FR-56).
+     * Completed sessions of the current plan are carried into the new version as
+     * completed, so recorded progress stays visible. The fit check is stored
+     * with the plan (FR-77).
+     */
+    async savePlan(o: Owner, plan: PlanOutput, fit: PlanFit) {
       await tx(pool, async (c) => {
+        await c.query(`select pg_advisory_xact_lock(hashtext($1))`, [`plan:${o.workspaceId}`]);
         const v = await c.query<{ next: number }>(`select coalesce(max(version), 0) + 1 as next from public.study_plans where workspace_id = $1 and user_id = $2`, [o.workspaceId, o.userId]);
+        const previous = await c.query<{ id: string }>(`select id from public.study_plans where workspace_id = $1 and user_id = $2 and is_current`, [o.workspaceId, o.userId]);
         await c.query(`update public.study_plans set is_current = false where workspace_id = $1 and user_id = $2 and is_current`, [o.workspaceId, o.userId]);
+        const done = previous.rows[0]
+          ? (
+              await c.query<{ id: string; date: string; minutes: number; activities: unknown; completedAt: string; topicIds: string[] }>(
+                `select s.id, to_char(s.scheduled_date, 'YYYY-MM-DD') as date, s.duration_minutes as minutes, s.activities, s.completed_at as "completedAt",
+                        coalesce(array_agg(st.topic_id) filter (where st.topic_id is not null), '{}') as "topicIds"
+                   from public.study_sessions s left join public.session_topics st on st.session_id = s.id
+                  where s.plan_id = $1 and s.completed_at is not null group by s.id order by s.scheduled_date`,
+                [previous.rows[0].id],
+              )
+            ).rows
+          : [];
+        const total = plan.sessions.reduce((n, s) => n + s.minutes, 0) + done.reduce((n, s) => n + s.minutes, 0);
         const p = await c.query<{ id: string }>(
-          `insert into public.study_plans (user_id, workspace_id, version, total_minutes, is_current) values ($1, $2, $3, $4, true) returning id`,
-          [o.userId, o.workspaceId, v.rows[0]!.next, plan.sessions.reduce((n, s) => n + s.minutes, 0)],
+          `insert into public.study_plans (user_id, workspace_id, version, total_minutes, is_current, required_minutes, available_minutes, unscheduled_topic_ids)
+           values ($1, $2, $3, $4, true, $5, $6, $7) returning id`,
+          [o.userId, o.workspaceId, v.rows[0]!.next, total, fit.requiredMinutes, fit.availableMinutes, fit.unscheduledTopicIds],
         );
-        for (const s of plan.sessions) {
+        const sessions = [
+          ...done.map((s) => ({ date: s.date, minutes: s.minutes, activities: s.activities, topicIds: s.topicIds, completedAt: s.completedAt as string | null })),
+          ...plan.sessions.map((s) => ({ ...s, completedAt: null })),
+        ];
+        for (const s of sessions) {
           const sess = await c.query<{ id: string }>(
-            `insert into public.study_sessions (user_id, workspace_id, plan_id, scheduled_date, duration_minutes, activities) values ($1, $2, $3, $4, $5, $6) returning id`,
-            [o.userId, o.workspaceId, p.rows[0]!.id, s.date, s.minutes, JSON.stringify(s.activities)],
+            `insert into public.study_sessions (user_id, workspace_id, plan_id, scheduled_date, duration_minutes, activities, completed_at) values ($1, $2, $3, $4, $5, $6, $7) returning id`,
+            [o.userId, o.workspaceId, p.rows[0]!.id, s.date, s.minutes, JSON.stringify(s.activities), s.completedAt],
           );
           for (const topicId of s.topicIds) {
-            await c.query(`insert into public.session_topics (session_id, topic_id, user_id, workspace_id) values ($1, $2, $3, $4) on conflict do nothing`, [
-              sess.rows[0]!.id,
-              topicId,
-              o.userId,
-              o.workspaceId,
-            ]);
+            await c.query(
+              `insert into public.session_topics (session_id, topic_id, user_id, workspace_id)
+               select $1, $2, $3, $4 where exists (select 1 from public.topics where id = $2 and user_id = $3) on conflict do nothing`,
+              [sess.rows[0]!.id, topicId, o.userId, o.workspaceId],
+            );
           }
         }
       });

@@ -29,6 +29,11 @@ const envSchema = z.object({
   OPENROUTER_BASE_URL: z.string().url({ error: 'is not a valid URL' }).default('https://openrouter.ai/api/v1'),
   YOUTUBE_API_KEY: required('YouTube Data API v3 key, SETUP.md §2'),
   TAVILY_API_KEY: required('Tavily key, SETUP.md §3.2'),
+  // Only for local testing against stand-in servers; the defaults are the real services.
+  YOUTUBE_BASE_URL: z.string().url({ error: 'is not a valid URL' }).default('https://www.googleapis.com/youtube/v3'),
+  TAVILY_BASE_URL: z.string().url({ error: 'is not a valid URL' }).default('https://api.tavily.com'),
+  // Development only: run the batch agents on fixed stub data instead of the models (no API cost).
+  USE_STUB_AGENTS: z.enum(['true', 'false']).default('false'),
 
   STT_PROVIDER: z.enum(['deepgram'], { error: 'must be "deepgram" (DECISIONS.md D1)' }),
   DEEPGRAM_API_KEY: required('Deepgram key, SETUP.md §3.3'),
@@ -65,11 +70,13 @@ export interface Config {
   maxUploadBytes: number;
   agentsSequential: boolean;
   stubAgentsFail: string[];
+  /** Development only: batch agents answer with stub data (agents/stubs.ts). */
+  useStubAgents: boolean;
   supabase: { url: string; anonKey: string; serviceRoleKey: string };
   databaseUrl: string;
   openRouter: { apiKey: string; baseUrl: string };
-  youtube: { apiKey: string };
-  tavily: { apiKey: string };
+  youtube: { apiKey: string; baseUrl: string };
+  tavily: { apiKey: string; baseUrl: string };
   stt: { provider: 'deepgram'; language: string; deepgram: { apiKey: string; model: string } };
   models: {
     structureExtractor: string;
@@ -138,8 +145,9 @@ export function parseConfig(source: Record<string, string | undefined>): Config 
     supabase: { url: e.SUPABASE_URL, anonKey: e.SUPABASE_ANON_KEY, serviceRoleKey: e.SUPABASE_SERVICE_ROLE_KEY },
     databaseUrl: e.DATABASE_URL,
     openRouter: { apiKey: e.OPENROUTER_API_KEY, baseUrl: e.OPENROUTER_BASE_URL.replace(/\/$/, '') },
-    youtube: { apiKey: e.YOUTUBE_API_KEY },
-    tavily: { apiKey: e.TAVILY_API_KEY },
+    youtube: { apiKey: e.YOUTUBE_API_KEY, baseUrl: e.YOUTUBE_BASE_URL.replace(/\/$/, '') },
+    tavily: { apiKey: e.TAVILY_API_KEY, baseUrl: e.TAVILY_BASE_URL.replace(/\/$/, '') },
+    useStubAgents: e.USE_STUB_AGENTS === 'true',
     stt: {
       provider: e.STT_PROVIDER,
       language: e.STT_LANGUAGE,

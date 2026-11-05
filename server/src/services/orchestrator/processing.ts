@@ -2,38 +2,56 @@ import type { Pool } from 'pg';
 import type { PgBoss } from 'pg-boss';
 import type { LLMAdapter } from '../../adapters/openrouter';
 import type { AgentName } from '../../agents/agent';
-import { QuizGenerator, ResourceFinder, StructureExtractor, StudyPlanner, Summariser, TerminologyAgent, WritingCoachQuestions } from '../../agents/batchAgents';
+import type { SearchAdapter } from '../../adapters/search';
+import { QuizGenerator, StructureExtractor, StudyPlanner, Summariser, TerminologyAgent, WritingCoachQuestions } from '../../agents/batchAgents';
+import { ResourceFinder } from '../../agents/resourceFinder';
 import { stubLlm } from '../../agents/stubs';
 import type { Config } from '../../config/env';
 import type { ContentIntegrityGuard } from '../../guard/contentIntegrityGuard';
 import { AGENT_RETRY_QUEUE } from '../../jobs/definitions';
 import type { JobStore } from '../../jobs/jobStore';
 import type { JobHandler } from '../../jobs/runner';
-import type { RUN_AGENTS} from './orchestrator';
+import type { RUN_AGENTS } from './orchestrator';
 import { AgentOrchestrator, type OrchestratorAgents, type OrchestratorOptions } from './orchestrator';
 import { createResultStore } from './resultStore';
 
 /**
- * Builds the seven batch agents of a processing run. Phase 3: every agent is
- * backed by a STUB model (agents/stubs.ts) that returns fixed, valid data; the
- * output still goes through BaseAgent and the Content Integrity Guard.
- * Agents named in STUB_AGENTS_FAIL always return invalid output (to exercise FR-61/FR-62).
+ * Builds the seven batch agents of a processing run, each with the model from
+ * configuration (NFR-32, DECISIONS.md D4) and the Content Integrity Guard.
+ * With USE_STUB_AGENTS=true (development only) every agent answers with fixed
+ * stub data instead (agents/stubs.ts), still through BaseAgent and the Guard;
+ * agents named in STUB_AGENTS_FAIL then always answer invalid output (FR-61/FR-62).
  */
-export function createStubAgents(guard: ContentIntegrityGuard, models: Config['models'], failing: readonly string[]): OrchestratorAgents {
-  const llm = (agent: AgentName): LLMAdapter => stubLlm(agent, failing.includes(agent));
+export function createAgents(
+  guard: ContentIntegrityGuard,
+  models: Config['models'],
+  llm: LLMAdapter,
+  search: { youtube: SearchAdapter; web: SearchAdapter },
+  stub?: { failing: readonly string[] },
+): OrchestratorAgents {
+  const model = (agent: AgentName): LLMAdapter => (stub ? stubLlm(agent, stub.failing.includes(agent)) : llm);
   return {
-    structure: new StructureExtractor({ llm: llm('structure_extractor'), guard, model: models.structureExtractor }),
-    summariser: new Summariser({ llm: llm('summariser'), guard, model: models.summariser }),
-    terminology: new TerminologyAgent({ llm: llm('terminology'), guard, model: models.terminology }),
-    planner: new StudyPlanner({ llm: llm('study_planner'), guard, model: models.studyPlanner }),
-    resources: new ResourceFinder({ llm: llm('resource_finder'), guard, model: models.resourceFinder }),
-    quiz: new QuizGenerator({ llm: llm('quiz_generator'), guard, model: models.quizGenerator }),
-    writing: new WritingCoachQuestions({ llm: llm('writing_coach'), guard, model: models.writingCoach }),
+    structure: new StructureExtractor({ llm: model('structure_extractor'), guard, model: models.structureExtractor }),
+    summariser: new Summariser({ llm: model('summariser'), guard, model: models.summariser }),
+    terminology: new TerminologyAgent({ llm: model('terminology'), guard, model: models.terminology }),
+    planner: new StudyPlanner({ llm: model('study_planner'), guard, model: models.studyPlanner }),
+    resources: new ResourceFinder({ llm: model('resource_finder'), guard, model: models.resourceFinder, ...search }),
+    quiz: new QuizGenerator({ llm: model('quiz_generator'), guard, model: models.quizGenerator }),
+    writing: new WritingCoachQuestions({ llm: model('writing_coach'), guard, model: models.writingCoach }),
   };
 }
 
 export function createOrchestrator(pool: Pool, agents: OrchestratorAgents, options: OrchestratorOptions): AgentOrchestrator {
   return new AgentOrchestrator(pool, createResultStore(pool), agents, options);
+}
+
+/** The worker's handler for `plan_workspace` jobs (FR-56, FR-76). */
+export function createPlanHandler(orchestrator: AgentOrchestrator): JobHandler {
+  return {
+    async run(ctx) {
+      await orchestrator.plan({ userId: ctx.userId, workspaceId: ctx.workspaceId }, ctx.jobId, ctx.step);
+    },
+  };
 }
 
 /** The worker's handler for `process_workspace` jobs (FR-57). */
@@ -81,6 +99,12 @@ export async function runAgentRetry(pool: Pool, jobs: JobStore, orchestrator: Ag
   // without a topic tree the run has failed (Arch §5.3).
   const s = await pool.query<{ agent: string; status: string }>(`select agent, status from public.agent_jobs where run_id = $1`, [row.runId]);
   if (s.rows.some((x) => x.status === 'queued' || x.status === 'running')) return;
+  if (!s.rows.some((x) => x.agent === 'structure_extractor')) {
+    // A plan-only job (FR-56): it has just the Study Planner; the course's status is not affected.
+    if (s.rows.every((x) => x.status === 'completed')) await jobs.complete(row.runId);
+    else await jobs.fail(row.runId, 'plan_failed', 'the study plan could not be made');
+    return;
+  }
   const structureOk = s.rows.some((x) => x.agent === 'structure_extractor' && x.status === 'completed');
   if (structureOk) await jobs.complete(row.runId);
   else await jobs.fail(row.runId, 'structure_failed', 'the material could not be organised');
