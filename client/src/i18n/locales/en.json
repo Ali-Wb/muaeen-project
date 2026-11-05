@@ -15,7 +15,8 @@
     "save": "Save",
     "optional": "Optional",
     "show": "Show",
-    "hide": "Hide"
+    "hide": "Hide",
+    "close": "Close"
   },
   "field": {
     "email": "Email address",
@@ -238,7 +239,8 @@
       "pptx": "Slides",
       "docx": "Word",
       "image": "Photo",
-      "audio": "Recording"
+      "audio": "Recording",
+      "live": "Live lecture"
     },
     "pages_one": "{{count}} page",
     "pages_other": "{{count}} pages",
@@ -255,7 +257,8 @@
       "pending": "Waiting",
       "processing": "Transcribing",
       "completed": "Transcribed",
-      "failed": "Failed"
+      "failed": "Failed",
+      "recording": "Recording"
     },
     "problem": {
       "scanned_pdf": "This PDF has no text layer — it is probably a scan. Upload the pages as photos (PNG or JPEG) so they can be read, or find a PDF with selectable text.",
@@ -265,6 +268,14 @@
       "damaged_file": "This file could not be opened; it may be damaged. Save it again from the original program and upload it again.",
       "service_unavailable": "A service we rely on is unavailable right now. Your file is safe; it will be processed again when you upload it later.",
       "internal": "Something went wrong while reading this file. Remove it and upload it again."
+    },
+    "transcript": "Transcript",
+    "recordingProblem": {
+      "unreadable_audio": "This audio could not be played; the file may be damaged or in a format that cannot be read. Export it again as MP3, M4A or WAV and upload it again.",
+      "no_speech": "No speech was recognised in this recording. Check that it is the right file and that the lecture can be heard in it.",
+      "no_audio": "This recording has no audio. Remove it and record or upload the lecture again.",
+      "service_unavailable": "The transcription service is unavailable right now. Your recording is safe; remove it and upload it again later.",
+      "internal": "Something went wrong while transcribing this recording. Remove it and upload it again."
     }
   },
   "jobs": {
@@ -296,6 +307,12 @@
       },
       "plan_workspace": {
         "plan": "Plan the sessions"
+      },
+      "transcribe_recording": {
+        "transcribe": "Transcribe the audio",
+        "chunk": "Divide into passages",
+        "embed": "Prepare it for search",
+        "finish": "Finish"
       }
     },
     "status": {
@@ -482,7 +499,8 @@
   "source": {
     "empty": "This topic has no material of its own. Its topics are listed under it in the tree.",
     "openOriginal": "Open original",
-    "openFailed": "The original file could not be opened. Try again."
+    "openFailed": "The original file could not be opened. Try again.",
+    "openTranscript": "Open transcript"
   },
   "explanation": {
     "empty": "The explanation of this topic has not been made yet.",
@@ -576,5 +594,106 @@
       "incorrect": "Not in the material"
     },
     "modelAnswer": "Model answer"
+  },
+  "record": {
+    "title": "Record a lecture",
+    "short": "Record",
+    "defaultName": "Lecture, {{date}}",
+    "permissionTitle": "The lecturer's permission",
+    "permissionText": "Recording a lecture requires the lecturer's permission. Ask for it before every recording; you are responsible for having it.",
+    "permissionConfirm": "The lecturer has allowed me to record this lecture.",
+    "confirmFirst": "Confirm the lecturer's permission to start.",
+    "nameLabel": "Name of the recording",
+    "iosTip": "On iPhone, keep this page open with the screen on. Recording stops if you switch to another app or lock the phone.",
+    "problem": {
+      "microphone": "Mu'een is not allowed to use the microphone. Allow microphone access for this site in your browser's settings, then try again.",
+      "no_microphone": "No microphone was found. Connect one or use a device with a microphone.",
+      "unsupported": "This browser cannot record audio. Use a current version of Chrome, Safari, Firefox or Edge.",
+      "storage": "The recording cannot be kept on this device. Free some storage space or leave private browsing, then try again."
+    },
+    "start": "Start recording",
+    "connection": {
+      "online": "Connected",
+      "connecting": "Connecting…",
+      "offline": "Offline"
+    },
+    "recording": "Recording",
+    "elapsed": "Time recorded",
+    "level": "Microphone level",
+    "offline": "The connection was lost. Recording continues and the audio is kept on this device; it is uploaded when the connection returns.",
+    "waiting_one": "{{count}} second is waiting to upload.",
+    "waiting_other": "{{count}} seconds are waiting to upload.",
+    "backgroundWarning": "Mu'een was in the background. On iPhone, recording may have paused during that time; keep this page open until the lecture ends.",
+    "liveText": "Live text",
+    "liveTextWaiting": "The lecture's text appears here a few seconds after it is spoken.",
+    "liveTextUnavailable": "Live text is not available right now. Recording continues, and the full transcript is made when you stop.",
+    "stop": "Stop and save",
+    "stopHint": "The full transcript, with timings, is made from the whole recording after you stop.",
+    "saving": "Saving",
+    "uploading_one": "Uploading the last {{count}} second of audio…",
+    "uploading_other": "Uploading the last {{count}} seconds of audio…",
+    "finishing": "Storing the recording…",
+    "savingOffline": "Waiting for the connection to upload the rest. Keep this page open; nothing recorded is lost.",
+    "saved": "Recording saved",
+    "savedText": "The full transcript is being made now. It appears in the course material when it is ready, and the study environment is updated with it.",
+    "toMaterial": "Go to material",
+    "another": "Record another lecture",
+    "empty": "Nothing was recorded, so nothing was saved.",
+    "failed": {
+      "not_found": "This recording or its course no longer exists, so it cannot be saved.",
+      "archived": "This course is archived. Restore it in the course setup before recording.",
+      "permission_required": "The lecturer's permission was not confirmed, so the recording was not started.",
+      "bad_format": "This browser's audio format cannot be used. Try a current version of Chrome or Safari.",
+      "missing_chunks": "Part of the recording was lost on this device, so it could not be saved in full.",
+      "storage": "The recording could not be kept on this device. Free some storage space, then record again.",
+      "too_long": "The recording reached the size limit and was stopped.",
+      "unauthorized": "You are signed out. Sign in again; the recording stays on this device and is saved after you sign in.",
+      "already_saved": "This recording was already saved.",
+      "empty": "Nothing was recorded.",
+      "internal": "Something went wrong while saving the recording."
+    },
+    "discard": "Discard this recording",
+    "leaveTitle": "Stop recording?",
+    "leaveText": "Leaving this page stops the recording. What was recorded so far is saved and transcribed.",
+    "leaveConfirm": "Stop and leave",
+    "unsavedTitle": "A recording has not been saved yet",
+    "unsavedText": "A lecture recorded on this device was interrupted before it was saved. It is still here; open the recorder to upload and save it.",
+    "finishSaving": "Finish saving"
+  },
+  "transcript": {
+    "back": "Material",
+    "missing": "This recording does not exist or was removed.",
+    "mode": {
+      "live": "Recorded live",
+      "uploaded": "Uploaded recording"
+    },
+    "segments_one": "{{count}} passage",
+    "segments_other": "{{count}} passages",
+    "uncertainCount_one": "{{count}} uncertain",
+    "uncertainCount_other": "{{count}} uncertain",
+    "status": {
+      "pending": "The transcript is waiting to be made. This page updates when it is ready.",
+      "processing": "The transcript is being made. This page updates when it is ready.",
+      "failed": "This recording could not be transcribed. The reason is shown with it in the course material."
+    },
+    "search": "Search the transcript",
+    "matchOf": "{{n}} of {{count}}",
+    "noMatches": "No matches",
+    "previousMatch": "Previous match",
+    "nextMatch": "Next match",
+    "uncertain": "Uncertain",
+    "uncertainHint": "marks passages the speech recognition was not sure of. Listen to them and correct the text if needed.",
+    "corrected": "Corrected",
+    "correct": "Correct the text",
+    "correctLabel": "Correct the passage at {{time}}",
+    "saveCorrection": "Save correction",
+    "correctionSaved": "Correction saved",
+    "correctionFailed": "The correction could not be saved. Check your connection and try again.",
+    "playFrom": "Play from {{time}}",
+    "audioFailed": "The audio could not be loaded. Check your connection and try again.",
+    "play": "Play",
+    "pause": "Pause",
+    "back10": "Back 10 seconds",
+    "position": "Position in the recording"
   }
 }

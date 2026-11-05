@@ -234,6 +234,18 @@ The model variables (`MODEL_*`, `EMBEDDING_MODEL`) are already filled in `.env.e
    ```
    Leave `STT_PROVIDER=deepgram`, `DEEPGRAM_MODEL=nova-3` and `STT_LANGUAGE=ar` as they are.
 
+### 3.4 ffmpeg (audio conversion, G14)
+
+The server converts every recording with **ffmpeg** before it goes to Deepgram (uploaded files to FLAC, live audio to 16 kHz PCM).
+
+- **Development:** install it once — Windows: `winget install Gyan.FFmpeg`; macOS: `brew install ffmpeg`; Ubuntu/Debian: `sudo apt install ffmpeg`. Check with `ffmpeg -version`. If it is not on your `PATH`, set `FFMPEG_PATH` in `.env` to the full path of the program.
+- **Railway:** nothing to do. `railpack.json` (Railpack, Railway's current builder) and `nixpacks.toml` (the older builder) in the repository install ffmpeg in both services.
+- The worker prints the ffmpeg version when it starts, or an error if it cannot find it (recordings then fail with a clear message).
+
+### 3.5 Measuring transcription (NFR-3, NFR-12)
+
+Put lecture recordings in `samples/` (mp3, m4a, wav or webm), each with a careful reference transcript of the same name (`lecture-1.mp3` + `lecture-1.txt`), then run `npm run measure:transcription`. It writes the word error rate and the time taken to `reports/transcription-accuracy.md`. It uses your Deepgram credit.
+
 ---
 
 ## 4. Verified Quran text (DECISIONS.md D2)

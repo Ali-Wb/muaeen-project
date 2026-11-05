@@ -1,0 +1,3 @@
+# G14: the server converts all audio with ffmpeg; Railway's older builder (Nixpacks) installs it from here.
+[phases.setup]
+nixPkgs = ["...", "ffmpeg"]

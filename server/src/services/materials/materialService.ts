@@ -25,7 +25,7 @@ const DOCUMENT_ITEM = `
 
 const RECORDING_ITEM = `
   select r.id, r.file_name as "fileName", r.mode, r.size_bytes::float8 as "sizeBytes", r.duration_sec::float8 as "durationSec",
-         r.transcription_status as "transcriptionStatus", r.created_at as "createdAt",
+         r.transcription_status as "transcriptionStatus", r.transcription_error as "transcriptionError", r.created_at as "createdAt",
          (select j.id from public.jobs j where j.subject_id = r.id order by j.created_at desc limit 1) as "jobId"
   from public.recordings r`;
 

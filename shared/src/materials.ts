@@ -37,6 +37,8 @@ export interface RecordingItem {
   sizeBytes: number | null;
   durationSec: number | null;
   transcriptionStatus: TranscriptionStatus;
+  /** Why transcription failed (a stable code the client translates, NFR-24). */
+  transcriptionError: string | null;
   createdAt: string;
   jobId: string | null;
 }

@@ -16,6 +16,7 @@
     "check:secrets": "tsx src/scripts/check-bundle-secrets.ts",
     "job:demo": "tsx src/scripts/demo-job.ts",
     "measure:processing": "tsx src/scripts/measure-processing.ts",
+    "measure:transcription": "tsx src/scripts/measure-transcription.ts",
     "verify:generated": "tsx src/scripts/verify-generated.ts"
   },
   "dependencies": {

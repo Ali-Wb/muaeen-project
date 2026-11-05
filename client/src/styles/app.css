@@ -1453,3 +1453,11 @@ h2 {
     flex: 1 1 auto;
   }
 }
+
+.dialog-wide {
+  width: min(760px, calc(100vw - 32px));
+}
+
+.row-actions a.button {
+  text-decoration: none;
+}

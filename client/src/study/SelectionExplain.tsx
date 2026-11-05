@@ -32,8 +32,11 @@ export function SelectionExplain({ onExplain }: { onExplain(passage: string, chu
         const touch = window.matchMedia('(pointer: coarse)').matches;
         // On a touch screen the system's own selection menu sits above the text: go below it.
         const top = touch || r.top < 56 ? r.bottom + 10 : r.top - 46;
+        // The chunk the passage is in: a Source-tab chunk, or a transcript segment's chunk.
         const chunk = node.closest('[id^="chunk-"]');
-        setAt({ top, left: Math.min(Math.max(8, r.left + r.width / 2 - width / 2), window.innerWidth - width - 8), text: text.slice(0, 4000), chunkId: chunk ? chunk.id.slice(6) : null });
+        const segment = node.closest<HTMLElement>('[data-chunk-id]');
+        const chunkId = chunk ? chunk.id.slice(6) : segment?.dataset.chunkId || null;
+        setAt({ top, left: Math.min(Math.max(8, r.left + r.width / 2 - width / 2), window.innerWidth - width - 8), text: text.slice(0, 4000), chunkId });
       }, 150);
     }
     const hide = () => setAt(null);

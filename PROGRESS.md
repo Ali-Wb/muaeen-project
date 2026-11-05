@@ -162,6 +162,25 @@ Covers (ticked): FR-28, FR-31, FR-39, FR-43, FR-48, FR-68, FR-69, FR-70, FR-71, 
 
 Not verified (blocked — no keys or `samples/`): real model answers and timings; the relevance threshold on real embeddings (G19); English questions about Arabic material (the stand-in embedder cannot match across languages, real embeddings can); transcripts (transcription is not built yet, so passages can be selected in documents only).
 
+### 11. Phase 7 — lectures: transcription, live recording, transcripts (2026-11-05)
+
+Built:
+- **Speech-to-text adapter** (Deepgram, D1) with both modes: `transcribeFile` (pre-recorded API) and `stream` (WebSocket, interim and final text, KeepAlive, CloseStream); provider, model, language and address are settings (NFR-32). **ffmpeg** converts all audio on the server (G14): files to 16 kHz mono FLAC, live chunks to PCM; installed on Railway by `railpack.json` / `nixpacks.toml`, checked at worker start.
+- **Transcriber agent** (implements `Agent`, uses the STT adapter instead of an LLM): timestamped segments with confidence; low-confidence ones flagged below 0.75 (provisional, D30).
+- **`transcribe_recording` job** for uploaded and live recordings: transcribe → time-located chunks → embeddings → a processing run (FR-22, FR-23, G6); resumable steps; clear failure reasons shown in the material list.
+- **Transcript view**: segments with times, uncertain ones marked with a label and a dotted underline, click to play from that point (signed link), search without tashkeel, correct a segment (rebuilds and re-embeds its chunk, G9), select a passage to explain it. Source-tab places and tutor citations with a time open the transcript there and play.
+- **Live recording** exactly as Figure 6: permission reminder and confirmation before each recording (stored as `permission_confirmed`); `/api/live` WebSocket authenticated by its first message; MediaRecorder ~1 s chunks at 24 kbit/s (WebM/Opus, or MP4/AAC in Safari), each saved in IndexedDB before it is sent and deleted when acknowledged; live Arabic text; on a drop the recording continues and the chunks wait on the device, then upload in order; calm connection status; screen kept awake; iPhone background warning; a reload resumes the upload and saves. Stop saves the audio and queues the transcript (D30).
+- `npm run measure:transcription`: WER (tashkeel and punctuation normalised) and time for every `samples/` recording with a reference `.txt`, written to `reports/transcription-accuracy.md`.
+
+Verified:
+- 255 tests pass with a local database. New: ffmpeg conversions and the Deepgram adapter against a stand-in (6), segmenting and chunking (3), the transcription job and transcript API on a real database (6: segments, chunks with time ranges and embeddings, a processing run requested, retry replaces, unreadable audio reason, another student's 404, correction updates segment + chunk + embedding and keeps the chunk id, a failed embedding changes nothing), the live socket (5: bad token, no permission confirmation, record → drop → resume with a resent chunk → stop gives byte-identical audio of the full length, another student cannot resume, empty and gapped recordings), WER (2).
+- Browser walkthrough (production build, Chromium with a fake microphone; local stack with a stand-in Deepgram that returns timed Arabic sentences, and stub agents): a 3-minute uploaded recording was transcribed (44 segments, 7 uncertain), became 2 time-located embedded chunks and started a processing run; clicking a segment played from it (player moved, segment highlighted); search with tashkeel found 12 segments; a correction updated the chunk text and its embedding; a transcript passage was explained (original above, both languages) and linked to its topic; the tutor cited "lecture-upload.mp3 · 0:00–1:49" and clicking it opened the transcript at that time and played. **Live: 3 min 29 s with a 30 s network drop** — first Arabic text 2.3 s after starting (NFR-2), "Offline" shown at once with "29 seconds are waiting to upload", 30 chunks held on the device, uploaded within a second of reconnecting; the saved audio is 209.9 s against 209 s on the timer (no gap), 654 KB (~11 MB per hour); its transcript has 52 segments with no pause over 0.9 s; no chunks left on the server. **Reload:** with the connection blocked from the start, 9 chunks only on the device; after closing and reopening the page the upload resumed and the recording was saved (9.1 s). English and Arabic, 1440 px and 360 px (recording, offline, saved, transcript, material list) with no horizontal scroll; no page errors. Taste lint 0 FAIL.
+- Fixes found on the way: the stand-in read a FLAC length the pipe does not write (real Deepgram decodes it); ffmpeg's probing delayed live text after a reconnect; duplicate heading and a narrow dialog for transcript explanations; Arabic segment text far from its time in the English interface (rows now right to left); "Connecting…" shown for a whole outage that began before the first connection.
+
+Covers (ticked): FR-21, FR-23, FR-24, FR-25, FR-26, NFR-26, NFR-30, NFR-35. Partly: FR-20, FR-22, NFR-2 (2.3 s with a stand-in provider), NFR-3 (our part 13.2 s for an hour; the provider's time needs the key), NFR-12 (script ready, no samples), NFR-29 (Chrome; Safari's MP4 path not tried — WebKit is not installed here), NFR-34 (live recording state is in the database).
+
+Not verified (blocked — no keys or `samples/`): real Arabic recognition and its WER (`reports/transcription-accuracy.md` says no measurement yet); the 0.75 threshold on real confidences; Safari and iPhone recording.
+
 ## Functional requirements
 
 ### 3.2 Accounts and Interface
@@ -195,12 +214,12 @@ Not verified (blocked — no keys or `samples/`): real model answers and timings
 ### 3.5 Lecture Transcription
 
 - [ ] **FR-20** — The system shall transcribe a lecture live through the microphone of the student's device, using the browser, displaying the Arabic text as the lecture proceeds.
-- [ ] **FR-21** — Before live recording starts, the system shall remind the student that the lecturer's permission is required and shall require the student to confirm it.
+- [x] **FR-21** — Before live recording starts, the system shall remind the student that the lecturer's permission is required and shall require the student to confirm it.
 - [ ] **FR-22** — The system shall transcribe uploaded lecture recordings.
-- [ ] **FR-23** — The system shall save each transcript in the workspace with timestamps, and shall process it like any other course material.
-- [ ] **FR-24** — The system shall allow the student to play the audio from any point in the transcript by selecting that segment.
-- [ ] **FR-25** — The system shall allow the student to search a transcript and to correct its text.
-- [ ] **FR-26** — The system shall visibly mark transcript segments recognised with low confidence.
+- [x] **FR-23** — The system shall save each transcript in the workspace with timestamps, and shall process it like any other course material.
+- [x] **FR-24** — The system shall allow the student to play the audio from any point in the transcript by selecting that segment.
+- [x] **FR-25** — The system shall allow the student to search a transcript and to correct its text.
+- [x] **FR-26** — The system shall visibly mark transcript segments recognised with low confidence.
 
 ### 3.6 Bilingual Explanation (Language Layer)
 
@@ -322,14 +341,14 @@ Not verified (blocked — no keys or `samples/`): real model answers and timings
 
 ### 4.5 Reliability
 
-- [ ] **NFR-26** — If the connection drops during live transcription, the recording shall continue on the device and be uploaded when the connection returns, so that no part of the lecture is lost.
+- [x] **NFR-26** — If the connection drops during live transcription, the recording shall continue on the device and be uploaded when the connection returns, so that no part of the lecture is lost.
 - [ ] **NFR-27** — A failure of any external service shall be reported as recoverable, and no previously generated content shall be lost.
 - [x] **NFR-28** — Agent tasks shall be safe to retry, producing a consistent result.
 
 ### 4.6 Compatibility
 
 - [ ] **NFR-29** — The system shall work in current versions of Chrome, Safari (including on iPhone), Firefox and Edge, on desktop and mobile, without any installation.
-- [ ] **NFR-30** — Microphone access for live transcription shall use standard browser capabilities only.
+- [x] **NFR-30** — Microphone access for live transcription shall use standard browser capabilities only.
 
 ### 4.7 Maintainability and Scalability
 
@@ -340,7 +359,7 @@ Not verified (blocked — no keys or `samples/`): real model answers and timings
 
 ### 4.8 Legal, Ethical and Cost
 
-- [ ] **NFR-35** — The system shall make clear, at sign-up and before each live recording, that recording a lecture requires the lecturer's permission.
+- [x] **NFR-35** — The system shall make clear, at sign-up and before each live recording, that recording a lecture requires the lecturer's permission.
 - [x] **NFR-36** — The system shall state clearly that it is a study aid, not a religious authority, and that its explanations do not replace the lecturers of the course.
 - [ ] **NFR-37** — Uploaded material shall be used only to serve the student who uploaded it.
 - [ ] **NFR-38** — Operating cost shall be kept within the team's budget by using free service tiers where available, caching all AI and transcription results, and using economical AI models for simple tasks.

@@ -46,6 +46,8 @@ const router = createBrowserRouter([
   { path: '/workspaces/:id', element: <RequireAuth><Study /></RequireAuth> },
   { path: '/workspaces/:id/setup', element: <RequireAuth><Study /></RequireAuth> },
   { path: '/workspaces/:id/topics/:topicId', element: <RequireAuth><Study /></RequireAuth> },
+  { path: '/workspaces/:id/record', element: <RequireAuth><Study /></RequireAuth> },
+  { path: '/workspaces/:id/recordings/:recordingId', element: <RequireAuth><Study /></RequireAuth> },
   {
     element: (
       <RequireAuth>

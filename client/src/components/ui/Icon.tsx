@@ -21,6 +21,10 @@ const PATHS = {
   sliders: 'M2.5 4.5h11M2.5 11.5h11M6 3v3M10 10v3',
   send: 'M14 2L7 9M14 2l-4.5 12L7 9 2 6.5 14 2z',
   pen: 'M10.5 2.5l3 3L6 13H3v-3l7.5-7.5z',
+  mic: 'M8 10.5a2.5 2.5 0 002.5-2.5V4a2.5 2.5 0 00-5 0v4A2.5 2.5 0 008 10.5zM3.5 7.5a4.5 4.5 0 009 0M8 12v2.5',
+  stop: 'M4 4h8v8H4z',
+  pause: 'M5.5 3.5v9M10.5 3.5v9',
+  replay: 'M3 8a5 5 0 105-5H5.5M7 1.5L5.5 3 7 4.5',
 } as const;
 
 export type IconName = keyof typeof PATHS;

@@ -1,10 +1,13 @@
-import { useRef, useState, type DragEvent } from 'react';
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { DocumentItem, RecordingItem } from '@muaeen/shared';
 import { useJobProgress } from '../../hooks/useJobProgress';
 import { formatSize } from '../../lib/format';
 import { ApiError, api, uploadFile } from '../../services/apiClient';
+import { liveStore } from '../../lib/liveStore';
+import { Icon } from '../ui/Icon';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { JobProgress } from '../JobProgress';
 import { Button } from '../ui/Button';
@@ -108,9 +111,16 @@ export function Materials({ workspaceId }: { workspaceId: string }) {
             {t('upload.rules', { limit: limits.data?.maxUploadMb ?? 50 })}
           </p>
         </div>
-        <Button variant="primary" onClick={() => input.current?.click()} aria-describedby="upload-rules">
-          {t('upload.choose')}
-        </Button>
+        <div className="dropzone-actions">
+          <Button variant="primary" onClick={() => input.current?.click()} aria-describedby="upload-rules">
+            {t('upload.choose')}
+          </Button>
+          {/* FR-20: record a lecture live instead of uploading a recording. */}
+          <Link to={`/workspaces/${workspaceId}/record`} className="button button-secondary">
+            <Icon name="mic" />
+            <span>{t('record.title')}</span>
+          </Link>
+        </div>
         <input
           ref={input}
           type="file"
@@ -123,6 +133,8 @@ export function Materials({ workspaceId }: { workspaceId: string }) {
           }}
         />
       </div>
+
+      <UnsavedRecordings workspaceId={workspaceId} />
 
       {tasks.length > 0 && (
         <ul className="upload-list" aria-live="polite">
@@ -168,7 +180,7 @@ export function Materials({ workspaceId }: { workspaceId: string }) {
   );
 }
 
-function FileActions({ workspaceId, kind, id, name, onRemoved }: { workspaceId: string; kind: 'documents' | 'recordings'; id: string; name: string; onRemoved(): void }) {
+function FileActions({ workspaceId, kind, id, name, onRemoved, noOpen = false, first }: { workspaceId: string; kind: 'documents' | 'recordings'; id: string; name: string; onRemoved(): void; noOpen?: boolean; first?: ReactNode }) {
   const { t } = useTranslation();
   const [confirm, setConfirm] = useState(false);
   const [opening, setOpening] = useState(false);
@@ -193,9 +205,12 @@ function FileActions({ workspaceId, kind, id, name, onRemoved }: { workspaceId: 
   }
   return (
     <div className="row-actions">
-      <Button variant="ghost" loading={opening} onClick={() => void open()}>
-        {t('materials.open')}
-      </Button>
+      {first}
+      {!noOpen && (
+        <Button variant="ghost" loading={opening} onClick={() => void open()}>
+          {t('materials.open')}
+        </Button>
+      )}
       <Button variant="ghost" onClick={() => setConfirm(true)}>
         {t('materials.remove')}
       </Button>
@@ -247,20 +262,77 @@ function DocumentRow({ workspaceId, doc, onChanged }: { workspaceId: string; doc
 
 function RecordingRow({ workspaceId, rec, onChanged }: { workspaceId: string; rec: RecordingItem; onChanged(): void }) {
   const { t } = useTranslation();
+  const active = rec.transcriptionStatus === 'pending' || rec.transcriptionStatus === 'processing';
+  const job = useJobProgress(active ? rec.jobId : null, onChanged);
   const tone = { completed: 'positive', failed: 'negative', pending: 'neutral', processing: 'neutral' }[rec.transcriptionStatus];
+  // A live recording without a job is still being recorded or uploaded.
+  const unfinished = rec.mode === 'live' && !rec.jobId;
   return (
     <li className="material-row">
       <div className="material-main">
-        <span className="material-type">{t('materials.type.audio')}</span>
+        <span className="material-type">{t(rec.mode === 'live' ? 'materials.type.live' : 'materials.type.audio')}</span>
         <span className="material-name" dir="auto">
-          {rec.fileName}
+          {rec.transcriptionStatus === 'completed' ? <Link to={`/workspaces/${workspaceId}/recordings/${rec.id}`}>{rec.fileName}</Link> : rec.fileName}
         </span>
         <span className="material-meta num">
-          <bdi dir="ltr">{formatSize(rec.sizeBytes)}</bdi>
+          {rec.durationSec !== null && <bdi dir="ltr">{formatDuration(rec.durationSec)}</bdi>}
+          {rec.durationSec !== null && rec.sizeBytes !== null && ' · '}
+          {rec.sizeBytes !== null && <bdi dir="ltr">{formatSize(rec.sizeBytes)}</bdi>}
         </span>
       </div>
-      <span className={`pill pill-${tone}`}>{t(`materials.transcription.${rec.transcriptionStatus}`)}</span>
-      <FileActions workspaceId={workspaceId} kind="recordings" id={rec.id} name={rec.fileName} onRemoved={onChanged} />
+      <span className={`pill pill-${tone}`}>{t(unfinished ? 'materials.transcription.recording' : `materials.transcription.${rec.transcriptionStatus}`)}</span>
+      <FileActions
+        workspaceId={workspaceId}
+        kind="recordings"
+        id={rec.id}
+        name={rec.fileName}
+        onRemoved={onChanged}
+        noOpen={unfinished}
+        first={
+          rec.transcriptionStatus === 'completed' && (
+            <Link to={`/workspaces/${workspaceId}/recordings/${rec.id}`} className="button button-ghost">
+              {t('materials.transcript')}
+            </Link>
+          )
+        }
+      />
+      {job && active && <JobProgress job={job} compact />}
+      {rec.transcriptionStatus === 'failed' && <p className="material-problem">{t(`materials.recordingProblem.${RECORDING_PROBLEMS.includes(rec.transcriptionError ?? '') ? rec.transcriptionError : 'internal'}`)}</p>}
     </li>
+  );
+}
+
+const RECORDING_PROBLEMS = ['unreadable_audio', 'no_speech', 'no_audio', 'service_unavailable', 'internal'];
+
+/** "1:02:05" for a recording's length. */
+function formatDuration(sec: number): string {
+  const s = Math.round(sec);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** NFR-26: a live recording still on this device (the page was closed before it was saved). */
+function UnsavedRecordings({ workspaceId }: { workspaceId: string }) {
+  const { t } = useTranslation();
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    let live = true;
+    liveStore
+      .sessions(workspaceId)
+      .then((list) => live && setCount(list.length))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [workspaceId]);
+  if (!count) return null;
+  return (
+    <Notice tone="warning" title={t('record.unsavedTitle')}>
+      <p>{t('record.unsavedText')}</p>
+      <Link to={`/workspaces/${workspaceId}/record`} className="button button-secondary">
+        {t('record.finishSaving')}
+      </Link>
+    </Notice>
   );
 }

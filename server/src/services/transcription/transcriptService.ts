@@ -16,8 +16,11 @@ export function createTranscriptService(pool: Pool, llm: Pick<LLMAdapter, 'embed
       );
       if (!rec.rows[0]) return null;
       const segs = await pool.query<TranscriptSegmentItem>(
-        `select id, position, start_sec::float8 as start, end_sec::float8 as "end", text, confidence, is_low_confidence as "lowConfidence", edited
-           from public.transcript_segments where recording_id = $1 and user_id = $2 order by position`,
+        `select s.id, s.position, s.start_sec::float8 as start, s.end_sec::float8 as "end", s.text, s.confidence, s.is_low_confidence as "lowConfidence", s.edited,
+                (select c.id from public.chunks c
+                  where c.recording_id = s.recording_id and (s.start_sec + s.end_sec) / 2 between (c.location->>'value')::numeric and (c.location->>'to')::numeric
+                  order by c.position limit 1) as "chunkId"
+           from public.transcript_segments s where s.recording_id = $1 and s.user_id = $2 order by s.position`,
         [recordingId, userId],
       );
       return { ...rec.rows[0], segments: segs.rows };
@@ -61,8 +64,8 @@ export function createTranscriptService(pool: Pool, llm: Pick<LLMAdapter, 'embed
         await client.query('begin');
         const updated = await client.query<TranscriptSegmentItem>(
           `update public.transcript_segments set text = $4, edited = true where id = $1 and recording_id = $2 and user_id = $3
-           returning id, position, start_sec::float8 as start, end_sec::float8 as "end", text, confidence, is_low_confidence as "lowConfidence", edited`,
-          [segmentId, recordingId, userId, text],
+           returning id, position, start_sec::float8 as start, end_sec::float8 as "end", text, confidence, is_low_confidence as "lowConfidence", edited, $5::uuid as "chunkId"`,
+          [segmentId, recordingId, userId, text, c?.id ?? null],
         );
         if (c && content !== null && vector) {
           await client.query(`update public.chunks set content = $3, embedding = $4::extensions.vector where id = $1 and user_id = $2`, [

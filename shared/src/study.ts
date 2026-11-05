@@ -138,6 +138,8 @@ export interface TranscriptSegmentItem {
   lowConfidence: boolean;
   /** G9: corrected by the student. */
   edited: boolean;
+  /** The chunk (FR-23) that holds this segment: the context of an explanation (FR-28). */
+  chunkId: string | null;
 }
 
 /** GET /api/recordings/:id/transcript */

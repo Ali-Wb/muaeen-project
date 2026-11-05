@@ -24,6 +24,8 @@ import type {
   WritingAttempt,
   WritingQuestionDetail,
   WritingQuestionSummary,
+  RecordingTranscript,
+  TranscriptSegmentItem,
 } from '@muaeen/shared';
 import { supabase } from '../lib/supabase';
 
@@ -139,6 +141,9 @@ export const api = {
 
   documents: (id: string) => request<DocumentItem[]>('GET', `/workspaces/${id}/documents`),
   recordings: (id: string) => request<RecordingItem[]>('GET', `/workspaces/${id}/recordings`),
+  transcript: (recordingId: string) => request<RecordingTranscript>('GET', `/recordings/${recordingId}/transcript`),
+  correctSegment: (recordingId: string, segmentId: string, text: string) =>
+    request<TranscriptSegmentItem>('PATCH', `/recordings/${recordingId}/segments/${segmentId}`, { text }),
   fileLink: (id: string, kind: 'documents' | 'recordings', itemId: string) => request<SignedFileLink>('GET', `/workspaces/${id}/${kind}/${itemId}/file`),
   removeFile: (id: string, kind: 'documents' | 'recordings', itemId: string) => request<void>('DELETE', `/workspaces/${id}/${kind}/${itemId}`),
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { TopicDetail, TopicSource } from '@muaeen/shared';
 import { ArabicText } from '../../components/text/ArabicText';
@@ -53,11 +54,26 @@ export function SourceTab({ topic, focus }: { topic: TopicDetail; focus: string 
             <h3 className="source-file-name">
               <bdi>{s.fileName}</bdi>
             </h3>
-            <OpenOriginal workspaceId={topic.workspaceId} source={s} />
+            {s.recordingId ? (
+              // FR-23, FR-24: a lecture's passages open in its transcript, with the audio.
+              <Link to={`/workspaces/${topic.workspaceId}/recordings/${s.recordingId}`} className="button button-ghost">
+                <Icon name="text" size={14} />
+                <span>{t('source.openTranscript')}</span>
+              </Link>
+            ) : (
+              <OpenOriginal workspaceId={topic.workspaceId} source={s} />
+            )}
           </header>
           {s.chunks.map((c) => (
             <article key={c.id} id={`chunk-${c.id}`} tabIndex={-1} className="source-chunk">
-              <p className="source-place">{placeLabel(c.location, t)}</p>
+              {c.location.kind === 'time' && s.recordingId ? (
+                <Link to={`/workspaces/${topic.workspaceId}/recordings/${s.recordingId}?t=${c.location.value}`} className="source-place source-play" aria-label={t('transcript.playFrom', { time: placeLabel(c.location, t) })}>
+                  <Icon name="play" size={10} />
+                  <bdi dir="ltr">{placeLabel(c.location, t)}</bdi>
+                </Link>
+              ) : (
+                <p className="source-place">{placeLabel(c.location, t)}</p>
+              )}
               {isArabic(c.content) ? (
                 <ArabicText text={c.content} verses={c.verses} className="source-text" />
               ) : (

@@ -22,6 +22,8 @@ import { TopicTree } from './TopicTree';
 import { TopicView, TABS, type Tab } from './TopicView';
 import type { ExplainRequestState } from './tabs/PassageExplanations';
 import { TutorPanel } from './TutorPanel';
+import { LiveRecorder } from './LiveRecorder';
+import { TranscriptView } from './TranscriptView';
 import '../styles/study.css';
 
 type Region = 'tree' | 'main' | 'tutor';
@@ -35,13 +37,16 @@ const LAST_TOPIC = (id: string) => `muaeen.lastTopic.${id}`;
  * A course that has not been built yet opens on its setup (NFR-23).
  */
 export function StudyEnvironment() {
-  const { id = '', topicId } = useParams();
+  const { id = '', topicId, recordingId } = useParams();
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   useLanguageSync();
   const setup = location.pathname.endsWith('/setup');
+  const recording = location.pathname.endsWith('/record');
+  // Pages of the course that are not a topic: the recorder and a transcript (FR-20..FR-26).
+  const side = recording || !!recordingId;
   const [region, setRegion] = useState<Region>('main');
   const [explainRequest, setExplainRequest] = useState<ExplainRequestState | null>(null);
 
@@ -60,7 +65,7 @@ export function StudyEnvironment() {
 
   // Open the topic the student had open last, or the first one, when the course opens.
   useEffect(() => {
-    if (setup || topicId || !env.data || !built) return;
+    if (setup || side || topicId || !env.data || !built) return;
     let last: string | null = null;
     try {
       last = localStorage.getItem(LAST_TOPIC(id));
@@ -69,7 +74,7 @@ export function StudyEnvironment() {
     }
     const target = topics.find((x) => x.id === last && x.hasContent) ?? topics.find((x) => x.hasContent) ?? topics[0]!;
     void navigate(`/workspaces/${id}/topics/${target.id}`, { replace: true });
-  }, [setup, topicId, env.data, built, topics, id, navigate]);
+  }, [setup, side, topicId, env.data, built, topics, id, navigate]);
 
   useEffect(() => {
     if (!topicId) return;
@@ -92,6 +97,12 @@ export function StudyEnvironment() {
   );
   const openLocation = useCallback(
     (loc: MaterialLocation, tid: string | null) => {
+      // A place in a recording plays the audio from that time (FR-24).
+      if (loc.kind === 'time' && loc.recordingId) {
+        void navigate(`/workspaces/${id}/recordings/${loc.recordingId}?t=${loc.value}`);
+        setRegion('main');
+        return;
+      }
       const target = tid ?? topicId;
       if (!target) return;
       void navigate(`/workspaces/${id}/topics/${target}?tab=source&at=${loc.documentId ?? loc.recordingId}:${loc.kind}:${loc.value}`);
@@ -108,12 +119,14 @@ export function StudyEnvironment() {
   // FR-28: a selected passage is explained in the Explanation tab, beside the original (FR-31).
   const explain = useCallback(
     (p: string, chunkId: string | null) => {
+      // In a transcript the explanation opens over it; its topic is found from its chunk on the server.
+      if (recordingId) return setExplainRequest({ key: Date.now(), passage: p, chunkId, topicId: null });
       if (!topicId) return;
       setExplainRequest({ key: Date.now(), passage: p, chunkId, topicId });
       setParams({ tab: 'explanation' });
       setRegion('main');
     },
-    [topicId, setParams],
+    [topicId, recordingId, setParams],
   );
 
   if (ws.isError && ws.error instanceof ApiError && ws.error.status === 404) {
@@ -129,6 +142,17 @@ export function StudyEnvironment() {
   let main;
   if (ws.isError || env.isError) main = <Notice tone="error">{t('errors.internal')}</Notice>;
   else if (loading || !w) main = <ContentSkeleton />;
+  else if (recording) main = <LiveRecorder workspaceId={id} />;
+  else if (recordingId)
+    main = (
+      <TranscriptView
+        workspaceId={id}
+        recordingId={recordingId}
+        startAt={params.get('t') !== null && Number.isFinite(Number(params.get('t'))) ? Number(params.get('t')) : null}
+        explainRequest={explainRequest?.topicId === null ? explainRequest : null}
+        onCloseExplain={() => setExplainRequest(null)}
+      />
+    );
   else if (setup || !built) main = <CourseSetup workspace={w} firstRun={!built} />;
   else if (topic.isError) main = <Notice tone="error">{t(topic.error instanceof ApiError && topic.error.status === 404 ? 'study.topicMissing' : 'errors.internal')}</Notice>;
   else if (!topic.data) main = <ContentSkeleton />;
@@ -151,10 +175,16 @@ export function StudyEnvironment() {
             </h1>
           </nav>
           <div className="study-actions">
+            {!w?.archived && (
+              <Link to={`/workspaces/${id}/record`} className="button button-ghost study-record-link" aria-current={recording ? 'page' : undefined}>
+                <Icon name="mic" size={14} />
+                <span>{t('record.short')}</span>
+              </Link>
+            )}
             {built && (
-              <Link to={setup ? `/workspaces/${id}` : `/workspaces/${id}/setup`} className="button button-ghost study-setup-link" aria-current={setup ? 'page' : undefined}>
-                <Icon name={setup ? 'back' : 'sliders'} size={14} />
-                <span>{setup ? t('study.backToStudy') : t('study.setup')}</span>
+              <Link to={setup || side ? `/workspaces/${id}` : `/workspaces/${id}/setup`} className="button button-ghost study-setup-link" aria-current={setup ? 'page' : undefined}>
+                <Icon name={setup || side ? 'back' : 'sliders'} size={14} />
+                <span>{setup || side ? t('study.backToStudy') : t('study.setup')}</span>
               </Link>
             )}
             <span className="study-lang">
@@ -174,7 +204,7 @@ export function StudyEnvironment() {
               {loading ? (
                 <TreeSkeleton />
               ) : built ? (
-                <TopicTree topics={topics} selectedId={setup ? null : (topicId ?? null)} onSelect={selectTopic} />
+                <TopicTree topics={topics} selectedId={setup || side ? null : (topicId ?? null)} onSelect={selectTopic} />
               ) : (
                 <p className="pane-empty">{w?.status === 'processing' ? t('study.treeBuilding') : t('study.treeEmpty')}</p>
               )}
@@ -186,7 +216,7 @@ export function StudyEnvironment() {
           </main>
 
           <aside className="study-tutor" aria-label={t('tutor.title')}>
-            <TutorPanel workspaceId={id} topic={!setup && topic.data ? { id: topic.data.id, title: topic.data.title } : null} onOpenLocation={openLocation} />
+            <TutorPanel workspaceId={id} topic={!setup && !side && topic.data ? { id: topic.data.id, title: topic.data.title } : null} onOpenLocation={openLocation} />
           </aside>
         </div>
 

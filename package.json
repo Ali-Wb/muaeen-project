@@ -24,6 +24,7 @@
     "check:secrets": "npm run check:secrets -w server",
     "quran:measure": "npm run quran:measure -w server",
     "measure:processing": "npm run measure:processing -w server",
+    "measure:transcription": "npm run measure:transcription -w server",
     "verify:generated": "npm run verify:generated -w server"
   },
   "devDependencies": {

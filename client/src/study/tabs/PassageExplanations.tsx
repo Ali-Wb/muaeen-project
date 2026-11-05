@@ -16,7 +16,8 @@ export interface ExplainRequestState {
   key: number;
   passage: string;
   chunkId: string | null;
-  topicId: string;
+  /** Null for a passage outside a topic (a transcript): its explanation is shown here only. */
+  topicId: string | null;
 }
 
 interface Live {
@@ -34,11 +35,24 @@ interface Live {
  * simplified Arabic and the English stream in side by side as they pass the
  * Integrity Guard. Explanations already made are listed, newest first.
  */
-export function PassageExplanations({ workspaceId, topicId, request }: { workspaceId: string; topicId: string; request: ExplainRequestState | null }) {
+export function PassageExplanations({
+  workspaceId,
+  topicId,
+  request,
+  heading = true,
+}: {
+  workspaceId: string;
+  topicId: string | null;
+  request: ExplainRequestState | null;
+  /** False where the surrounding dialog already names the section. */
+  heading?: boolean;
+}) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const saved = useQuery({ queryKey: ['explanations', topicId], queryFn: () => api.explanations(topicId) });
+  const saved = useQuery({ queryKey: ['explanations', topicId], queryFn: () => api.explanations(topicId!), enabled: !!topicId });
   const [live, setLive] = useState<Live | null>(null);
+  // Explanations made here outside a topic (a transcript passage) are listed for this visit.
+  const [local, setLocal] = useState<PassageExplanation[]>([]);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -60,7 +74,8 @@ export function PassageExplanations({ workspaceId, topicId, request }: { workspa
           update({ ...state, [p.section]: appendBlocks(state[p.section], p.blocks) });
         } else if (event === 'end') {
           const end = data as ExplainEnd;
-          queryClient.setQueryData<PassageExplanation[]>(['explanations', topicId], (old) => [end.explanation, ...(old ?? []).filter((e) => e.id !== end.explanation.id)]);
+          if (topicId) queryClient.setQueryData<PassageExplanation[]>(['explanations', topicId], (old) => [end.explanation, ...(old ?? []).filter((e) => e.id !== end.explanation.id)]);
+          else setLocal((old) => [end.explanation, ...old.filter((e) => e.id !== end.explanation.id)]);
           setLive(null);
         } else if (event === 'error') {
           update({ ...state, status: 'error', code: (data as { code: string }).code });
@@ -71,13 +86,13 @@ export function PassageExplanations({ workspaceId, topicId, request }: { workspa
     return () => controller.abort();
   }, [request, attempt, topicId, workspaceId, queryClient]);
 
-  const list = saved.data ?? [];
+  const list = topicId ? (saved.data ?? []) : local;
   if (!live && !list.length) {
     return <p className="field-hint explain-hint">{t('explain.hint')}</p>;
   }
   return (
     <section className="explanations" aria-labelledby="explanations-title">
-      <h3 id="explanations-title" className="tab-section-title">
+      <h3 id="explanations-title" className={heading ? 'tab-section-title' : 'visually-hidden'}>
         {t('explain.title')}
       </h3>
       {live && (

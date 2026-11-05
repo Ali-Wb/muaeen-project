@@ -160,6 +160,7 @@ describe.skipIf(!hasLocalTestDatabase)('transcription job and transcript API (lo
     expect(t.status).toBe('completed');
     expect(t.segments).toHaveLength(4);
     expect(t.segments[2]).toMatchObject({ lowConfidence: true, edited: false });
+    expect(t.segments.every((s) => s.chunkId)).toBe(true);
     expect(t.segments[1]!.start).toBeGreaterThan(t.segments[0]!.end);
     await as('token-b').get(`/api/recordings/${rec}/transcript`).expect(404);
   });
