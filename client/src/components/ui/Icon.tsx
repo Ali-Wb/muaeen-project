@@ -9,6 +9,16 @@ const PATHS = {
   alert: 'M8 1.8l6.7 11.7H1.3L8 1.8zM8 6.5v3.2M8 11.6v.01',
   check: 'M3 8.5l3 3 7-7',
   logout: 'M6 2.5H3.5v11H6M10.5 5l3 3-3 3M13.5 8H6.5',
+  chevron: 'M4 6l4 4 4-4',
+  back: 'M10 3.5L5.5 8l4.5 4.5',
+  external: 'M9.5 2.5h4v4M13.5 2.5l-6 6M12 9.5v4H2.5V4h4',
+  play: 'M5 3.5v9l7.5-4.5L5 3.5z',
+  search: 'M7 12.5a5.5 5.5 0 100-11 5.5 5.5 0 000 11zM14.5 14.5l-3.6-3.6',
+  plus: 'M8 3v10M3 8h10',
+  list: 'M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4h.01M2.5 8h.01M2.5 12h.01',
+  text: 'M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6',
+  chat: 'M2.5 3h11v7.5h-6L4 13.5v-3H2.5V3z',
+  sliders: 'M2.5 4.5h11M2.5 11.5h11M6 3v3M10 10v3',
 } as const;
 
 export type IconName = keyof typeof PATHS;

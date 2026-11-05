@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import type { JobState } from '@muaeen/shared';
+import type { JobState, WorkspaceSummary } from '@muaeen/shared';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { JobProgress } from '../components/JobProgress';
 import { Materials } from '../components/materials/Materials';
@@ -10,21 +10,23 @@ import { BuildPanel } from '../components/workspace/BuildPanel';
 import { StudySettingsForm } from '../components/workspace/StudySettingsForm';
 import { WorkspaceFormDialog } from '../components/workspace/WorkspaceFormDialog';
 import { Button } from '../components/ui/Button';
-import { Notice } from '../components/ui/Notice';
-import { LoadingState } from '../components/ui/Spinner';
 import { useToast } from '../components/ui/Toast';
 import { useJobProgress } from '../hooks/useJobProgress';
-import { ApiError, api } from '../services/apiClient';
-import { NotFoundPage } from './NotFoundPage';
+import { api } from '../services/apiClient';
+import { SetupSteps } from './SetupSteps';
 
-/** One course: building its study environment, its material, study settings and background work (FR-8..FR-19, FR-51..FR-58, FR-62). */
-export function WorkspacePage() {
-  const { id = '' } = useParams();
+/**
+ * Course setup, inside the study environment: building the study environment,
+ * the material, study settings, background work and the course's details
+ * (FR-8..FR-19, FR-51..FR-58, FR-62). Also the first-run view of a course that
+ * has not been built yet (NFR-23).
+ */
+export function CourseSetup({ workspace: w, firstRun }: { workspace: WorkspaceSummary; firstRun: boolean }) {
+  const id = w.id;
   const { t } = useTranslation();
   const navigate = useNavigate();
   const toast = useToast();
   const queryClient = useQueryClient();
-  const ws = useQuery({ queryKey: ['workspace', id], queryFn: () => api.workspace(id), retry: (n, err) => !(err instanceof ApiError && err.status === 404) && n < 1 });
   const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -40,18 +42,11 @@ export function WorkspacePage() {
     },
   });
 
-  if (ws.isPending) return <LoadingState label={t('common.loading')} />;
-  if (ws.isError) {
-    if (ws.error instanceof ApiError && ws.error.status === 404) return <NotFoundPage />;
-    return <Notice tone="error">{t('errors.internal')}</Notice>;
-  }
-  const w = ws.data;
-
   return (
-    <>
+    <div className="setup">
       <div className="title-row title-row-actions">
         <div className="title-text">
-          <h1>{w.courseTitle}</h1>
+          <h2 className="setup-title">{t(firstRun ? 'setup.firstTitle' : 'setup.title')}</h2>
           <p className="lead">
             {[w.faculty, w.courseCode].filter(Boolean).join(' · ') || t('workspace.noDetails')}
             {w.archived && <span className="pill pill-neutral title-pill">{t('workspace.archivedBadge')}</span>}
@@ -79,15 +74,16 @@ export function WorkspacePage() {
         </div>
       </div>
 
+      {firstRun && <SetupSteps workspace={w} />}
       <BuildPanel workspace={w} />
 
       <div className="workspace-grid">
         <section className="panel" aria-labelledby="materials-title">
-          <h2 id="materials-title">{t('materials.title')}</h2>
+          <h3 id="materials-title" className="panel-title">{t('materials.title')}</h3>
           <Materials workspaceId={id} />
         </section>
         <section className="panel" aria-labelledby="settings-title">
-          <h2 id="settings-title">{t('settings.title')}</h2>
+          <h3 id="settings-title" className="panel-title">{t('settings.title')}</h3>
           <StudySettingsForm workspaceId={id} />
         </section>
       </div>
@@ -124,7 +120,7 @@ export function WorkspacePage() {
         </p>
         <p>{t('workspace.deleteText')}</p>
       </ConfirmDialog>
-    </>
+    </div>
   );
 }
 
@@ -139,7 +135,7 @@ function BackgroundWork({ workspaceId }: { workspaceId: string }) {
   if (visible.length === 0) return null;
   return (
     <section className="panel" aria-labelledby="jobs-title">
-      <h2 id="jobs-title">{t('jobs.title')}</h2>
+      <h3 id="jobs-title" className="panel-title">{t('jobs.title')}</h3>
       <ul className="job-list">
         {visible.map((j) => (
           <JobRow key={j.id} initial={j} onFinished={() => void jobs.refetch()} />

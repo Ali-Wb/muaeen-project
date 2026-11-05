@@ -87,22 +87,37 @@ export async function extractDocx(data: Buffer): Promise<Extracted> {
 
   let page = 1;
   let paragraphNo = 0;
+  let seenText = false;
+  // A page break takes effect at the next text, so text before a break inside a paragraph stays on its
+  // page, and consecutive breaks with no text between them (Word writes a manual break and a
+  // "last rendered" marker for the same change of page) count once.
+  let pendingBreak = false;
   const units: TextUnit[] = [];
   const raw: string[] = [];
   for (const p of paragraphs) {
     if (!p.includes('<w:p')) continue;
-    // A page break inside or before this paragraph moves it to the next page.
-    if (/w:pageBreakBefore(?!\s+w:val="(?:0|false)")/u.test(p) || /<w:br\s+w:type="page"/u.test(p) || /w:lastRenderedPageBreak/u.test(p)) {
-      if (paragraphNo > 0) page++;
+    if (/w:pageBreakBefore(?!\s+w:val="(?:0|false)")/u.test(p) && seenText) pendingBreak = true;
+    const parts = p.split(/<w:br\s+w:type="page"\s*\/>|<w:lastRenderedPageBreak\s*\/>/u);
+    let counted = false;
+    for (const [i, part] of parts.entries()) {
+      if (i > 0 && seenText) pendingBreak = true;
+      const text = runsText(part, 'w:t');
+      if (!text.trim()) continue;
+      if (pendingBreak) {
+        page++;
+        pendingBreak = false;
+      }
+      seenText = true;
+      if (!counted) {
+        paragraphNo++;
+        counted = true;
+      }
+      raw.push(text);
+      const repaired = text.split('\n').map(repairLine).filter(Boolean).join('\n');
+      if (!repaired) continue;
+      const location: Location = hasBreaks ? { kind: 'page', value: page } : { kind: 'paragraph', value: paragraphNo };
+      units.push({ location, text: repaired });
     }
-    const text = runsText(p, 'w:t');
-    if (!text.trim()) continue;
-    paragraphNo++;
-    raw.push(text);
-    const repaired = text.split('\n').map(repairLine).filter(Boolean).join('\n');
-    if (!repaired) continue;
-    const location: Location = hasBreaks ? { kind: 'page', value: page } : { kind: 'paragraph', value: paragraphNo };
-    units.push({ location, text: repaired });
   }
   return { units, pageCount: hasBreaks ? page : 1, raw: raw.join('\n') };
 }

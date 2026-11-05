@@ -374,5 +374,151 @@
     "hours": "{{h}} h {{m}} min",
     "hoursOnly": "{{h}} h",
     "minutesOnly": "{{m}} min"
+  },
+  "setup": {
+    "title": "Course setup",
+    "firstTitle": "Set up this course",
+    "stepsLabel": "Steps to your study environment",
+    "step": {
+      "material": "Add your material",
+      "time": "Set your study time",
+      "build": "Build the study environment"
+    },
+    "filesReady_one": "{{count}} file ready",
+    "filesReady_other": "{{count}} files ready",
+    "materialHint": "Lecture slides, notes, books or recordings for this course.",
+    "timeHint": "Your exam date and the hours you can study each day.",
+    "buildHint": "Mu'een organises your material into topics and prepares everything else.",
+    "examOn": "exam on {{date}}",
+    "done": "done"
+  },
+  "place": {
+    "page": "page {{n}}",
+    "pageRange": "pages {{from}}–{{to}}",
+    "slide": "slide {{n}}",
+    "slideRange": "slides {{from}}–{{to}}",
+    "paragraph": "paragraph {{n}}",
+    "paragraphRange": "paragraphs {{from}}–{{to}}"
+  },
+  "glossary": {
+    "noNotes": "No explanation yet.",
+    "manual": "Added by you",
+    "termLabel": "{{term}}: show its explanation",
+    "search": "Search the glossary",
+    "scope": "Show terms of",
+    "scope_topic": "This topic",
+    "scope_course": "Whole course",
+    "add": "Add a term",
+    "count_one": "{{count}} term",
+    "count_other": "{{count}} terms",
+    "noMatch": "No term matches your search.",
+    "emptyTopic": "No terms for this topic yet. Terms found in the material appear here.",
+    "empty": "The glossary is empty.",
+    "noTopic": "Not linked to a topic",
+    "addTitle": "Add a term",
+    "term": "Term",
+    "notesAr": "Your notes in simplified Arabic",
+    "notesEn": "Your notes in English",
+    "linkTopic": "Link it to",
+    "addSave": "Add term",
+    "added": "The term was added to the glossary.",
+    "duplicate": "This term is already in the glossary.",
+    "termRequired": "Enter the term."
+  },
+  "sacred": {
+    "verseRef": "{{surah}} {{number}}:{{ayahs}}",
+    "versesRef": "{{surah}} {{number}}:{{ayahs}}",
+    "quran": "Quran",
+    "fromMaterial": "From your material"
+  },
+  "tree": {
+    "studiedOf": "{{done}} of {{total}} topics studied",
+    "studied": "studied",
+    "excluded": "excluded from the plan",
+    "excludedShort": "Excluded"
+  },
+  "status": {
+    "completion": "{{done}} of {{total}} topics studied · {{percent}}%",
+    "behind_one": "Behind schedule · {{count}} session missed",
+    "behind_other": "Behind schedule · {{count}} sessions missed",
+    "ahead": "Ahead of schedule",
+    "on": "On schedule",
+    "none": "No study plan yet",
+    "studyAid": "A study aid, not a religious authority"
+  },
+  "tutor": {
+    "title": "Tutor",
+    "soon": "Coming next",
+    "what": "Ask questions about this course and get answers from your own material.",
+    "ruleMaterial": "Answers come only from the material you uploaded.",
+    "ruleCite": "Each answer shows the places in the material it comes from.",
+    "ruleRulings": "It explains what your material says; for a personal ruling, ask your lecturers or qualified scholars.",
+    "selected": "Passage to explain",
+    "selectedNote": "The explanation of selected passages comes with the tutor.",
+    "clear": "Clear",
+    "ask": "Ask about this course",
+    "unavailable": "The tutor is not available yet."
+  },
+  "study": {
+    "explainSelection": "Explain this passage",
+    "breadcrumb": "Where you are",
+    "setup": "Course setup",
+    "backToStudy": "Back to studying",
+    "topics": "Topics",
+    "treeBuilding": "Topics appear here as the study environment is built.",
+    "treeEmpty": "Topics appear here once the study environment is built.",
+    "regions": "Show",
+    "region": {
+      "tree": "Topics",
+      "main": "Study",
+      "tutor": "Tutor"
+    },
+    "topicMissing": "This topic is no longer in the course."
+  },
+  "source": {
+    "empty": "This topic has no material of its own. Its topics are listed under it in the tree.",
+    "openOriginal": "Open original",
+    "openFailed": "The original file could not be opened. Try again."
+  },
+  "explanation": {
+    "empty": "The explanation of this topic has not been made yet.",
+    "summary": "Summary",
+    "simplifiedAr": "Simplified Arabic",
+    "english": "English",
+    "keyConcepts": "Key concepts"
+  },
+  "resources": {
+    "empty": "No recommended videos or articles for this topic yet.",
+    "videos": "Videos",
+    "articles": "Articles",
+    "lang": {
+      "ar": "Arabic",
+      "en": "English"
+    },
+    "opensNew": "(opens in a new tab)"
+  },
+  "practice": {
+    "questions": "Quiz questions",
+    "flashcards": "Flashcards",
+    "writing": "Writing questions",
+    "soon": "Answering them here comes in a later update."
+  },
+  "topic": {
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "files_one": "{{count}} file",
+    "files_other": "{{count}} files",
+    "priority": "Priority",
+    "excluded": "Excluded from the plan",
+    "studied": "Studied",
+    "markStudied": "Mark as studied",
+    "tabs": "Topic content",
+    "tab": {
+      "source": "Source",
+      "explanation": "Explanation",
+      "resources": "Resources",
+      "practice": "Practice",
+      "glossary": "Glossary"
+    }
   }
 }

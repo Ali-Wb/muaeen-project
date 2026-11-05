@@ -1,0 +1,104 @@
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TopicNode } from '@muaeen/shared';
+import { Icon } from '../components/ui/Icon';
+
+/**
+ * The course's topic tree (FR-59): chapters open and close, each topic shows
+ * whether it has been studied (FR-75), and chapters count their studied topics.
+ */
+export function TopicTree({ topics, selectedId, onSelect }: { topics: TopicNode[]; selectedId: string | null; onSelect(id: string): void }) {
+  const { t } = useTranslation();
+  const children = useMemo(() => {
+    const ids = new Set(topics.map((x) => x.id));
+    const m = new Map<string | null, TopicNode[]>();
+    for (const x of topics) {
+      const parent = x.parentId && ids.has(x.parentId) ? x.parentId : null;
+      m.set(parent, [...(m.get(parent) ?? []), x]);
+    }
+    return m;
+  }, [topics]);
+  const parentOf = useMemo(() => new Map(topics.map((x) => [x.id, x.parentId])), [topics]);
+  const [closed, setClosed] = useState<Set<string>>(new Set());
+
+  // The selected topic's chapters are always open.
+  const openPath = new Set<string>();
+  for (let p = selectedId ? parentOf.get(selectedId) : null; p; p = parentOf.get(p) ?? null) openPath.add(p);
+
+  const leaves = (id: string): TopicNode[] => (children.get(id) ?? []).flatMap((c) => (children.has(c.id) ? leaves(c.id) : c.priority === 'excluded' ? [] : [c]));
+
+  function render(list: TopicNode[], depth: number) {
+    return (
+      <ul className={depth ? 'tree-group' : 'tree'} role={depth ? 'group' : undefined}>
+        {list.map((node) => {
+          const kids = children.get(node.id);
+          if (kids) {
+            const open = openPath.has(node.id) || !closed.has(node.id);
+            const all = leaves(node.id);
+            const done = all.filter((l) => l.completed).length;
+            return (
+              <li key={node.id}>
+                <button
+                  type="button"
+                  className="tree-chapter"
+                  aria-expanded={open}
+                  onClick={() =>
+                    setClosed((s) => {
+                      const n = new Set(s);
+                      if (open) n.add(node.id);
+                      else n.delete(node.id);
+                      return n;
+                    })
+                  }
+                >
+                  <span className="tree-chevron" aria-hidden="true">
+                    <Icon name="chevron" size={14} />
+                  </span>
+                  <span className="tree-label">
+                    <bdi>{node.title}</bdi>
+                  </span>
+                  {all.length > 0 && (
+                    <span className="tree-count" aria-label={t('tree.studiedOf', { done, total: all.length })}>
+                      {done}/{all.length}
+                    </span>
+                  )}
+                </button>
+                {open && render(kids, depth + 1)}
+              </li>
+            );
+          }
+          const selected = node.id === selectedId;
+          const excluded = node.priority === 'excluded';
+          return (
+            <li key={node.id}>
+              <button
+                type="button"
+                className={`tree-topic${selected ? ' tree-topic-selected' : ''}${excluded ? ' tree-topic-excluded' : ''}`}
+                aria-current={selected ? 'page' : undefined}
+                onClick={() => onSelect(node.id)}
+              >
+                <span className={`tree-mark${node.completed ? ' tree-mark-done' : ''}`} aria-hidden="true">
+                  {node.completed && <Icon name="check" size={10} />}
+                </span>
+                <span className="tree-label">
+                  <bdi>{node.title}</bdi>
+                </span>
+                <span className="visually-hidden">
+                  {node.completed ? t('tree.studied') : ''}
+                  {excluded ? ` ${t('tree.excluded')}` : ''}
+                </span>
+                {excluded && (
+                  <span className="tree-note" aria-hidden="true">
+                    {t('tree.excludedShort')}
+                  </span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+
+  return render(children.get(null) ?? [], 0);
+}

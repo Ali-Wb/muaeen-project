@@ -153,3 +153,36 @@ describe('chunking (FR-18)', () => {
     expect(chunks[0]!.location).toEqual({ kind: 'paragraph', value: 1, to: 3 });
   });
 });
+
+describe('DOCX page breaks (G11)', () => {
+  async function docx(body: string): Promise<Buffer> {
+    const { default: JSZip } = await import('jszip');
+    const zip = new JSZip();
+    zip.file('word/document.xml', `<?xml version="1.0"?><w:document xmlns:w="w"><w:body>${body}</w:body></w:document>`);
+    return zip.generateAsync({ type: 'nodebuffer' });
+  }
+  const p = (text: string, after = '', before = '') => `<w:p>${before}<w:r><w:t>${text}</w:t></w:r>${after}</w:p>`;
+  const BR = '<w:r><w:br w:type="page"/></w:r>';
+
+  it('text before a break at the end of a paragraph stays on its page', async () => {
+    const out = await extractDocx(await docx(p('الأولى') + p('آخر الصفحة الأولى', BR) + p('الثانية')));
+    expect(out.units.map((u) => [u.location, u.text])).toEqual([
+      [{ kind: 'page', value: 1 }, 'الأولى'],
+      [{ kind: 'page', value: 1 }, 'آخر الصفحة الأولى'],
+      [{ kind: 'page', value: 2 }, 'الثانية'],
+    ]);
+    expect(out.pageCount).toBe(2);
+  });
+
+  it('a break in the middle of a paragraph splits it; a manual break and the rendered marker count once', async () => {
+    const mid = `<w:p><w:r><w:t>قبل</w:t></w:r>${BR}<w:r><w:t>بعد</w:t></w:r></w:p>`;
+    const marker = p('الثالثة', '', '<w:r><w:lastRenderedPageBreak/></w:r>');
+    const out = await extractDocx(await docx(mid + p('ثم', BR) + marker));
+    expect(out.units.map((u) => [u.location.value, u.text])).toEqual([
+      [1, 'قبل'],
+      [2, 'بعد'],
+      [2, 'ثم'],
+      [3, 'الثالثة'],
+    ]);
+  });
+});

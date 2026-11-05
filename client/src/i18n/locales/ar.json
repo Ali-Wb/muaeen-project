@@ -401,5 +401,171 @@
     "hours": "{{h}} س {{m}} د",
     "hoursOnly": "{{h}} س",
     "minutesOnly": "{{m}} د"
+  },
+  "setup": {
+    "title": "إعداد المقرر",
+    "firstTitle": "أعِدَّ هذا المقرر",
+    "stepsLabel": "خطوات بيئة الدراسة",
+    "step": {
+      "material": "أضف مادتك",
+      "time": "حدِّد وقت دراستك",
+      "build": "ابنِ بيئة الدراسة"
+    },
+    "filesReady_zero": "لا ملفات جاهزة",
+    "filesReady_one": "ملف واحد جاهز",
+    "filesReady_two": "ملفان جاهزان",
+    "filesReady_few": "{{count}} ملفات جاهزة",
+    "filesReady_many": "{{count}} ملفًا جاهزًا",
+    "filesReady_other": "{{count}} ملفًا جاهزًا",
+    "materialHint": "شرائح المحاضرات أو المذكرات أو الكتب أو التسجيلات الخاصة بهذا المقرر.",
+    "timeHint": "موعد اختبارك والساعات التي تستطيع الدراسة فيها كل يوم.",
+    "buildHint": "ينظِّم مُعين مادتك في موضوعات ويُعِدّ كل ما سواها.",
+    "examOn": "الاختبار في {{date}}",
+    "done": "تم"
+  },
+  "place": {
+    "page": "صفحة {{n}}",
+    "pageRange": "الصفحات {{from}}–{{to}}",
+    "slide": "شريحة {{n}}",
+    "slideRange": "الشرائح {{from}}–{{to}}",
+    "paragraph": "فقرة {{n}}",
+    "paragraphRange": "الفقرات {{from}}–{{to}}"
+  },
+  "glossary": {
+    "noNotes": "لا شرح بعد.",
+    "manual": "أضفتَه أنت",
+    "termLabel": "{{term}}: اعرض شرحه",
+    "search": "ابحث في المسرد",
+    "scope": "اعرض مصطلحات",
+    "scope_topic": "هذا الموضوع",
+    "scope_course": "المقرر كله",
+    "add": "أضف مصطلحًا",
+    "count_zero": "لا مصطلحات",
+    "count_one": "مصطلح واحد",
+    "count_two": "مصطلحان",
+    "count_few": "{{count}} مصطلحات",
+    "count_many": "{{count}} مصطلحًا",
+    "count_other": "{{count}} مصطلحًا",
+    "noMatch": "لا يوجد مصطلح يطابق بحثك.",
+    "emptyTopic": "لا مصطلحات لهذا الموضوع بعد. تظهر هنا المصطلحات الموجودة في المادة.",
+    "empty": "المسرد فارغ.",
+    "noTopic": "غير مرتبط بموضوع",
+    "addTitle": "أضف مصطلحًا",
+    "term": "المصطلح",
+    "notesAr": "ملاحظاتك بالعربية المبسطة",
+    "notesEn": "ملاحظاتك بالإنجليزية",
+    "linkTopic": "اربطه بـ",
+    "addSave": "أضف المصطلح",
+    "added": "أُضيف المصطلح إلى المسرد.",
+    "duplicate": "هذا المصطلح موجود في المسرد.",
+    "termRequired": "اكتب المصطلح."
+  },
+  "sacred": {
+    "verseRef": "سورة {{surah}}، الآية {{ayahs}}",
+    "versesRef": "سورة {{surah}}، الآيات {{ayahs}}",
+    "quran": "القرآن الكريم",
+    "fromMaterial": "من مادتك"
+  },
+  "tree": {
+    "studiedOf": "دُرس {{done}} من {{total}} موضوعات",
+    "studied": "مدروس",
+    "excluded": "مستبعد من الخطة",
+    "excludedShort": "مستبعد"
+  },
+  "status": {
+    "completion": "دُرس {{done}} من {{total}} · {{percent}}٪",
+    "behind_zero": "متأخر عن الخطة",
+    "behind_one": "متأخر عن الخطة · فاتت جلسة واحدة",
+    "behind_two": "متأخر عن الخطة · فاتت جلستان",
+    "behind_few": "متأخر عن الخطة · فاتت {{count}} جلسات",
+    "behind_many": "متأخر عن الخطة · فاتت {{count}} جلسة",
+    "behind_other": "متأخر عن الخطة · فاتت {{count}} جلسة",
+    "ahead": "متقدم على الخطة",
+    "on": "على الخطة",
+    "none": "لا خطة دراسة بعد",
+    "studyAid": "أداة مساعدة للدراسة، لا مرجع ديني"
+  },
+  "tutor": {
+    "title": "المعلِّم",
+    "soon": "قريبًا",
+    "what": "اسأل عن هذا المقرر واحصل على إجابات من مادتك نفسها.",
+    "ruleMaterial": "تأتي الإجابات من المادة التي رفعتها فقط.",
+    "ruleCite": "تبيِّن كل إجابة مواضعها من المادة.",
+    "ruleRulings": "يشرح ما في مادتك؛ أما الفتوى في شأنك الخاص فاسأل عنها أساتذتك أو أهل العلم.",
+    "selected": "نص للشرح",
+    "selectedNote": "يأتي شرح النصوص المحددة مع المعلِّم.",
+    "clear": "امسح",
+    "ask": "اسأل عن هذا المقرر",
+    "unavailable": "المعلِّم غير متاح بعد."
+  },
+  "study": {
+    "explainSelection": "اشرح هذا النص",
+    "breadcrumb": "موضعك",
+    "setup": "إعداد المقرر",
+    "backToStudy": "العودة إلى الدراسة",
+    "topics": "الموضوعات",
+    "treeBuilding": "تظهر الموضوعات هنا أثناء بناء بيئة الدراسة.",
+    "treeEmpty": "تظهر الموضوعات هنا بعد بناء بيئة الدراسة.",
+    "regions": "اعرض",
+    "region": {
+      "tree": "الموضوعات",
+      "main": "الدراسة",
+      "tutor": "المعلِّم"
+    },
+    "topicMissing": "لم يعد هذا الموضوع في المقرر."
+  },
+  "source": {
+    "empty": "ليس لهذا الموضوع مادة خاصة به، وموضوعاته مدرجة تحته في الشجرة.",
+    "openOriginal": "افتح الأصل",
+    "openFailed": "تعذَّر فتح الملف الأصلي. حاول مرة أخرى."
+  },
+  "explanation": {
+    "empty": "لم يُعَدَّ شرح هذا الموضوع بعد.",
+    "summary": "الملخص",
+    "simplifiedAr": "العربية المبسطة",
+    "english": "الإنجليزية",
+    "keyConcepts": "المفاهيم الأساسية"
+  },
+  "resources": {
+    "empty": "لا مقاطع أو مقالات مقترحة لهذا الموضوع بعد.",
+    "videos": "مقاطع فيديو",
+    "articles": "مقالات",
+    "lang": {
+      "ar": "عربي",
+      "en": "إنجليزي"
+    },
+    "opensNew": "(يُفتح في تبويب جديد)"
+  },
+  "practice": {
+    "questions": "أسئلة الاختبار",
+    "flashcards": "البطاقات",
+    "writing": "أسئلة الكتابة",
+    "soon": "تأتي الإجابة عنها هنا في تحديث قادم."
+  },
+  "topic": {
+    "minutes_zero": "{{count}} دقيقة",
+    "minutes_one": "دقيقة واحدة",
+    "minutes_two": "دقيقتان",
+    "minutes_few": "{{count}} دقائق",
+    "minutes_many": "{{count}} دقيقة",
+    "minutes_other": "{{count}} دقيقة",
+    "files_zero": "لا ملفات",
+    "files_one": "ملف واحد",
+    "files_two": "ملفان",
+    "files_few": "{{count}} ملفات",
+    "files_many": "{{count}} ملفًا",
+    "files_other": "{{count}} ملفًا",
+    "priority": "ذو أولوية",
+    "excluded": "مستبعد من الخطة",
+    "studied": "مدروس",
+    "markStudied": "عَلِّمه مدروسًا",
+    "tabs": "محتوى الموضوع",
+    "tab": {
+      "source": "المصدر",
+      "explanation": "الشرح",
+      "resources": "المصادر",
+      "practice": "التدريب",
+      "glossary": "المسرد"
+    }
   }
 }

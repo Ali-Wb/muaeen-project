@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { createBrowserRouter, Outlet, RouterProvider } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './auth/AuthProvider';
@@ -13,7 +13,18 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { SignInPage } from './pages/SignInPage';
 import { SignUpPage } from './pages/SignUpPage';
-import { WorkspacePage } from './pages/WorkspacePage';
+import { LoadingState } from './components/ui/Spinner';
+
+// The study environment is the largest screen: loaded when a course is opened (NFR-1).
+const StudyEnvironment = lazy(() => import('./study/StudyEnvironment').then((m) => ({ default: m.StudyEnvironment })));
+
+function Study() {
+  return (
+    <Suspense fallback={<LoadingState label="" />}>
+      <StudyEnvironment />
+    </Suspense>
+  );
+}
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false, retry: 1 } },
@@ -31,6 +42,10 @@ const router = createBrowserRouter([
   { path: '/forgot-password', element: <PublicOnly><ForgotPasswordPage /></PublicOnly> },
   { path: '/reset-password', element: <ResetPasswordPage /> },
   { path: '/about', element: <EitherFrame><AboutPage /></EitherFrame> },
+  // The study environment has its own editor-like frame (Arch §4.2).
+  { path: '/workspaces/:id', element: <RequireAuth><Study /></RequireAuth> },
+  { path: '/workspaces/:id/setup', element: <RequireAuth><Study /></RequireAuth> },
+  { path: '/workspaces/:id/topics/:topicId', element: <RequireAuth><Study /></RequireAuth> },
   {
     element: (
       <RequireAuth>
@@ -41,7 +56,6 @@ const router = createBrowserRouter([
     ),
     children: [
       { path: '/', element: <HomePage /> },
-      { path: '/workspaces/:id', element: <WorkspacePage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

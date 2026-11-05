@@ -8,3 +8,4 @@ export * from './richText';
 export * from './surahs';
 export * from './arabic';
 export * from './study';
+export * from './termMatch';

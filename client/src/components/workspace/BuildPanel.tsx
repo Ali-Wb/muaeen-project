@@ -41,6 +41,7 @@ export function BuildPanel({ workspace }: { workspace: WorkspaceSummary }) {
   const reload = () => {
     void queryClient.invalidateQueries({ queryKey: ['jobs', id] });
     void queryClient.invalidateQueries({ queryKey: ['plan', id] });
+    void queryClient.invalidateQueries({ queryKey: ['study', id] });
     void queryClient.invalidateQueries({ queryKey: ['workspace', id] });
     void queryClient.invalidateQueries({ queryKey: ['workspaces'] });
   };
@@ -68,10 +69,10 @@ export function BuildPanel({ workspace }: { workspace: WorkspaceSummary }) {
     <section className="panel build-panel" aria-labelledby="build-title">
       <div className="build-head">
         <div className="build-text">
-          <h2 id="build-title">
+          <h3 id="build-title" className="panel-title">
             {t('build.title')}
             <span className={`pill title-pill pill-${status === 'ready' ? 'positive' : status === 'failed' ? 'negative' : 'neutral'}`}>{t(`build.state.${status}`)}</span>
-          </h2>
+          </h3>
           <p className="field-hint build-explain">{t(`build.explain.${status}`)}</p>
         </div>
         {!building && (

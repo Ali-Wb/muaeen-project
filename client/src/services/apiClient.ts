@@ -15,6 +15,10 @@ import type {
   UploadResponse,
   WorkspaceSummary,
   PlanSummary,
+  StudyEnvironment,
+  TopicDetail,
+  GlossaryEntry,
+  AddTermRequest,
 } from '@muaeen/shared';
 import { supabase } from '../lib/supabase';
 
@@ -142,5 +146,12 @@ export const api = {
   regeneratePlan: (id: string) => request<{ jobId: string }>('POST', `/workspaces/${id}/plan`),
   /** The current plan's summary and fit check (FR-77); null before the first plan. */
   plan: (id: string) => request<PlanSummary | null>('GET', `/workspaces/${id}/plan`),
+  /** The study environment: topic tree, glossary, progress (Arch §4.2). */
+  study: (id: string) => request<StudyEnvironment>('GET', `/workspaces/${id}/study`),
+  topic: (topicId: string) => request<TopicDetail>('GET', `/topics/${topicId}`),
+  /** FR-74: mark a topic studied or undo it. */
+  setTopicCompleted: (topicId: string, completed: boolean) => request<{ completed: boolean }>('PATCH', `/topics/${topicId}`, { completed }),
+  /** FR-37, G8. */
+  addTerm: (id: string, body: AddTermRequest) => request<GlossaryEntry>('POST', `/workspaces/${id}/glossary`, body),
   retryAgent: (agentJobId: string) => request<{ jobId: string }>('POST', `/jobs/${agentJobId}/retry`),
 };
