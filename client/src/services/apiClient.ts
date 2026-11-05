@@ -25,6 +25,10 @@ import type {
   WritingQuestionDetail,
   WritingQuestionSummary,
   RecordingTranscript,
+  TopicPractice,
+  QuizDetail,
+  QuizAnswer,
+  QuizAttemptResult,
   TranscriptSegmentItem,
 } from '@muaeen/shared';
 import { supabase } from '../lib/supabase';
@@ -141,6 +145,9 @@ export const api = {
 
   documents: (id: string) => request<DocumentItem[]>('GET', `/workspaces/${id}/documents`),
   recordings: (id: string) => request<RecordingItem[]>('GET', `/workspaces/${id}/recordings`),
+  practice: (topicId: string) => request<TopicPractice>('GET', `/topics/${topicId}/practice`),
+  quiz: (quizId: string) => request<QuizDetail>('GET', `/quizzes/${quizId}`),
+  submitQuiz: (quizId: string, answers: QuizAnswer[]) => request<QuizAttemptResult>('POST', `/quizzes/${quizId}/attempts`, { answers }),
   transcript: (recordingId: string) => request<RecordingTranscript>('GET', `/recordings/${recordingId}/transcript`),
   correctSegment: (recordingId: string, segmentId: string, text: string) =>
     request<TranscriptSegmentItem>('PATCH', `/recordings/${recordingId}/segments/${segmentId}`, { text }),

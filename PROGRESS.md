@@ -181,6 +181,10 @@ Covers (ticked): FR-21, FR-23, FR-24, FR-25, FR-26, NFR-26, NFR-30, NFR-35. Part
 
 Not verified (blocked — no keys or `samples/`): real Arabic recognition and its WER (`reports/transcription-accuracy.md` says no measurement yet); the 0.75 threshold on real confidences; Safari and iPhone recording.
 
+### 12. Phase 8 — practice, progress, replanning and export (2026-11-05)
+
+**8.1 Quizzes and flashcards.** Built: the Practice tab lists the topic's newest quiz (counts, last and best score, every attempt with date and score) and earlier quizzes, which are kept (G5); taking a quiz goes one question at a time — a multiple-choice answer is shown right or wrong at once with the correct option marked, a short answer shows the model answer and the student marks it right or wrong (G7) — and each question then shows its explanation in simplified Arabic and English (FR-72). The server scores the attempt and keeps it (`POST /quizzes/:id/attempts`; `GET /quizzes/:id`, `GET /quizzes/:id/attempts`, `GET /topics/:id/practice`). Flashcard review of the topic's cards and its glossary cards (FR-36), filterable, tap or Space to turn, "Still learning" puts a card back at the end of the round, "I knew it" takes it out. Verified: 4 API tests (listing, answers and explanations, server scoring with self-marks and history order, refused incomplete/duplicate/impossible answers and other students); browser walkthrough with a 9-question quiz — 3 of 6 then 6 of 6 saved and listed (50 % stored as 0.500), the model answer and self-mark flow, Next disabled until answered, 7 flashcards with a re-queued card, Arabic at 360 px on a touch phone with no horizontal scroll; no page errors; taste lint 0 FAIL. Fixes found on the way: tapping a card opened the glossary popover (cards now show plain text); Arabic answers far from their letter in the English interface (answer rows follow the text's direction, letters in the interface language); focus after answering a card.
+
 ## Functional requirements
 
 ### 3.2 Accounts and Interface
@@ -235,7 +239,7 @@ Not verified (blocked — no keys or `samples/`): real Arabic recognition and it
 - [x] **FR-33** — When the student taps or hovers over an identified term, the system shall show a short explanation in simplified Arabic and English.
 - [ ] **FR-34** — The system shall build a glossary for each course, giving for each term its explanation in simplified Arabic, its English explanation and the place in the material where it appears.
 - [x] **FR-35** — The glossary shall be searchable and viewable by topic.
-- [ ] **FR-36** — The system shall generate flashcards from the glossary terms.
+- [x] **FR-36** — The system shall generate flashcards from the glossary terms.
 - [x] **FR-37** — The system shall allow the student to add a term to the glossary manually.
 
 ### 3.8 Writing Practice
@@ -293,7 +297,7 @@ Not verified (blocked — no keys or `samples/`): real Arabic recognition and it
 ### 3.14 Assessment, Progress and Export
 
 - [ ] **FR-72** — The system shall generate multiple-choice questions, short-answer questions and flashcards for each topic, each with an explanation in simplified Arabic and English.
-- [ ] **FR-73** — The system shall score quiz attempts and keep their history.
+- [x] **FR-73** — The system shall score quiz attempts and keep their history.
 - [ ] **FR-74** — The system shall allow the student to mark topics and study sessions complete, and to undo this.
 - [ ] **FR-75** — The system shall show completion per topic and per course, and whether the student is ahead of, on, or behind schedule.
 - [ ] **FR-76** — When planned sessions pass uncompleted, the system shall offer to regenerate the remaining plan without moving the examination date.

@@ -2474,3 +2474,612 @@
 .level-fill:dir(rtl) {
   transform-origin: right center;
 }
+
+/* ---------------------------------------------------------------- quizzes and flashcards (FR-36, FR-72, FR-73) */
+
+.practice {
+  gap: 32px;
+}
+
+.practice-section {
+  display: grid;
+  gap: 4px;
+}
+
+.quiz-card {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.quiz-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.quiz-card-text {
+  display: grid;
+  gap: 2px;
+}
+
+.quiz-card-count {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.quiz-scores {
+  display: flex;
+  gap: 24px;
+  margin: 0;
+}
+
+.quiz-scores dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.quiz-scores dd {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.quiz-start {
+  justify-self: start;
+}
+
+.quiz-history {
+  display: grid;
+  gap: 6px;
+}
+
+.history-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.history-table th {
+  padding: 6px 8px 6px 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: start;
+}
+
+.history-table td {
+  padding: 8px 8px 8px 0;
+  border-top: 1px solid var(--rule);
+  font-variant-numeric: tabular-nums;
+}
+
+.history-table td:last-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.score-bar {
+  position: relative;
+  inline-size: 64px;
+  block-size: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--raised);
+}
+
+.score-bar span {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  background: var(--primary);
+}
+
+.earlier-quizzes {
+  margin-top: 8px;
+}
+
+.earlier-quizzes summary {
+  padding: 8px 0;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.earlier-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.earlier-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--rule);
+  font-size: 14px;
+}
+
+.cards-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.cards-start-text {
+  margin: 0;
+}
+
+/* Taking a quiz */
+
+.quiz,
+.cards,
+.quiz-result {
+  display: grid;
+  gap: 16px;
+}
+
+.quiz-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.quiz-back {
+  border: 0;
+  background: transparent;
+  padding: 4px 0;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.quiz-progress-label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.quiz-progress {
+  position: relative;
+  block-size: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--raised);
+}
+
+.quiz-progress span {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  background: var(--primary);
+  transition: inline-size 240ms ease;
+}
+
+.question {
+  display: grid;
+  gap: 14px;
+}
+
+.question-prompt .arabic-text {
+  font-size: 22px;
+}
+
+.options {
+  display: grid;
+  gap: 8px;
+}
+
+.option {
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 52px;
+  padding: 10px 14px;
+  border: 1px solid var(--control);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.option:hover:not(:disabled) {
+  border-color: var(--control-hover);
+  background: var(--ground);
+}
+
+.option:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.option:disabled {
+  cursor: default;
+}
+
+.option-letter {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 50%;
+  background: var(--raised);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.option-text {
+  flex: 1;
+  font-family: 'Noto Naskh Arabic Variable', 'Geist Variable', serif;
+  font-size: 19px;
+  line-height: 1.8;
+}
+
+.option-correct {
+  border-color: var(--positive);
+  background: var(--pill-positive-bg);
+}
+
+.option-correct .option-letter {
+  background: var(--positive);
+  color: #fff;
+}
+
+.option-wrong {
+  border-color: var(--negative);
+  background: var(--pill-negative-bg);
+}
+
+.option-wrong .option-letter {
+  background: var(--negative);
+  color: #fff;
+}
+
+.option-dim {
+  color: var(--muted);
+}
+
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: 600;
+}
+
+.verdict-right {
+  color: var(--positive);
+}
+
+.verdict-wrong {
+  color: var(--negative);
+}
+
+.question-explanation {
+  padding: 16px 18px;
+  border-radius: var(--radius-card);
+  background: var(--ground);
+}
+
+.short-answer {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.short-answer .field {
+  inline-size: 100%;
+}
+
+.short-answer-input {
+  inline-size: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--control);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 18px;
+  line-height: 1.8;
+  resize: vertical;
+}
+
+.short-answer-input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -1px;
+}
+
+.model-answer {
+  display: grid;
+  gap: 6px;
+  inline-size: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.self-mark {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.self-mark legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.self-mark-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.self-mark-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--control);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.self-mark-button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.self-mark-right {
+  border-color: var(--positive);
+  background: var(--pill-positive-bg);
+  color: var(--pill-positive-ink);
+}
+
+.self-mark-wrong {
+  border-color: var(--negative);
+  background: var(--pill-negative-bg);
+  color: var(--pill-negative-ink);
+}
+
+.quiz-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.quiz-nav .field-hint {
+  margin: 0;
+}
+
+.quiz-result-score {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.quiz-result-of {
+  color: var(--muted);
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.result-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.result-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.result-list .icon {
+  flex: none;
+}
+
+.result-right .icon {
+  color: var(--positive);
+}
+
+.result-wrong .icon {
+  color: var(--negative);
+}
+
+.result-prompt {
+  font-family: 'Noto Naskh Arabic Variable', 'Geist Variable', serif;
+  font-size: 17px;
+  line-height: 1.8;
+}
+
+/* Flashcards */
+
+.cards-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--control);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.flashcard {
+  -webkit-tap-highlight-color: transparent;
+  perspective: 1400px;
+  cursor: pointer;
+  border-radius: var(--radius-card);
+}
+
+.flashcard:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.flashcard-inner {
+  display: grid;
+  min-block-size: 280px;
+  transition: transform 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  transform-style: preserve-3d;
+}
+
+.flashcard-flipped .flashcard-inner {
+  transform: rotateY(180deg);
+}
+
+.flashcard-face {
+  display: grid;
+  grid-area: 1 / 1;
+  align-content: center;
+  gap: 14px;
+  padding: 28px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  backface-visibility: hidden;
+}
+
+.flashcard-front {
+  justify-items: center;
+  text-align: center;
+}
+
+.flashcard-front-text .arabic-text {
+  font-size: 32px;
+  line-height: 1.8;
+}
+
+.flashcard-hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.flashcard-back {
+  align-content: start;
+  transform: rotateY(180deg);
+  background: var(--ground);
+}
+
+.flashcard-back-term {
+  margin: 0;
+  color: var(--muted);
+  font-family: 'Noto Naskh Arabic Variable', serif;
+  font-size: 17px;
+}
+
+.flashcard-answer .arabic-text {
+  font-size: 22px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flashcard-inner {
+    transition: none;
+  }
+}
+
+.cards-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.cards-actions .button {
+  min-block-size: 48px;
+}
+
+.cards-tip {
+  margin: 0;
+  text-align: center;
+}
+
+.cards-done {
+  display: grid;
+  gap: 16px;
+  padding: 24px 0;
+}
+
+@media (max-width: 640px) {
+  .quiz-card {
+    padding: 16px;
+  }
+  .quiz-start,
+  .quiz-nav .button {
+    inline-size: 100%;
+  }
+  .flashcard-inner {
+    min-block-size: 320px;
+  }
+  .flashcard-face {
+    padding: 22px 16px;
+  }
+  .flashcard-front-text .arabic-text {
+    font-size: 28px;
+  }
+  .question-explanation {
+    padding: 14px;
+  }
+  .history-table td:last-child {
+    gap: 6px;
+  }
+  .score-bar {
+    inline-size: 40px;
+  }
+}

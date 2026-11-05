@@ -21,6 +21,7 @@ import { createApp, findClientDist } from './interface/http/app';
 import { attachStreamingGateway } from './interface/streaming/gateway';
 import { createMaterialService } from './services/materials/materialService';
 import { createTranscriptService } from './services/transcription/transcriptService';
+import { createPracticeService } from './services/practice/practiceService';
 import { createUserService } from './services/userService';
 import { createDeepgramAdapter } from './adapters/speechToText';
 import { setFfmpegPath } from './services/audio/ffmpeg';
@@ -71,6 +72,7 @@ const app = createApp(
     study: createStudyService(pool, quran),
     onDemand,
     transcripts: createTranscriptService(pool, llm, config.models.embedding),
+    practice: createPracticeService(pool),
     processing: createProcessingService(pool, jobs, {
       enqueueRun: (input, withJob) => enqueueJob(boss, jobs, { ...input, subjectId: null }, withJob),
       enqueueAgentRetry: (agentJobId) => enqueueAgentRetry(boss, agentJobId),
