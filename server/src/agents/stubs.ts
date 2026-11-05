@@ -88,16 +88,91 @@ const builders: Partial<Record<AgentName, (prompt: string) => unknown>> = {
   },
 };
 
+const chunkIds = (prompt: string) => [...prompt.matchAll(/\[chunk ([0-9a-f-]{36})\]/gu)].map((m) => m[1]!);
+const ar = (text: string) => [t('ar', text)];
+const en = (text: string) => [t('en', text)];
+
+/** Streamed answers of the on-demand agents, in the marker format the Guard's streaming mode reads. */
+const streamBuilders: Partial<Record<AgentName, (prompt: string) => string>> = {
+  simplifier(prompt) {
+    const [c1] = chunkIds(prompt);
+    const cite = c1 ? `[[cite:${c1}]]` : '';
+    const passage = /<<<\n([\s\S]*?)\n>>>/u.exec(prompt)?.[1] ?? '';
+    const verse = /الحمد لله/u.test(passage) ? '[[verse:1:2]]\n' : '';
+    return (
+      `[[covered:yes]][[lang:ar]]يشرح هذا النص من مادتك المعنى الوارد فيه بألفاظ سهلة، ويبيّن المصطلحات بحسب استعمالها في المقرر. ${cite}\n${verse}` +
+      `وهذا شرح تجريبي يوضح طريقة العرض فقط. ${mark.ar}\n` +
+      `[[lang:en]]This passage from your material is explained here in plain words, with its technical terms in the sense the course uses. ${cite}\n` +
+      `This is a test explanation that shows the layout only. ${mark.en}`
+    );
+  },
+  tutor(prompt) {
+    const ids = chunkIds(prompt);
+    if (!ids.length) return '[[covered:no]]';
+    const cites = ids.slice(0, 2).map((id) => `[[cite:${id}]]`).join('');
+    return (
+      `[[covered:yes]][[lang:ar]]تجيب مادتك عن هذا السؤال في المواضع المذكورة أدناه. ${cites}\nهذه إجابة تجريبية توضح طريقة العرض فقط. ${mark.ar}\n` +
+      `[[lang:en]]Your material answers this question in the places listed below. ${cites}\nThis is a test answer that shows the layout only. ${mark.en}`
+    );
+  },
+};
+
+/** The Writing Coach's evaluation (JSON), from the student's own answer. */
+function evaluation(prompt: string): unknown {
+  const answer = /The student's answer:\n<<<\n([\s\S]*?)\n>>>/u.exec(prompt)?.[1] ?? '';
+  const word = answer.split(/\s+/u).find((w) => /^\p{Script=Arabic}{3,}$/u.test(w));
+  const previous = prompt.includes("The student's previous attempt");
+  const explain = { explanationAr: ar(`شرح مبسط. ${mark.ar}`), explanationEn: en(`A simple explanation. ${mark.en}`) };
+  return {
+    language: {
+      summaryAr: ar(`اللغة جيدة في عمومها، مع ملاحظة واحدة. ${mark.ar}`),
+      summaryEn: en(`The language is good overall, with one note. ${mark.en}`),
+      corrections: word ? [{ kind: 'style', original: word, suggestion: ar(word), ...explain }] : [],
+    },
+    content: {
+      summaryAr: ar(`أصبتَ في الفكرة الأساسية، وفاتتك نقطة من المادة. ${mark.ar}`),
+      summaryEn: en(`You have the main idea; one point from the material is missing. ${mark.en}`),
+      points: [
+        { verdict: 'correct', point: ar('ذكرتَ التعريف.'), ...explain },
+        { verdict: 'missing', point: ar('لم تذكر الدليل الوارد في المادة.'), ...explain },
+      ],
+    },
+    improvement: previous ? { summaryAr: ar(`تحسّنت الإجابة عن المحاولة السابقة. ${mark.ar}`), summaryEn: en(`The answer improved since the previous attempt. ${mark.en}`) } : null,
+  };
+}
+
 export function stubLlm(agent: AgentName, alwaysFail = false): LLMAdapter {
   return {
     async complete(prompt) {
       await new Promise((r) => setTimeout(r, 300 + Math.random() * 500)); // a little latency, so parallel runs are visible
       if (alwaysFail) return '{"stub": "this agent is set to fail (STUB_AGENTS_FAIL)"}';
+      if (agent === 'writing_coach' && prompt.includes("give feedback on a student's written answer")) return JSON.stringify(evaluation(prompt));
       return JSON.stringify(builders[agent]!(prompt));
     },
-    async *stream() {},
+    async *stream(prompt) {
+      const text = alwaysFail ? 'not the expected format' : (streamBuilders[agent]?.(prompt) ?? '[[covered:no]]');
+      // Small pieces with a little delay, like a model streaming.
+      for (let i = 0; i < text.length; i += 16) {
+        await new Promise((r) => setTimeout(r, 20));
+        yield text.slice(i, i + 16);
+      }
+    },
     async embed() {
       return [];
     },
   };
 }
+
+/**
+ * STUB ruling classifier (USE_STUB_AGENTS only): every unclear question is
+ * "not a ruling". The Guard's own rules still catch personal ruling requests.
+ */
+export const stubClassifier: LLMAdapter = {
+  async complete() {
+    return '{"ruling": false}';
+  },
+  async *stream() {},
+  async embed() {
+    return [];
+  },
+};

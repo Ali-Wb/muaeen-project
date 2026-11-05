@@ -1,4 +1,4 @@
-import type { AgentBlock, RichBlock } from '@muaeen/shared';
+import type { AgentBlock, RichBlock, Section, StreamPart } from '@muaeen/shared';
 import type { ContentIntegrityGuard, GuardContext, GuardReport } from './contentIntegrityGuard';
 
 /**
@@ -10,6 +10,8 @@ import type { ContentIntegrityGuard, GuardContext, GuardReport } from './content
  *   [[verse:2:255]] / [[verse:2:1-5]]   a verse reference
  *   [[quote:<chunkId>:<start>:<end>]]   a quotation from a provided chunk
  *   [[cite:<chunkId>]]                  a citation of a provided chunk
+ *   [[lang:ar]] / [[lang:en]]           the simplified-Arabic or English part of a
+ *                                       bilingual answer (FR-27, FR-67) begins
  *
  * Text is held back until a sentence ends (and never inside an open marker or
  * an open quotation), then the segment goes through checks 2 and 3 before it
@@ -29,6 +31,8 @@ export class GuardStream {
   private buffer = '';
   private header: 'pending' | 'yes' | 'no' = 'pending';
   private readonly citations = new Set<string>();
+  /** The section the text belongs to, once a [[lang:…]] marker has been seen; until then it is detected. */
+  private section: Section | null = null;
   readonly report: GuardReport = { versesResolved: 0, quotesResolved: 0, referencesRemoved: 0, verseTextReplaced: 0, quotationsRemoved: 0 };
 
   constructor(
@@ -43,6 +47,11 @@ export class GuardStream {
 
   /** Adds streamed text; returns the checked blocks that may now be shown. */
   async push(delta: string): Promise<RichBlock[]> {
+    return (await this.pushParts(delta)).flatMap((p) => p.blocks);
+  }
+
+  /** As push, with each block's section (simplified Arabic or English). */
+  async pushParts(delta: string): Promise<StreamPart[]> {
     this.buffer += delta;
     if (this.header === 'pending') {
       const m = /^\s*\[\[covered:(yes|no)\]\]/u.exec(this.buffer);
@@ -63,10 +72,15 @@ export class GuardStream {
 
   /** Flushes what is left and reports grounding. */
   async end(): Promise<{ blocks: RichBlock[]; result: StreamEnd }> {
-    const blocks = this.header === 'yes' && this.buffer.trim() ? await this.checkSegment(this.buffer) : [];
+    const { parts, result } = await this.endParts();
+    return { blocks: parts.flatMap((p) => p.blocks), result };
+  }
+
+  async endParts(): Promise<{ parts: StreamPart[]; result: StreamEnd }> {
+    const parts = this.header === 'yes' && this.buffer.trim() ? await this.checkSegment(this.buffer) : [];
     this.buffer = '';
     const covered = this.header === 'yes';
-    return { blocks, result: { covered, citations: [...this.citations], ungrounded: covered && this.citations.size === 0 } };
+    return { parts, result: { covered, citations: [...this.citations], ungrounded: covered && this.citations.size === 0 } };
   }
 
   /** The last position where the text can be cut: after a sentence end, outside markers and quotations. */
@@ -84,11 +98,35 @@ export class GuardStream {
     return cut;
   }
 
-  private async checkSegment(segment: string): Promise<RichBlock[]> {
+  private async checkSegment(segment: string): Promise<StreamPart[]> {
+    // Split at the section markers first; each run is checked on its own.
+    const runs: Array<{ section: Section | null; text: string }> = [];
+    let at = 0;
+    for (const m of segment.matchAll(/\[\[lang:(ar|en)\]\]/gu)) {
+      runs.push({ section: this.section, text: segment.slice(at, m.index) });
+      this.section = m[1] as Section;
+      at = m.index + m[0].length;
+    }
+    runs.push({ section: this.section, text: segment.slice(at) });
+    const parts: StreamPart[] = [];
+    for (const run of runs) {
+      if (!run.text) continue;
+      const blocks = await this.checkRun(run.text, run.section);
+      if (!blocks.length) continue;
+      const section: Section = run.section ?? (blocks.find((b) => b.type === 'text')?.lang === 'en' ? 'en' : 'ar');
+      const last = parts.at(-1);
+      if (last && last.section === section) last.blocks.push(...blocks);
+      else parts.push({ section, blocks });
+    }
+    return parts;
+  }
+
+  private async checkRun(segment: string, section: Section | null): Promise<RichBlock[]> {
     const blocks: AgentBlock[] = [];
     let rest = 0;
     const text = (s: string) => {
-      if (s) blocks.push({ type: 'text', lang: /[ء-ي]/u.test(s) ? 'ar' : 'en', text: s });
+      if (!s.trim() && !s.includes('\n')) return;
+      if (s) blocks.push({ type: 'text', lang: section ?? (/[ء-ي]/u.test(s) ? 'ar' : 'en'), text: s });
     };
     for (const m of segment.matchAll(/\[\[(verse|quote|cite):([^\]]*)\]\]/gu)) {
       text(segment.slice(rest, m.index));

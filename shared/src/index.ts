@@ -9,3 +9,4 @@ export * from './surahs';
 export * from './arabic';
 export * from './study';
 export * from './termMatch';
+export * from './onDemand';

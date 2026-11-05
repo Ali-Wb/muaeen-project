@@ -9,6 +9,14 @@ import { enqueueAgentRetry, enqueueJob, enqueueStorageCleanup, startQueue } from
 import { createProcessingService } from './services/orchestrator/processingService';
 import { PgQuranRepository } from './guard/quran/quranRepository';
 import { createStudyService } from './services/studyService';
+import { createOpenRouterAdapter } from './adapters/openrouter';
+import type { LLMAdapter } from './adapters/openrouter';
+import type { AgentName } from './agents/agent';
+import { Simplifier, Tutor, WritingCoachEvaluator } from './agents/onDemandAgents';
+import { stubClassifier, stubLlm } from './agents/stubs';
+import { ContentIntegrityGuard } from './guard/contentIntegrityGuard';
+import { createOnDemandService } from './services/onDemandService';
+import { createRetrievalService } from './services/retrieval/retrievalService';
 import { createApp, findClientDist } from './interface/http/app';
 import { attachStreamingGateway } from './interface/streaming/gateway';
 import { createMaterialService } from './services/materials/materialService';
@@ -27,6 +35,18 @@ const jobs = createJobStore(pool);
 const boss = await startQueue(config.databaseUrl, 'api');
 const clientDistDir = findClientDist();
 
+// On-demand agents run in the API process (Arch §3); every answer passes the Integrity Guard.
+const llm = createOpenRouterAdapter(config.openRouter);
+const quran = new PgQuranRepository(pool);
+const guard = new ContentIntegrityGuard(quran, { llm: config.useStubAgents ? stubClassifier : llm, model: config.models.rulingClassifier });
+const model = (agent: AgentName): LLMAdapter => (config.useStubAgents ? stubLlm(agent) : llm);
+if (config.useStubAgents) console.warn('[api] USE_STUB_AGENTS=true: on-demand agents answer with stub test data, not the models');
+const onDemand = createOnDemandService(pool, createRetrievalService(pool, llm, config.models.embedding), {
+  simplifier: new Simplifier({ llm: model('simplifier'), guard, model: config.models.simplifier }),
+  tutor: new Tutor({ llm: model('tutor'), guard, model: config.models.tutor }),
+  evaluator: new WritingCoachEvaluator({ llm: model('writing_coach'), guard, model: config.models.writingCoach }),
+}, guard);
+
 const app = createApp(
   {
     verifier: createSupabaseTokenVerifier(config.supabase.url, config.supabase.serviceRoleKey),
@@ -38,7 +58,8 @@ const app = createApp(
     maxUploadBytes: config.maxUploadBytes,
     enqueue: (input) => enqueueJob(boss, jobs, input),
     cleanupLater: (paths) => enqueueStorageCleanup(boss, paths),
-    study: createStudyService(pool, new PgQuranRepository(pool)),
+    study: createStudyService(pool, quran),
+    onDemand,
     processing: createProcessingService(pool, jobs, {
       enqueueRun: (input, withJob) => enqueueJob(boss, jobs, { ...input, subjectId: null }, withJob),
       enqueueAgentRetry: (agentJobId) => enqueueAgentRetry(boss, agentJobId),

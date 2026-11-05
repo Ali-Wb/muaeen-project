@@ -7,6 +7,7 @@ import type { RunnableKind } from '../../jobs/definitions';
 import type { JobStore } from '../../jobs/jobStore';
 import type { ProcessingService } from '../../services/orchestrator/processingService';
 import type { StudyService } from '../../services/studyService';
+import type { OnDemandService } from '../../services/onDemandService';
 import type { MaterialService } from '../../services/materials/materialService';
 import type { UserService } from '../../services/userService';
 import type { WorkspaceService } from '../../services/workspaceService';
@@ -14,6 +15,7 @@ import { getHealth } from '../controllers/healthController';
 import { jobRoutes, workspaceJobsRoute } from '../controllers/jobsController';
 import { agentRetryRoute, workspaceProcessRoute } from '../controllers/processingController';
 import { topicRoutes, workspaceStudyRoutes } from '../controllers/studyController';
+import { topicOnDemandRoutes, workspaceOnDemandRoutes, writingRoutes } from '../controllers/onDemandController';
 import { materialRoutes } from '../controllers/materialsController';
 import { meController } from '../controllers/meController';
 import { workspaceRoutes } from '../controllers/workspacesController';
@@ -33,6 +35,7 @@ export interface AppDependencies {
   cleanupLater?(paths: string[]): Promise<void>;
   processing?: ProcessingService;
   study?: StudyService;
+  onDemand?: OnDemandService;
 }
 
 export interface AppOptions {
@@ -82,6 +85,11 @@ export function createApp(deps: AppDependencies, options: AppOptions = {}): Expr
   if (deps.study) {
     api.use('/workspaces/:id', workspaceStudyRoutes(deps.study));
     api.use('/topics', topicRoutes(deps.study));
+  }
+  if (deps.onDemand) {
+    api.use('/workspaces/:id', workspaceOnDemandRoutes(deps.onDemand));
+    api.use('/topics', topicOnDemandRoutes(deps.onDemand));
+    api.use('/writing', writingRoutes(deps.onDemand));
   }
   if (deps.processing) {
     api.use('/workspaces/:id', workspaceProcessRoute(deps.processing));

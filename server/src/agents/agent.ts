@@ -1,5 +1,5 @@
 import type { ZodType } from 'zod';
-import type { RichBlock } from '@muaeen/shared';
+import type { RichBlock, StreamPart } from '@muaeen/shared';
 import type { LLMAdapter } from '../adapters/openrouter';
 import type { CheckedOutput, ContentIntegrityGuard, GuardContext } from '../guard/contentIntegrityGuard';
 import { GuardStream, type StreamEnd } from '../guard/guardStream';
@@ -32,6 +32,8 @@ export type AgentName =
 export interface AgentInput<D = unknown> {
   data: D;
   context: GuardContext;
+  /** Stops a streamed answer when the student goes away. */
+  signal?: AbortSignal;
 }
 
 /** What an agent returns: the checked output, plus what is stored with it for traceability (NFR-33). */
@@ -135,6 +137,26 @@ export abstract class BaseAgent<D, T> implements Agent<D, T> {
       }
     }
     throw new AgentFailed(this.name, `no valid response after ${BaseAgent.maxRetries} attempts: ${lastError}`, BaseAgent.maxRetries);
+  }
+
+  /**
+   * As runStream, with each piece's section (simplified Arabic or English), for
+   * bilingual answers shown side by side (FR-27, FR-67).
+   */
+  async *runStreamParts(input: AgentInput<D>): AsyncGenerator<{ parts: StreamPart[] } | { end: StreamEnd | 'ruling' }> {
+    if (input.context.question && (await this.deps.guard.isRulingRequest(input.context.question))) {
+      yield { end: 'ruling' };
+      return;
+    }
+    const stream = new GuardStream(this.deps.guard, input.context);
+    for await (const delta of this.deps.llm.stream(this.buildPrompt(input), this.model, { signal: input.signal })) {
+      const parts = await stream.pushParts(delta);
+      if (parts.length) yield { parts };
+      if (stream.notCovered) break;
+    }
+    const { parts, result } = await stream.endParts();
+    if (parts.length) yield { parts };
+    yield { end: result };
   }
 
   /**
