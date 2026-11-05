@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import type { TopicDetail } from '@muaeen/shared';
+import { WritingPractice } from './WritingPractice';
 
 /**
- * Practice tab (Arch §4.2). The quizzes, flashcards and writing questions are
- * generated with the course (FR-36, FR-38, FR-72); answering them comes with
- * the assessment phase. Until then the tab says what is ready.
+ * Practice tab (Arch §4.2): writing practice (FR-38..FR-44), and what is ready
+ * for quizzes and flashcards (FR-36, FR-72), which open with the assessment phase.
  */
 export function PracticeTab({ topic }: { topic: TopicDetail }) {
   const { t } = useTranslation();
@@ -12,10 +12,11 @@ export function PracticeTab({ topic }: { topic: TopicDetail }) {
   const rows = [
     { key: 'questions', n: p.questions },
     { key: 'flashcards', n: p.flashcards },
-    { key: 'writing', n: p.writingQuestions },
   ];
   return (
     <div className="practice">
+      <WritingPractice topicId={topic.id} />
+      <h3 className="tab-section-title">{t('practice.quizTitle')}</h3>
       <dl className="practice-counts">
         {rows.map((r) => (
           <div key={r.key} className="practice-count">
@@ -24,7 +25,7 @@ export function PracticeTab({ topic }: { topic: TopicDetail }) {
           </div>
         ))}
       </dl>
-      <p className="field-hint">{t('practice.soon')}</p>
+      <p className="field-hint">{t('practice.soonQuiz')}</p>
     </div>
   );
 }

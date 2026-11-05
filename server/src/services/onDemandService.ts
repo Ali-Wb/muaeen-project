@@ -23,6 +23,8 @@ import { AgentFailed, type BaseAgent } from '../agents/agent';
 import type { ContextChunk, Evaluation, EvaluationInput, SimplifierInput, TutorInput } from '../agents/onDemandAgents';
 import type { ContentIntegrityGuard } from '../guard/contentIntegrityGuard';
 import { NOT_COVERED_REPLY, RULING_REPLY } from '../guard/rulings';
+import type { QuranRepository } from '../guard/quran/quranRepository';
+import { locateVerses } from '../guard/quran/verseSpans';
 import { chunkLabel, type RetrievalService, type RetrievedChunk, type Scope } from './retrieval/retrievalService';
 
 /**
@@ -58,7 +60,9 @@ export class OnDemandError extends Error {
   }
 }
 
-export function createOnDemandService(pool: Pool, retrieval: RetrievalService, agents: OnDemandAgents, guard: ContentIntegrityGuard) {
+export function createOnDemandService(pool: Pool, retrieval: RetrievalService, agents: OnDemandAgents, guard: ContentIntegrityGuard, quran: QuranRepository) {
+  /** FR-50: verses the selected passage quotes, for the sacred-text style. */
+  const withVerses = async (e: PassageExplanation): Promise<PassageExplanation> => ({ ...e, verses: await locateVerses(quran, e.passage) });
   async function ownsWorkspace(userId: string, workspaceId: string): Promise<boolean> {
     return (await pool.query(`select 1 from public.workspaces where id = $1 and user_id = $2`, [workspaceId, userId])).rowCount === 1;
   }
@@ -100,7 +104,7 @@ export function createOnDemandService(pool: Pool, retrieval: RetrievalService, a
         hash,
       ]);
       if (cached.rows[0]) {
-        const end: ExplainEnd = { explanation: cached.rows[0], cached: true };
+        const end: ExplainEnd = { explanation: await withVerses(cached.rows[0]), cached: true };
         send('end', end);
         return;
       }
@@ -134,7 +138,7 @@ export function createOnDemandService(pool: Pool, retrieval: RetrievalService, a
          returning ${explanationRow}`,
         [userId, workspaceId, topicId, home?.documentId ?? null, home?.recordingId ?? null, home?.id ?? null, location ? JSON.stringify(location) : null, passage, hash, JSON.stringify(answer)],
       );
-      const result: ExplainEnd = { explanation: saved.rows[0]!, cached: false };
+      const result: ExplainEnd = { explanation: await withVerses(saved.rows[0]!), cached: false };
       send('end', result);
     },
 
@@ -142,7 +146,8 @@ export function createOnDemandService(pool: Pool, retrieval: RetrievalService, a
     async explanations(userId: string, topicId: string): Promise<PassageExplanation[] | null> {
       const t = await pool.query(`select 1 from public.topics where id = $1 and user_id = $2`, [topicId, userId]);
       if (t.rowCount !== 1) return null;
-      return (await pool.query<PassageExplanation>(`select ${explanationRow} from public.explanations where topic_id = $1 and user_id = $2 order by created_at desc`, [topicId, userId])).rows;
+      const rows = (await pool.query<PassageExplanation>(`select ${explanationRow} from public.explanations where topic_id = $1 and user_id = $2 order by created_at desc`, [topicId, userId])).rows;
+      return Promise.all(rows.map(withVerses));
     },
 
     // ------------------------------------------------------------ The tutor (UML Figure 3, Arch §9.4; FR-48, FR-66..FR-71)

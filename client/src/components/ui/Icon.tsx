@@ -19,6 +19,8 @@ const PATHS = {
   text: 'M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6',
   chat: 'M2.5 3h11v7.5h-6L4 13.5v-3H2.5V3z',
   sliders: 'M2.5 4.5h11M2.5 11.5h11M6 3v3M10 10v3',
+  send: 'M14 2L7 9M14 2l-4.5 12L7 9 2 6.5 14 2z',
+  pen: 'M10.5 2.5l3 3L6 13H3v-3l7.5-7.5z',
 } as const;
 
 export type IconName = keyof typeof PATHS;

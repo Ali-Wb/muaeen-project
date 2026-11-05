@@ -1,17 +1,27 @@
 import { useTranslation } from 'react-i18next';
 import type { TopicDetail } from '@muaeen/shared';
 import { RichTextView } from '../../components/text/RichTextView';
+import { PassageExplanations, type ExplainRequestState } from './PassageExplanations';
 
 /**
  * Explanation tab (FR-29, FR-27 layout): the topic's summary in simplified
  * Arabic and in English side by side, then its key concepts with both
  * explanations. Generated text only through the RichText renderer.
  */
-export function ExplanationTab({ topic }: { topic: TopicDetail }) {
+export function ExplanationTab({ topic, request }: { topic: TopicDetail; request: ExplainRequestState | null }) {
   const { t } = useTranslation();
-  if (!topic.summaryAr && !topic.summaryEn) return <p className="tab-empty">{t('explanation.empty')}</p>;
+  const passages = <PassageExplanations workspaceId={topic.workspaceId} topicId={topic.id} request={request} />;
+  if (!topic.summaryAr && !topic.summaryEn) {
+    return (
+      <div className="explanation">
+        {passages}
+        <p className="tab-empty">{t('explanation.empty')}</p>
+      </div>
+    );
+  }
   return (
     <div className="explanation">
+      {passages}
       <section aria-labelledby="summary-title">
         <h3 id="summary-title" className="tab-section-title">
           {t('explanation.summary')}

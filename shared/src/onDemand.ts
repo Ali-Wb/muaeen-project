@@ -1,5 +1,5 @@
 import type { RichBlock, RichText } from './richText';
-import type { MaterialLocation } from './study';
+import type { MaterialLocation, VerseSpan } from './study';
 
 /**
  * On-demand agents (Arch §9.3–9.5): passage explanations, the tutor and
@@ -44,6 +44,8 @@ export interface PassageExplanation {
   location: MaterialLocation | null;
   /** The original text, always shown beside the explanation (FR-31). */
   passage: string;
+  /** Verses the passage quotes, for the sacred-text style (FR-50). */
+  verses?: VerseSpan[];
   explanation: BilingualText;
   createdAt: string;
 }

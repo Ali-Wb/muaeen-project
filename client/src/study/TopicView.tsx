@@ -7,6 +7,7 @@ import { Icon } from '../components/ui/Icon';
 import { useToast } from '../components/ui/Toast';
 import { api } from '../services/apiClient';
 import { ExplanationTab } from './tabs/ExplanationTab';
+import type { ExplainRequestState } from './tabs/PassageExplanations';
 import { GlossaryTab } from './tabs/GlossaryTab';
 import { PracticeTab } from './tabs/PracticeTab';
 import { ResourcesTab } from './tabs/ResourcesTab';
@@ -27,6 +28,7 @@ export function TopicView({
   glossary,
   tab,
   focus,
+  explainRequest,
   onTab,
 }: {
   workspaceId: string;
@@ -35,6 +37,7 @@ export function TopicView({
   glossary: GlossaryEntry[];
   tab: Tab;
   focus: string | null;
+  explainRequest: ExplainRequestState | null;
   onTab(tab: Tab): void;
 }) {
   const { t } = useTranslation();
@@ -136,7 +139,7 @@ export function TopicView({
 
       <div className="tab-panel" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
         {tab === 'source' && <SourceTab topic={topic} focus={focus} />}
-        {tab === 'explanation' && <ExplanationTab topic={topic} />}
+        {tab === 'explanation' && <ExplanationTab topic={topic} request={explainRequest} />}
         {tab === 'resources' && <ResourcesTab topic={topic} />}
         {tab === 'practice' && <PracticeTab topic={topic} />}
         {tab === 'glossary' && <GlossaryTab workspaceId={workspaceId} glossary={glossary} topics={topics} topicId={topic.id} />}

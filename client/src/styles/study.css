@@ -1339,6 +1339,385 @@
 
 /* ---------------------------------------------------------------- narrower screens */
 
+/* ---------------------------------------------------------------- passage explanations (FR-27, FR-31) */
+
+.explanations {
+  display: grid;
+  gap: 16px;
+}
+
+.explain-hint {
+  margin: 0;
+}
+
+.explained {
+  display: grid;
+  gap: 16px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.explained-original {
+  display: grid;
+  gap: 6px;
+  padding: 14px 18px;
+  border-radius: var(--radius-card);
+  background: var(--ground);
+}
+
+.explained-passage {
+  font-size: 20px;
+  line-height: 2;
+}
+
+.waiting {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+/* ---------------------------------------------------------------- tutor conversation (FR-66..FR-71) */
+
+.tutor-intro {
+  display: grid;
+  gap: 12px;
+}
+
+.tutor-intro p {
+  margin: 0;
+}
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-question {
+  align-self: flex-end;
+  max-inline-size: 88%;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--raised);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.chat-answer {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.chat-answer-parts {
+  display: grid;
+  gap: 10px;
+}
+
+.chat-answer-en {
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+
+.chat-ruling,
+.chat-not_covered {
+  background: var(--ground);
+}
+
+.chat-error {
+  margin: 0;
+  color: var(--negative);
+}
+
+.chat-sources ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.tutor-scope {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.tutor-scope-topic {
+  color: var(--text);
+}
+
+.tutor-input-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.tutor-composer .tutor-input-row textarea {
+  flex: 1;
+  min-height: 44px;
+  max-block-size: 160px;
+  background: var(--surface);
+  color: var(--text);
+  resize: vertical;
+}
+
+.tutor-composer textarea:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -1px;
+}
+
+.tutor-send {
+  flex: none;
+  inline-size: 44px;
+  min-height: 44px;
+  padding: 0;
+  justify-content: center;
+}
+
+:root[dir='rtl'] .tutor-send .icon {
+  transform: scaleX(-1);
+}
+
+/* ---------------------------------------------------------------- writing practice (FR-38..FR-44) */
+
+.writing-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.writing-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  inline-size: 100%;
+  padding: 12px 8px;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.writing-item:hover {
+  background: var(--raised);
+}
+
+.writing-item:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.writing-item > .icon {
+  flex: none;
+  margin-top: 6px;
+  color: var(--muted);
+  transform: rotate(-90deg);
+}
+
+:root[dir='rtl'] .writing-item > .icon {
+  transform: rotate(90deg);
+}
+
+.writing-item-n {
+  flex: none;
+  min-inline-size: 18px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 30px;
+}
+
+.writing-item-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.writing-item-meta {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.writing {
+  display: grid;
+  gap: 18px;
+}
+
+.writing-back {
+  justify-self: start;
+  color: var(--muted);
+}
+
+:root[dir='rtl'] .writing-back .icon {
+  transform: scaleX(-1);
+}
+
+.writing-prompt {
+  display: grid;
+  gap: 6px;
+  padding: 14px 18px;
+  border-radius: var(--radius-card);
+  background: var(--ground);
+}
+
+.attempts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.attempt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.attempt-chip .num {
+  color: var(--muted);
+}
+
+.attempt-chip[aria-pressed='true'] {
+  border-color: var(--text);
+  background: var(--active);
+}
+
+.writing-editor {
+  display: grid;
+  gap: 8px;
+}
+
+.writing-editor textarea {
+  inline-size: 100%;
+  min-block-size: 220px;
+  padding: 14px 16px;
+  border: 1px solid var(--control);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text);
+  font-family: 'Noto Naskh Arabic Variable', serif;
+  font-size: 20px;
+  line-height: 1.9;
+  resize: vertical;
+}
+
+.writing-editor textarea:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -1px;
+}
+
+.writing-editor-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.feedback {
+  display: grid;
+  gap: 20px;
+}
+
+.feedback-improvement {
+  display: grid;
+  gap: 8px;
+  padding: 14px 18px;
+  border-radius: var(--radius-card);
+  background: var(--pill-positive-bg);
+  color: var(--pill-positive-ink);
+}
+
+.feedback-part {
+  display: grid;
+  gap: 12px;
+}
+
+.feedback-part-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.bilingual {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 24px;
+}
+
+.corrections {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.correction {
+  display: grid;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.correction-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 0;
+}
+
+.correction-original {
+  color: var(--negative);
+  font-family: 'Noto Naskh Arabic Variable', serif;
+  font-size: 18px;
+}
+
+.correction-suggestion {
+  font-weight: 600;
+}
+
+.answer-box {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.answer-text {
+  font-size: 18px;
+  line-height: 1.95;
+}
+
+.practice-counts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.english-text {
+  white-space: pre-line;
+}
+
 @media (max-width: 1279px) {
   .study-body {
     grid-template-columns: 248px minmax(0, 1fr) 300px;
@@ -1440,7 +1819,8 @@
     inline-size: 100%;
   }
   .side-by-side,
-  .glossary-sides {
+  .glossary-sides,
+  .bilingual {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }

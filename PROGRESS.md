@@ -144,6 +144,24 @@ Covers (ticked): FR-16, FR-33, FR-35, FR-37, NFR-5, NFR-20, NFR-21, NFR-36. Part
 
 Not verified: Safari / WebKit (not installed in this environment); real `samples/` and real model output (no keys). The topic titles in the walkthrough were set in the database because the stub model names topics after files.
 
+### 10. Phase 6 — explanations, the tutor, writing practice (2026-11-05)
+
+Built:
+- **Retrieval service** over `match_chunks` (own rows, optional topic) and a passage's surroundings; relevance threshold as a setting (G19, provisional 0.30). See D29.
+- **Simplifier + `/explain`** (FR-27, FR-28, FR-30, FR-31, FR-63, NFR-4): select a passage → explanation in simplified Arabic and English, streamed and checked segment by segment, shown side by side under the original (verses in it in the sacred style); cached by passage.
+- **Tutor + `/chat`** (FR-48, FR-66..FR-71, NFR-7): the "Ask the Tutor" sequence step by step; the tutor panel with the conversation, sources that open the exact place, "this topic only", works on a phone; history kept.
+- **Writing practice** (FR-38..FR-44): the topic's questions in the Practice tab, an Arabic editor, feedback in two parts with every item explained in both languages, the model answer beside the student's, every attempt kept, revise and resubmit with "what improved".
+- The Guard's streaming mode got language sections; stub on-demand agents for development.
+
+Verified:
+- 233 tests pass with a local database; the 84 integrity tests pass. New: on-demand API on a real database (9), including **the NFR-11 test sets through the real `/chat` endpoint** — all 30 personal ruling requests get the fixed reply without the model being called; none of the 15 material questions is refused as a ruling; all 20+ out-of-material questions get "not covered", even with a model that claims every answer is covered — plus explain caching, the verified verse text, history and recent turns, the topic limit, writing attempts and improvement, other students' 404s. Unit tests for the streaming sections and the evaluation checks (3).
+- Browser walkthrough (production build; local stack with stub models and word-overlap stand-in embeddings): 5 passages explained (one quoting a verse, one a hadith, a definition, a slide, a PDF line) — original kept visible above, both languages side by side, the verse block equal to `quran_verses` 1:2, first words 0.49–0.51 s, 5 explanations stored; 10 tutor questions in Arabic and English — 5 answered with citations, 2 ruling requests refused, 3 not covered (out-of-material, and one question limited to a topic that does not contain the answer), the topic limit applied, first words at most 0.19 s, a citation opened its page in the Source tab, the conversation still there after reloading; writing practice twice on one question — two-part feedback, history of 2 attempts, "what improved" on the second, the earlier attempt still viewable; Arabic and 360px for explanations, writing and the tutor without horizontal scroll; no page errors. Taste lint 0 FAIL.
+- Fixes found on the way: the selected passage now carries its chunk (for context); verses in the selected passage are shown in the sacred style; the correction arrow pointed the wrong way in English.
+
+Covers (ticked): FR-28, FR-31, FR-39, FR-43, FR-48, FR-68, FR-69, FR-70, FR-71, NFR-11. Partly (built and enforced in code; the wording comes from stub models until real keys): FR-27, FR-30, FR-40, FR-41, FR-42, FR-44, FR-49, FR-66, FR-67, NFR-4, NFR-7 (measured with stubs only).
+
+Not verified (blocked — no keys or `samples/`): real model answers and timings; the relevance threshold on real embeddings (G19); English questions about Arabic material (the stand-in embedder cannot match across languages, real embeddings can); transcripts (transcription is not built yet, so passages can be selected in documents only).
+
 ## Functional requirements
 
 ### 3.2 Accounts and Interface
@@ -187,10 +205,10 @@ Not verified: Safari / WebKit (not installed in this environment); real `samples
 ### 3.6 Bilingual Explanation (Language Layer)
 
 - [ ] **FR-27** — The system shall explain any passage of course material in simplified Arabic and in English, displayed side by side.
-- [ ] **FR-28** — The system shall allow the student to select any passage in a document or transcript and request its explanation.
+- [x] **FR-28** — The system shall allow the student to select any passage in a document or transcript and request its explanation.
 - [ ] **FR-29** — The system shall provide the summary and key concepts of each topic in simplified Arabic and English.
 - [ ] **FR-30** — Explanations shall be based only on the uploaded material and shall not add claims the material does not support.
-- [ ] **FR-31** — The original Arabic text shall always remain visible next to its explanation and shall never be replaced by it.
+- [x] **FR-31** — The original Arabic text shall always remain visible next to its explanation and shall never be replaced by it.
 
 ### 3.7 Terminology
 
@@ -204,11 +222,11 @@ Not verified: Safari / WebKit (not installed in this environment); real `samples
 ### 3.8 Writing Practice
 
 - [ ] **FR-38** — The system shall generate examination-style practice questions for each topic from the uploaded material.
-- [ ] **FR-39** — The system shall allow the student to write an answer in Arabic.
+- [x] **FR-39** — The system shall allow the student to write an answer in Arabic.
 - [ ] **FR-40** — The system shall give feedback on the answer in two separate parts: language (grammar, spelling and academic style) and content (correctness and completeness compared with the material).
 - [ ] **FR-41** — Each correction shall be explained in simplified Arabic and English.
 - [ ] **FR-42** — The system shall provide a model answer in academic Arabic, based on the uploaded material.
-- [ ] **FR-43** — The system shall keep the history of the student's attempts at each question.
+- [x] **FR-43** — The system shall keep the history of the student's attempts at each question.
 - [ ] **FR-44** — The system shall allow the student to revise and resubmit an answer and shall show what improved.
 
 ### 3.9 Religious-Content Safeguards
@@ -216,7 +234,7 @@ Not verified: Safari / WebKit (not installed in this environment); real `samples
 - [ ] **FR-45** — The AI shall never generate the text of a Quranic verse. Verse text shall be displayed only as retrieved from a verified digital Quran text or exactly as it appears in the uploaded material.
 - [ ] **FR-46** — When a verse is referred to, the system shall identify it by surah and verse number and retrieve its text from the verified source.
 - [ ] **FR-47** — The AI shall never generate the text of a hadith. Hadith text shall be displayed only exactly as it appears in the uploaded material.
-- [ ] **FR-48** — The system shall not issue religious rulings. When asked for one, it shall state that it explains course material only and advise the student to consult their lecturers or qualified scholars.
+- [x] **FR-48** — The system shall not issue religious rulings. When asked for one, it shall state that it explains course material only and advise the student to consult their lecturers or qualified scholars.
 - [ ] **FR-49** — The tutor and all explanations shall answer only from the student's uploaded material.
 - [ ] **FR-50** — Quranic and hadith text shall be displayed in a visually distinct style and shall never be altered, simplified or paraphrased; simplification applies only to the explanation of its meaning.
 
@@ -248,10 +266,10 @@ Not verified: Safari / WebKit (not installed in this environment); real `samples
 
 - [ ] **FR-66** — The system shall provide a tutor that answers questions using content retrieved from the student's uploaded material, citing the document and page, slide or transcript time of each source.
 - [ ] **FR-67** — The tutor shall accept questions in Arabic or English and answer in simplified Arabic and English.
-- [ ] **FR-68** — When the material does not cover a question, the tutor shall say so rather than answer from outside the material.
-- [ ] **FR-69** — The tutor shall display its answer progressively as it is generated.
-- [ ] **FR-70** — The system shall keep the conversation history of each workspace and use recent turns as context.
-- [ ] **FR-71** — The student shall be able to limit the tutor to the current topic.
+- [x] **FR-68** — When the material does not cover a question, the tutor shall say so rather than answer from outside the material.
+- [x] **FR-69** — The tutor shall display its answer progressively as it is generated.
+- [x] **FR-70** — The system shall keep the conversation history of each workspace and use recent turns as context.
+- [x] **FR-71** — The student shall be able to limit the tutor to the current topic.
 
 ### 3.14 Assessment, Progress and Export
 
@@ -280,7 +298,7 @@ Not verified: Safari / WebKit (not installed in this environment); real `samples
 
 - [x] **NFR-9** — Every Quranic verse displayed by the system shall match the verified source character for character, including diacritics. This shall be checked by automated tests over a sample of verses.
 - [ ] **NFR-10** — No output of any agent shall be displayed as Quranic or hadith text unless it came from the verified source or the uploaded material; this shall be enforced in code, not only by instructions to the AI model.
-- [ ] **NFR-11** — The team shall maintain a test set of questions requesting religious rulings and questions outside the material, and the system shall decline all of them appropriately before release.
+- [x] **NFR-11** — The team shall maintain a test set of questions requesting religious rulings and questions outside the material, and the system shall decline all of them appropriately before release.
 - [ ] **NFR-12** — Transcription accuracy shall be measured on sample lectures and reported, and segments below a confidence threshold shall be flagged rather than presented as reliable.
 
 ### 4.3 Security and Privacy

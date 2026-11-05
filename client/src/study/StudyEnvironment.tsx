@@ -20,6 +20,7 @@ import { SelectionExplain } from './SelectionExplain';
 import { StatusBar } from './StatusBar';
 import { TopicTree } from './TopicTree';
 import { TopicView, TABS, type Tab } from './TopicView';
+import type { ExplainRequestState } from './tabs/PassageExplanations';
 import { TutorPanel } from './TutorPanel';
 import '../styles/study.css';
 
@@ -42,7 +43,7 @@ export function StudyEnvironment() {
   useLanguageSync();
   const setup = location.pathname.endsWith('/setup');
   const [region, setRegion] = useState<Region>('main');
-  const [passage, setPassage] = useState<string | null>(null);
+  const [explainRequest, setExplainRequest] = useState<ExplainRequestState | null>(null);
 
   const ws = useQuery({ queryKey: ['workspace', id], queryFn: () => api.workspace(id), retry: (n, err) => !(err instanceof ApiError && err.status === 404) && n < 1 });
   const env = useQuery({
@@ -104,10 +105,16 @@ export function StudyEnvironment() {
     for (const g of env.data?.glossary ?? []) if (g.location?.fileName) m.set(g.location.documentId ?? g.location.recordingId ?? '', g.location.fileName);
     return m;
   }, [topic.data, env.data]);
-  const explain = useCallback((p: string) => {
-    setPassage(p);
-    setRegion('tutor');
-  }, []);
+  // FR-28: a selected passage is explained in the Explanation tab, beside the original (FR-31).
+  const explain = useCallback(
+    (p: string, chunkId: string | null) => {
+      if (!topicId) return;
+      setExplainRequest({ key: Date.now(), passage: p, chunkId, topicId });
+      setParams({ tab: 'explanation' });
+      setRegion('main');
+    },
+    [topicId, setParams],
+  );
 
   if (ws.isError && ws.error instanceof ApiError && ws.error.status === 404) {
     return (
@@ -125,7 +132,7 @@ export function StudyEnvironment() {
   else if (setup || !built) main = <CourseSetup workspace={w} firstRun={!built} />;
   else if (topic.isError) main = <Notice tone="error">{t(topic.error instanceof ApiError && topic.error.status === 404 ? 'study.topicMissing' : 'errors.internal')}</Notice>;
   else if (!topic.data) main = <ContentSkeleton />;
-  else main = <TopicView workspaceId={id} topic={topic.data} topics={topics} glossary={env.data!.glossary} tab={tab} focus={focus} onTab={(k) => setParams(k === 'source' ? {} : { tab: k })} />;
+  else main = <TopicView workspaceId={id} topic={topic.data} topics={topics} glossary={env.data!.glossary} tab={tab} focus={focus} explainRequest={explainRequest} onTab={(k) => setParams(k === 'source' ? {} : { tab: k })} />;
 
   return (
     <GlossaryProvider glossary={env.data?.glossary ?? []} openLocation={openLocation} fileNames={fileNames}>
@@ -179,7 +186,7 @@ export function StudyEnvironment() {
           </main>
 
           <aside className="study-tutor" aria-label={t('tutor.title')}>
-            <TutorPanel passage={passage} onClearPassage={() => setPassage(null)} />
+            <TutorPanel workspaceId={id} topic={!setup && topic.data ? { id: topic.data.id, title: topic.data.title } : null} onOpenLocation={openLocation} />
           </aside>
         </div>
 

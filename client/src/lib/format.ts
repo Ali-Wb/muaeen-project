@@ -35,3 +35,8 @@ export function weekdayName(key: string): string {
   const offset = ['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri'].indexOf(key);
   return new Intl.DateTimeFormat(locale(), { weekday: 'long', timeZone: 'UTC' }).format(Date.UTC(2026, 10, 7 + offset));
 }
+
+/** "5 Nov, 14:05" in the student's time zone. */
+export function formatDateTime(iso: string): string {
+  return new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+}

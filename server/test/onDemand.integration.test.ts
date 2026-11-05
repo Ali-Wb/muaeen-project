@@ -104,6 +104,7 @@ describe.skipIf(!hasLocalTestDatabase)('On-demand agents (local PostgreSQL)', { 
         evaluator: new WritingCoachEvaluator({ llm: model('writing_coach'), guard, model: 'stub' }),
       },
       guard,
+      new MemoryQuranRepository(verses),
     );
     app = createApp({ verifier, users: createUserService(pool), onDemand: service });
     await as('token-a').get('/api/me');
@@ -169,6 +170,8 @@ describe.skipIf(!hasLocalTestDatabase)('On-demand agents (local PostgreSQL)', { 
     const ev = parseSse((await as('token-a').post(`/api/workspaces/${ids.ws}/explain`).send({ passage: `قال تعالى: ﴿الحمد لله رب العالمين﴾ وفي الحديث: ${HADITH}`, chunkId: ids.chunk3 })).text);
     const verse = (ev.end as ExplainEnd).explanation.explanation.ar.find((b) => b.type === 'verse');
     expect(verse).toMatchObject({ type: 'verse', surah: 1, ayahFrom: 2, text: V12 });
+    // The verse the selected passage itself quotes is located for the sacred-text style (FR-50).
+    expect((ev.end as ExplainEnd).explanation.verses).toEqual([expect.objectContaining({ surah: 1, ayahFrom: 2, ayahTo: 2 })]);
   });
 
   it('refuses bad input and other students (NFR-18, FR-5)', async () => {

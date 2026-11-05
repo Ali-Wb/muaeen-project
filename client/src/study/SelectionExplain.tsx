@@ -7,9 +7,9 @@ import { useTranslation } from 'react-i18next';
  * explanation. A small button appears next to the selection; the request goes
  * to the tutor panel (the explanation itself is built in Phase 6).
  */
-export function SelectionExplain({ onExplain }: { onExplain(passage: string): void }) {
+export function SelectionExplain({ onExplain }: { onExplain(passage: string, chunkId: string | null): void }) {
   const { t } = useTranslation();
-  const [at, setAt] = useState<{ top: number; left: number; text: string } | null>(null);
+  const [at, setAt] = useState<{ top: number; left: number; text: string; chunkId: string | null } | null>(null);
 
   useEffect(() => {
     let timer: number | undefined;
@@ -32,7 +32,8 @@ export function SelectionExplain({ onExplain }: { onExplain(passage: string): vo
         const touch = window.matchMedia('(pointer: coarse)').matches;
         // On a touch screen the system's own selection menu sits above the text: go below it.
         const top = touch || r.top < 56 ? r.bottom + 10 : r.top - 46;
-        setAt({ top, left: Math.min(Math.max(8, r.left + r.width / 2 - width / 2), window.innerWidth - width - 8), text: text.slice(0, 2000) });
+        const chunk = node.closest('[id^="chunk-"]');
+        setAt({ top, left: Math.min(Math.max(8, r.left + r.width / 2 - width / 2), window.innerWidth - width - 8), text: text.slice(0, 4000), chunkId: chunk ? chunk.id.slice(6) : null });
       }, 150);
     }
     const hide = () => setAt(null);
@@ -53,7 +54,7 @@ export function SelectionExplain({ onExplain }: { onExplain(passage: string): vo
       style={{ top: at.top, left: at.left }}
       onPointerDown={(e) => e.preventDefault() /* keep the selection */}
       onClick={() => {
-        onExplain(at.text);
+        onExplain(at.text, at.chunkId);
         window.getSelection()?.removeAllRanges();
         setAt(null);
       }}

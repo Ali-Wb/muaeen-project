@@ -448,16 +448,20 @@
   },
   "tutor": {
     "title": "Tutor",
-    "soon": "Coming next",
     "what": "Ask questions about this course and get answers from your own material.",
     "ruleMaterial": "Answers come only from the material you uploaded.",
     "ruleCite": "Each answer shows the places in the material it comes from.",
     "ruleRulings": "It explains what your material says; for a personal ruling, ask your lecturers or qualified scholars.",
-    "selected": "Passage to explain",
-    "selectedNote": "The explanation of selected passages comes with the tutor.",
-    "clear": "Clear",
     "ask": "Ask about this course",
-    "unavailable": "The tutor is not available yet."
+    "thinking": "Finding the answer in your material…",
+    "onlyTopic": "Only this topic:",
+    "send": "Send",
+    "sources": "From your material",
+    "error": {
+      "service_unavailable": "The tutor is not available right now. Try again in a moment.",
+      "network": "We could not reach the server. Check your connection and try again.",
+      "internal": "Something went wrong. Ask again."
+    }
   },
   "study": {
     "explainSelection": "Explain this passage",
@@ -500,8 +504,8 @@
   "practice": {
     "questions": "Quiz questions",
     "flashcards": "Flashcards",
-    "writing": "Writing questions",
-    "soon": "Answering them here comes in a later update."
+    "quizTitle": "Quizzes and flashcards",
+    "soonQuiz": "Answering them here comes in a later update."
   },
   "topic": {
     "minutes_one": "{{count}} min",
@@ -520,5 +524,57 @@
       "practice": "Practice",
       "glossary": "Glossary"
     }
+  },
+  "explain": {
+    "title": "Explained passages",
+    "hint": "Select any passage in the Source tab and choose \"Explain this passage\" to have it explained here, beside the original.",
+    "original": "Original text",
+    "waiting": "Explaining…",
+    "error": {
+      "not_explained": "This passage could not be explained from your material. Try a longer or a different passage.",
+      "service_unavailable": "The explanation service is not available right now. Try again in a moment.",
+      "network": "We could not reach the server. Check your connection and try again.",
+      "internal": "Something went wrong. Try again."
+    }
+  },
+  "writing": {
+    "title": "Writing practice",
+    "empty": "No writing questions for this topic yet.",
+    "attempts_one": "{{count}} attempt",
+    "attempts_other": "{{count}} attempts",
+    "notTried": "Not tried yet",
+    "all": "All questions",
+    "question": "Question",
+    "history": "Your attempts",
+    "attemptN": "Attempt {{n}}",
+    "yourAnswer": "Your answer",
+    "placeholder": "Write your answer in Arabic…",
+    "words_one": "{{count}} word",
+    "words_other": "{{count}} words",
+    "submit": "Submit for feedback",
+    "resubmit": "Submit the revised answer",
+    "evaluating": "Reading your answer against the material…",
+    "tooShort": "Write a little more before submitting.",
+    "error": {
+      "service_unavailable": "Feedback is not available right now. Your answer is still here; try again in a moment.",
+      "network": "We could not reach the server. Your answer is still here; try again.",
+      "internal": "Something went wrong. Your answer is still here; try again."
+    },
+    "revise": "Revise your answer",
+    "improvement": "What improved since your last attempt",
+    "language": "Language",
+    "content": "Content",
+    "noCorrections": "No language mistakes were found.",
+    "kind": {
+      "grammar": "Grammar",
+      "spelling": "Spelling",
+      "style": "Style"
+    },
+    "verdict": {
+      "correct": "Correct",
+      "missing": "Missing",
+      "incorrect": "Not in the material"
+    },
+    "modelAnswer": "Model answer"
   }
 }

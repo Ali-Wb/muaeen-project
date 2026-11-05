@@ -19,6 +19,11 @@ import type {
   TopicDetail,
   GlossaryEntry,
   AddTermRequest,
+  ChatMessage,
+  PassageExplanation,
+  WritingAttempt,
+  WritingQuestionDetail,
+  WritingQuestionSummary,
 } from '@muaeen/shared';
 import { supabase } from '../lib/supabase';
 
@@ -153,5 +158,13 @@ export const api = {
   setTopicCompleted: (topicId: string, completed: boolean) => request<{ completed: boolean }>('PATCH', `/topics/${topicId}`, { completed }),
   /** FR-37, G8. */
   addTerm: (id: string, body: AddTermRequest) => request<GlossaryEntry>('POST', `/workspaces/${id}/glossary`, body),
+  /** FR-27: explanations already made for a topic's passages. */
+  explanations: (topicId: string) => request<PassageExplanation[]>('GET', `/topics/${topicId}/explanations`),
+  /** FR-70: the course's conversation with the tutor. */
+  chatHistory: (id: string) => request<ChatMessage[]>('GET', `/workspaces/${id}/chat`),
+  /** FR-38..FR-44: writing practice. */
+  writingQuestions: (topicId: string) => request<WritingQuestionSummary[]>('GET', `/topics/${topicId}/writing`),
+  writingQuestion: (questionId: string) => request<WritingQuestionDetail>('GET', `/writing/${questionId}`),
+  submitWriting: (questionId: string, answer: string) => request<WritingAttempt>('POST', `/writing/${questionId}/attempts`, { answer }),
   retryAgent: (agentJobId: string) => request<{ jobId: string }>('POST', `/jobs/${agentJobId}/retry`),
 };

@@ -34,6 +34,8 @@ const envSchema = z.object({
   TAVILY_BASE_URL: z.string().url({ error: 'is not a valid URL' }).default('https://api.tavily.com'),
   // Development only: run the batch agents on fixed stub data instead of the models (no API cost).
   USE_STUB_AGENTS: z.enum(['true', 'false']).default('false'),
+  // G19 / FR-68: below this similarity a chunk is not relevant to a tutor question (DECISIONS.md D29).
+  RETRIEVAL_MIN_SIMILARITY: z.coerce.number().min(0).max(1).default(0.3),
 
   STT_PROVIDER: z.enum(['deepgram'], { error: 'must be "deepgram" (DECISIONS.md D1)' }),
   DEEPGRAM_API_KEY: required('Deepgram key, SETUP.md §3.3'),
@@ -72,6 +74,8 @@ export interface Config {
   stubAgentsFail: string[];
   /** Development only: batch agents answer with stub data (agents/stubs.ts). */
   useStubAgents: boolean;
+  /** G19: the tutor's relevance threshold (cosine similarity). */
+  retrievalMinSimilarity: number;
   supabase: { url: string; anonKey: string; serviceRoleKey: string };
   databaseUrl: string;
   openRouter: { apiKey: string; baseUrl: string };
@@ -148,6 +152,7 @@ export function parseConfig(source: Record<string, string | undefined>): Config 
     youtube: { apiKey: e.YOUTUBE_API_KEY, baseUrl: e.YOUTUBE_BASE_URL.replace(/\/$/, '') },
     tavily: { apiKey: e.TAVILY_API_KEY, baseUrl: e.TAVILY_BASE_URL.replace(/\/$/, '') },
     useStubAgents: e.USE_STUB_AGENTS === 'true',
+    retrievalMinSimilarity: e.RETRIEVAL_MIN_SIMILARITY,
     stt: {
       provider: e.STT_PROVIDER,
       language: e.STT_LANGUAGE,

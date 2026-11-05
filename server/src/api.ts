@@ -41,11 +41,11 @@ const quran = new PgQuranRepository(pool);
 const guard = new ContentIntegrityGuard(quran, { llm: config.useStubAgents ? stubClassifier : llm, model: config.models.rulingClassifier });
 const model = (agent: AgentName): LLMAdapter => (config.useStubAgents ? stubLlm(agent) : llm);
 if (config.useStubAgents) console.warn('[api] USE_STUB_AGENTS=true: on-demand agents answer with stub test data, not the models');
-const onDemand = createOnDemandService(pool, createRetrievalService(pool, llm, config.models.embedding), {
+const onDemand = createOnDemandService(pool, createRetrievalService(pool, llm, config.models.embedding, config.retrievalMinSimilarity), {
   simplifier: new Simplifier({ llm: model('simplifier'), guard, model: config.models.simplifier }),
   tutor: new Tutor({ llm: model('tutor'), guard, model: config.models.tutor }),
   evaluator: new WritingCoachEvaluator({ llm: model('writing_coach'), guard, model: config.models.writingCoach }),
-}, guard);
+}, guard, quran);
 
 const app = createApp(
   {
