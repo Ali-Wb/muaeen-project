@@ -5,3 +5,6 @@ export * from './api';
 export * from './workspaces';
 export * from './materials';
 export * from './richText';
+export * from './surahs';
+export * from './arabic';
+export * from './study';

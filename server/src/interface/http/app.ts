@@ -6,12 +6,14 @@ import type { FileStorage } from '../../adapters/storage';
 import type { RunnableKind } from '../../jobs/definitions';
 import type { JobStore } from '../../jobs/jobStore';
 import type { ProcessingService } from '../../services/orchestrator/processingService';
+import type { StudyService } from '../../services/studyService';
 import type { MaterialService } from '../../services/materials/materialService';
 import type { UserService } from '../../services/userService';
 import type { WorkspaceService } from '../../services/workspaceService';
 import { getHealth } from '../controllers/healthController';
 import { jobRoutes, workspaceJobsRoute } from '../controllers/jobsController';
 import { agentRetryRoute, workspaceProcessRoute } from '../controllers/processingController';
+import { topicRoutes, workspaceStudyRoutes } from '../controllers/studyController';
 import { materialRoutes } from '../controllers/materialsController';
 import { meController } from '../controllers/meController';
 import { workspaceRoutes } from '../controllers/workspacesController';
@@ -30,6 +32,7 @@ export interface AppDependencies {
   enqueue?(input: { userId: string; workspaceId: string; kind: RunnableKind; subjectId: string | null }): Promise<string>;
   cleanupLater?(paths: string[]): Promise<void>;
   processing?: ProcessingService;
+  study?: StudyService;
 }
 
 export interface AppOptions {
@@ -75,6 +78,10 @@ export function createApp(deps: AppDependencies, options: AppOptions = {}): Expr
   if (deps.jobs && deps.materials) {
     api.use('/workspaces/:id', workspaceJobsRoute(deps.jobs, deps.materials.ownsWorkspace));
     api.use('/jobs', jobRoutes(deps.jobs));
+  }
+  if (deps.study) {
+    api.use('/workspaces/:id', workspaceStudyRoutes(deps.study));
+    api.use('/topics', topicRoutes(deps.study));
   }
   if (deps.processing) {
     api.use('/workspaces/:id', workspaceProcessRoute(deps.processing));

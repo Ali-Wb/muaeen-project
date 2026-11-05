@@ -25,4 +25,6 @@ Database integration tests run against a local PostgreSQL with pgvector: `TEST_D
 
 The Quran text is the **Tanzil Quran Text** (Uthmani, version 1.1), Copyright (C) 2007–2026 Tanzil Project, licensed under [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/). Source: [Tanzil Project — tanzil.net](https://tanzil.net). It is included verbatim, without changes, with its copyright notice, in [`server/data/quran-uthmani.txt`](server/data/quran-uthmani.txt). Check for updates at <https://tanzil.net/updates/>.
 
+The surah names in [`shared/src/surahs.ts`](shared/src/surahs.ts) come from the **Tanzil Quran Metadata** (quran-data.js, version 1.0), Copyright (C) 2008–2009 Tanzil.info, licensed under [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/).
+
 The application never lets an AI model write Quran or hadith text; verses are shown only from this verified text (FR-45, FR-47, NFR-10).

@@ -7,6 +7,8 @@ import { STORAGE_BUCKET } from './db/schema';
 import { createJobStore } from './jobs/jobStore';
 import { enqueueAgentRetry, enqueueJob, enqueueStorageCleanup, startQueue } from './jobs/queue';
 import { createProcessingService } from './services/orchestrator/processingService';
+import { PgQuranRepository } from './guard/quran/quranRepository';
+import { createStudyService } from './services/studyService';
 import { createApp, findClientDist } from './interface/http/app';
 import { attachStreamingGateway } from './interface/streaming/gateway';
 import { createMaterialService } from './services/materials/materialService';
@@ -36,6 +38,7 @@ const app = createApp(
     maxUploadBytes: config.maxUploadBytes,
     enqueue: (input) => enqueueJob(boss, jobs, input),
     cleanupLater: (paths) => enqueueStorageCleanup(boss, paths),
+    study: createStudyService(pool, new PgQuranRepository(pool)),
     processing: createProcessingService(pool, jobs, {
       enqueueRun: (input, withJob) => enqueueJob(boss, jobs, { ...input, subjectId: null }, withJob),
       enqueueAgentRetry: (agentJobId) => enqueueAgentRetry(boss, agentJobId),
