@@ -30,9 +30,15 @@ export function TopicTree({
     void queryClient.invalidateQueries({ queryKey: ['plan', workspaceId] });
   };
   const children = useMemo(() => {
-    const ids = new Set(topics.map((x) => x.id));
+    // Only topics with material are studied (G5, FR-19): a topic left without material, and a chapter with
+    // nothing studied under it, are not shown.
+    const kids = new Map<string | null, TopicNode[]>();
+    for (const x of topics) kids.set(x.parentId, [...(kids.get(x.parentId) ?? []), x]);
+    const visible = (n: TopicNode): boolean => n.hasContent || (kids.get(n.id) ?? []).some(visible);
+    const shown = topics.filter(visible);
+    const ids = new Set(shown.map((x) => x.id));
     const m = new Map<string | null, TopicNode[]>();
-    for (const x of topics) {
+    for (const x of shown) {
       const parent = x.parentId && ids.has(x.parentId) ? x.parentId : null;
       m.set(parent, [...(m.get(parent) ?? []), x]);
     }

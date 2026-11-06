@@ -66,6 +66,23 @@ async function saveGlossaryDeck(c: PoolClient, o: Owner, topicId: string, terms:
   }
 }
 
+/**
+ * G5: each topic's content_hash is the hash of its chunk contents in order;
+ * null for a topic with no material (it is then not studied, planned or shown).
+ */
+export async function refreshContentHashes(c: PoolClient, userId: string, workspaceId: string): Promise<void> {
+  const hashes = await c.query<{ id: string; contents: string[] | null }>(
+    `select t.id, array_agg(ch.content order by ch.document_id, ch.recording_id, ch.position) filter (where ch.id is not null) as contents
+       from public.topics t left join public.chunks ch on ch.topic_id = t.id
+      where t.workspace_id = $1 and t.user_id = $2 group by t.id`,
+    [workspaceId, userId],
+  );
+  for (const h of hashes.rows) {
+    const hash = h.contents?.length ? createHash('sha256').update(h.contents.join('\u0000')).digest('hex') : null;
+    await c.query(`update public.topics set content_hash = $2 where id = $1 and user_id = $3`, [h.id, hash, userId]);
+  }
+}
+
 async function tx<T>(pool: Pool, fn: (c: PoolClient) => Promise<T>): Promise<T> {
   const c = await pool.connect();
   try {
@@ -122,17 +139,7 @@ export function createResultStore(pool: Pool) {
             ]);
           }
         }
-        // content_hash = hash of the topic's chunk contents in order (G5).
-        const hashes = await c.query<{ id: string; contents: string[] | null }>(
-          `select t.id, array_agg(ch.content order by ch.document_id, ch.recording_id, ch.position) filter (where ch.id is not null) as contents
-             from public.topics t left join public.chunks ch on ch.topic_id = t.id
-            where t.workspace_id = $1 and t.user_id = $2 group by t.id`,
-          [o.workspaceId, o.userId],
-        );
-        for (const h of hashes.rows) {
-          const hash = h.contents?.length ? createHash('sha256').update(h.contents.join('\u0000')).digest('hex') : null;
-          await c.query(`update public.topics set content_hash = $2 where id = $1`, [h.id, hash]);
-        }
+        await refreshContentHashes(c, o.userId, o.workspaceId);
         return { topicIds: [...idOf.values()] };
       });
     },

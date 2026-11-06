@@ -268,7 +268,7 @@
       "unreadable_image": "No readable text was found in this photo. Take a sharper, well-lit photo of the page and upload it again.",
       "empty_document": "This file contains no text. Check that it is the file you meant to upload.",
       "damaged_file": "This file could not be opened; it may be damaged. Save it again from the original program and upload it again.",
-      "service_unavailable": "A service we rely on is unavailable right now. Your file is safe; it will be processed again when you upload it later.",
+      "service_unavailable": "A service we rely on is unavailable right now. Your other files are safe. Remove this file and upload it again in a few minutes.",
       "internal": "Something went wrong while reading this file. Remove it and upload it again."
     },
     "transcript": "Transcript",
@@ -358,9 +358,9 @@
       "writing_coach": "Writing questions"
     },
     "agentError": {
-      "invalid_output": "The result did not pass the checks.",
-      "service_unavailable": "The AI service could not be reached.",
-      "internal": "Something went wrong.",
+      "invalid_output": "The result did not pass the checks. Retry this step.",
+      "service_unavailable": "The AI service could not be reached. Retry this step in a few minutes.",
+      "internal": "Something went wrong. Retry this step.",
       "not_started": "Did not start, because an earlier stage did not finish.",
       "quota_exceeded": "The daily search limit is used up. Retry tomorrow."
     },

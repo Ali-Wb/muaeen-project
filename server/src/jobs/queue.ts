@@ -45,8 +45,14 @@ export async function enqueueJob(
   withJob?: (jobId: string) => Promise<void>,
 ): Promise<string> {
   const jobId = await jobs.create({ ...input, steps: JOBS[input.kind].steps });
-  if (withJob) await withJob(jobId);
-  await boss.send(input.kind, { jobId }, { singletonKey: jobId });
+  try {
+    if (withJob) await withJob(jobId);
+    await boss.send(input.kind, { jobId }, { singletonKey: jobId });
+  } catch (err) {
+    // A job that never reached the queue must not stay "queued" (it would block later runs).
+    await jobs.fail(jobId, 'internal', `not queued: ${err instanceof Error ? err.message : String(err)}`);
+    throw err;
+  }
   return jobId;
 }
 

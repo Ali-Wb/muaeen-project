@@ -3,6 +3,8 @@ import type { Pool } from 'pg';
 import type { DocumentItem, RecordingItem, SignedFileLink, UploadRejection } from '@muaeen/shared';
 import type { FileStorage } from '../../adapters/storage';
 import { detectFile } from './fileTypes';
+import { refreshContentHashes } from '../orchestrator/resultStore';
+
 
 /** A refused upload with the reason the student is told (FR-13, NFR-24). */
 export class UploadRejected extends Error {
@@ -133,18 +135,73 @@ export function createMaterialService(pool: Pool, storage: FileStorage) {
     },
 
     /**
-     * Removes a file and everything derived from it (FR-19): the row cascades to
-     * its chunks, transcript segments and explanations; chunk links to topics go
-     * with the chunks. Returns the Storage path to remove, or null if not found.
+     * Removes a file and everything derived from it (FR-19), in one transaction:
+     * its chunks, transcript segments and explanations go by cascade; then the
+     * topics are re-hashed (G5), and a topic left without material loses the
+     * content generated from it (summary, key concepts, glossary terms,
+     * resources, quizzes and writing questions not yet attempted). The
+     * student's own history — attempts and completion marks — is kept (G5); a
+     * topic with no material and no history is deleted, then empty chapters.
+     * Generated glossary terms located in the file go too, and the plan is
+     * marked for regeneration. Returns the Storage path to remove, or null if
+     * the file was not found.
      */
     async remove(userId: string, workspaceId: string, kind: 'document' | 'recording', id: string): Promise<string | null> {
       const table = kind === 'document' ? 'documents' : 'recordings';
-      const r = await pool.query<{ path: string | null }>(
-        `delete from public.${table} where id = $1 and workspace_id = $2 and user_id = $3 returning storage_path as path`,
-        [id, workspaceId, userId],
-      );
-      if (r.rowCount === 0) return null;
-      return r.rows[0]!.path ?? '';
+      const sourceKey = kind === 'document' ? 'documentId' : 'recordingId';
+      const c = await pool.connect();
+      try {
+        await c.query('begin');
+        const before = await c.query<{ id: string }>(`select id from public.topics where workspace_id = $1 and user_id = $2 and content_hash is not null`, [workspaceId, userId]);
+        const r = await c.query<{ path: string | null }>(`delete from public.${table} where id = $1 and workspace_id = $2 and user_id = $3 returning storage_path as path`, [
+          id,
+          workspaceId,
+          userId,
+        ]);
+        if (r.rowCount === 0) {
+          await c.query('rollback');
+          return null;
+        }
+        await refreshContentHashes(c, userId, workspaceId);
+        await c.query(`delete from public.glossary_terms where workspace_id = $1 and user_id = $2 and not is_manual and source_location ->> $3 = $4`, [workspaceId, userId, sourceKey, id]);
+        const emptied = (
+          await c.query<{ id: string }>(`select id from public.topics where id = any($1::uuid[]) and user_id = $2 and content_hash is null`, [before.rows.map((t) => t.id), userId])
+        ).rows.map((t) => t.id);
+        if (emptied.length) {
+          await c.query(`update public.topics set summary_simplified_ar = null, summary_en = null, key_concepts = null, updated_at = now() where id = any($1::uuid[]) and user_id = $2`, [emptied, userId]);
+          for (const t of ['glossary_terms', 'resources', 'topic_generation']) {
+            await c.query(`delete from public.${t} where topic_id = any($1::uuid[]) and user_id = $2${t === 'glossary_terms' ? ' and not is_manual' : ''}`, [emptied, userId]);
+          }
+          await c.query(`delete from public.quizzes z where z.topic_id = any($1::uuid[]) and z.user_id = $2 and not exists (select 1 from public.quiz_attempts a where a.quiz_id = z.id)`, [emptied, userId]);
+          await c.query(
+            `delete from public.writing_questions w where w.topic_id = any($1::uuid[]) and w.user_id = $2 and not exists (select 1 from public.writing_attempts a where a.writing_question_id = w.id)`,
+            [emptied, userId],
+          );
+          // Delete topics with no material and no history, then walk up: a chapter left empty goes too.
+          let candidates = emptied;
+          while (candidates.length) {
+            const gone = await c.query<{ parentId: string | null }>(
+              `delete from public.topics t where t.id = any($1::uuid[]) and t.user_id = $2 and t.content_hash is null and t.completed_at is null
+                 and not exists (select 1 from public.topics k where k.parent_id = t.id)
+                 and not exists (select 1 from public.quizzes z where z.topic_id = t.id)
+                 and not exists (select 1 from public.writing_questions w where w.topic_id = t.id)
+                 and not exists (select 1 from public.glossary_terms g where g.topic_id = t.id)
+               returning t.parent_id as "parentId"`,
+              [candidates, userId],
+            );
+            candidates = [...new Set(gone.rows.map((g) => g.parentId).filter((p): p is string => p !== null))];
+          }
+        }
+        // FR-56: the plan was made with material that has changed.
+        await c.query(`update public.study_configs set updated_at = now() where workspace_id = $1 and user_id = $2`, [workspaceId, userId]);
+        await c.query('commit');
+        return r.rows[0]!.path ?? '';
+      } catch (err) {
+        await c.query('rollback');
+        throw err;
+      } finally {
+        c.release();
+      }
     },
   };
 }

@@ -23,6 +23,24 @@ export interface ProcessingQueue {
 }
 
 export function createProcessingService(pool: Pool, jobs: JobStore, queue: ProcessingQueue) {
+  /**
+   * Runs the check for an active run and the queuing of a new one while holding
+   * a lock on the workspace, so requests that arrive together start one run (FR-57).
+   */
+  async function oneAtATime<T>(workspaceId: string, fn: () => Promise<T>): Promise<T> {
+    const client = await pool.connect();
+    try {
+      await client.query(`select pg_advisory_lock(hashtext('run:' || $1))`, [workspaceId]);
+      try {
+        return await fn();
+      } finally {
+        await client.query(`select pg_advisory_unlock(hashtext('run:' || $1))`, [workspaceId]);
+      }
+    } finally {
+      client.release();
+    }
+  }
+
   return {
     /**
      * "Build study environment" (FR-57), also called after a lecture transcript
@@ -42,19 +60,21 @@ export function createProcessingService(pool: Pool, jobs: JobStore, queue: Proce
       if (row.archived) return { status: 'archived' };
       if (row.material === 0) return { status: 'no_material' };
 
-      const active = await jobs.activeRun(userId, workspaceId, 'process_workspace');
-      if (active) return { status: 'queued', jobId: active };
+      return oneAtATime(workspaceId, async () => {
+        const active = await jobs.activeRun(userId, workspaceId, 'process_workspace');
+        if (active) return { status: 'queued', jobId: active } as const;
 
-      const jobId = await queue.enqueueRun({ userId, workspaceId, kind: 'process_workspace' }, async (runId) => {
-        // FR-58: every agent of the run is visible from the start, waiting.
-        await pool.query(
-          `insert into public.agent_jobs (user_id, workspace_id, run_id, agent, detail)
-           select $1, $2, $3, a, case when a = 'study_planner' then $5::jsonb else '{}'::jsonb end from unnest($4::text[]) a`,
-          [userId, workspaceId, runId, [...RUN_AGENTS], JSON.stringify(today ? { today } : {})],
-        );
+        const jobId = await queue.enqueueRun({ userId, workspaceId, kind: 'process_workspace' }, async (runId) => {
+          // FR-58: every agent of the run is visible from the start, waiting.
+          await pool.query(
+            `insert into public.agent_jobs (user_id, workspace_id, run_id, agent, detail)
+             select $1, $2, $3, a, case when a = 'study_planner' then $5::jsonb else '{}'::jsonb end from unnest($4::text[]) a`,
+            [userId, workspaceId, runId, [...RUN_AGENTS], JSON.stringify(today ? { today } : {})],
+          );
+        });
+        await pool.query(`update public.workspaces set status = 'processing', updated_at = now() where id = $1 and user_id = $2`, [workspaceId, userId]);
+        return { status: 'queued', jobId } as const;
       });
-      await pool.query(`update public.workspaces set status = 'processing', updated_at = now() where id = $1 and user_id = $2`, [workspaceId, userId]);
-      return { status: 'queued', jobId };
     },
 
     /**
@@ -73,17 +93,19 @@ export function createProcessingService(pool: Pool, jobs: JobStore, queue: Proce
       if (row.archived) return { status: 'archived' };
       if (row.topics === 0) return { status: 'no_topics' };
       // A build in progress makes a new plan anyway; a plan job in progress is reused.
-      const active = (await jobs.activeRun(userId, workspaceId, 'process_workspace')) ?? (await jobs.activeRun(userId, workspaceId, 'plan_workspace'));
-      if (active) return { status: 'queued', jobId: active };
-      const jobId = await queue.enqueueRun({ userId, workspaceId, kind: 'plan_workspace' }, async (runId) => {
-        await pool.query(`insert into public.agent_jobs (user_id, workspace_id, run_id, agent, detail) values ($1, $2, $3, 'study_planner', $4)`, [
-          userId,
-          workspaceId,
-          runId,
-          JSON.stringify(today ? { today } : {}),
-        ]);
+      return oneAtATime(workspaceId, async () => {
+        const active = (await jobs.activeRun(userId, workspaceId, 'process_workspace')) ?? (await jobs.activeRun(userId, workspaceId, 'plan_workspace'));
+        if (active) return { status: 'queued', jobId: active } as const;
+        const jobId = await queue.enqueueRun({ userId, workspaceId, kind: 'plan_workspace' }, async (runId) => {
+          await pool.query(`insert into public.agent_jobs (user_id, workspace_id, run_id, agent, detail) values ($1, $2, $3, 'study_planner', $4)`, [
+            userId,
+            workspaceId,
+            runId,
+            JSON.stringify(today ? { today } : {}),
+          ]);
+        });
+        return { status: 'queued', jobId } as const;
       });
-      return { status: 'queued', jobId };
     },
 
     async ownsWorkspace(userId: string, workspaceId: string): Promise<boolean> {

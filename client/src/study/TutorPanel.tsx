@@ -45,7 +45,8 @@ export function TutorPanel({ workspaceId, topic, onOpenLocation }: { workspaceId
   async function ask(e?: FormEvent) {
     e?.preventDefault();
     const q = question.trim();
-    if (q.length < 2 || live) return;
+    // Only one answer streams at a time; after a failed one the student can ask again.
+    if (q.length < 2 || (live && !live.error)) return;
     const c = new AbortController();
     controller.current = c;
     let state: Live = { question: q, ar: [], en: [] };
@@ -68,12 +69,16 @@ export function TutorPanel({ workspaceId, topic, onOpenLocation }: { workspaceId
           } else if (event === 'error') {
             state = { ...state, error: (data as { code: string }).code };
             setLive(state);
+            // The question goes back into the box so it is not lost.
+            setQuestion((current) => current || q);
           }
         },
         c.signal,
       );
     } catch (err) {
+      if (c.signal.aborted) return;
       setLive({ ...state, error: err instanceof ApiError ? err.code : 'internal' });
+      setQuestion((current) => current || q);
     }
   }
 

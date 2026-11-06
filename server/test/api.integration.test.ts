@@ -46,6 +46,7 @@ describe.skipIf(!hasLocalTestDatabase)('API (local PostgreSQL)', () => {
     },
   };
   const enqueued: string[] = [];
+  let queueDown = false;
   let app: ReturnType<typeof createApp>;
   const as = (token: string) => ({
     get: (u: string) => request(app).get(u).set('Authorization', `Bearer ${token}`),
@@ -70,6 +71,7 @@ describe.skipIf(!hasLocalTestDatabase)('API (local PostgreSQL)', () => {
       storage,
       maxUploadBytes: 64 * 1024, // small limit so the too-large case is cheap to test
       enqueue: async (input) => {
+        if (queueDown) throw new Error('queue unavailable');
         const id = await jobs.create({ ...input, steps: ['extract', 'embed', 'finish'] });
         enqueued.push(id);
         return id;
@@ -155,6 +157,18 @@ describe.skipIf(!hasLocalTestDatabase)('API (local PostgreSQL)', () => {
     expect(audioAsDoc.body.error.code).toBe('wrong_kind');
     const big = await as('token-a').post(`/api/workspaces/${wsId}/documents`).attach('file', Buffer.alloc(70 * 1024, 1), 'big.pdf');
     expect([big.status, big.body.error.code, big.body.error.limitMb]).toEqual([413, 'file_too_large', 0]);
+  });
+
+  it('keeps no file when its processing cannot be queued, so the same file can be uploaded again (audit B-2)', async () => {
+    const ws = (await as('token-a').post('/api/workspaces').send({ courseTitle: 'Queue test' })).body.id as string;
+    const pdf = readFileSync(path.join(FIX, 'arabic-pdfkit.pdf'));
+    const before = files.size;
+    queueDown = true;
+    await as('token-a').post(`/api/workspaces/${ws}/documents`).attach('file', pdf, 'q.pdf').expect(500);
+    queueDown = false;
+    expect((await pool.query(`select count(*)::int as n from public.documents where workspace_id = $1`, [ws])).rows[0].n).toBe(0);
+    expect(files.size).toBe(before);
+    await as('token-a').post(`/api/workspaces/${ws}/documents`).attach('file', pdf, 'q.pdf').expect(201);
   });
 
   it('uploads audio as an uploaded recording (FR-12)', async () => {

@@ -56,12 +56,15 @@ export function materialRoutes(deps: MaterialRoutesDeps): Router {
         // Browsers send multipart file names as Latin-1; restore UTF-8 (Arabic file names).
         const originalName = Buffer.from(req.file.originalname, 'latin1').toString('utf8');
         const result = await materials.upload(userId, workspaceId, expected, { originalName, data: req.file.buffer });
-        if (result.kind === 'document') {
-          // G6: extraction and embedding start automatically after each upload.
-          result.item.jobId = await deps.enqueue({ userId, workspaceId, kind: 'ingest_document', subjectId: result.item.id });
-        } else {
-          // FR-22, G6: an uploaded recording is transcribed automatically.
-          result.item.jobId = await deps.enqueue({ userId, workspaceId, kind: 'transcribe_recording', subjectId: result.item.id });
+        try {
+          // G6: extraction and embedding (FR-22: transcription for a recording) start automatically after each upload.
+          const kind = result.kind === 'document' ? 'ingest_document' : 'transcribe_recording';
+          result.item.jobId = await deps.enqueue({ userId, workspaceId, kind, subjectId: result.item.id });
+        } catch (queueError) {
+          // A file whose processing could not be queued is not kept: the student uploads it again.
+          const path = await materials.remove(userId, workspaceId, result.kind, result.item.id);
+          if (path) await deps.storage.remove([path]).catch(() => deps.cleanupLater([path]));
+          throw queueError;
         }
         res.status(201).json(result);
       } catch (e) {
