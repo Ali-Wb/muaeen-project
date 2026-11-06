@@ -3518,3 +3518,9 @@
 .session-today + .session-today {
   margin-top: 8px;
 }
+
+/* FR-50: a hadith quoted in the material — set apart like a verse, in the text face (Amiri Quran is for the Quran). */
+.sacred-inline-hadith .sacred-inline-text {
+  font-family: 'Noto Naskh Arabic Variable', 'Noto Naskh Arabic', serif;
+  font-weight: 600;
+}

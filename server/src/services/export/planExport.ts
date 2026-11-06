@@ -296,7 +296,7 @@ export function planPdf(data: ExportPlanData, lang: ExportLang): Promise<Buffer>
 
 // ---------------------------------------------------------------- iCalendar (RFC 5545)
 
-const escapeText = (s: string) => s.replace(/\\/gu, '\\\\').replace(/;/gu, '\;').replace(/,/gu, '\\,').replace(/\r?\n/gu, '\\n');
+const escapeText = (s: string) => s.replace(/\\/gu, '\\\\').replace(/;/gu, '\\;').replace(/,/gu, '\\,').replace(/\r?\n/gu, '\\n');
 
 /** Folds a content line at 75 octets without splitting a UTF-8 character (RFC 5545 §3.1). */
 export function fold(line: string): string {

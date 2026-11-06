@@ -184,7 +184,8 @@ describe.skipIf(!hasLocalTestDatabase)('plan export (FR-78)', () => {
     expect(events.map((e) => e.startDate.toString())).toEqual(['2026-12-01', '2026-12-02']);
     expect(events.every((e) => e.startDate.isDate && e.uid && e.component.getFirstPropertyValue('dtstamp'))).toBe(true);
     expect(events[0]!.summary).toBe('دراسة 1 س 30 د — أصولُ الفِقْهِ');
-    expect(events[0]!.description).toContain('تعريفُ الفِقْهِ، لغةً واصطلاحًا; and more'); // unescaped back exactly
+    expect(text).toContain('واصطلاحًا\\; and more'); // the semicolon is escaped in the file (RFC 5545 §3.3.11)
+    expect(events[0]!.description).toContain('تعريفُ الفِقْهِ، لغةً واصطلاحًا; and more'); // and read back exactly
     expect(new Set(events.map((e) => e.uid)).size).toBe(2);
   });
 

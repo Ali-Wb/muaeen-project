@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { createSupabaseStorage } from './adapters/storage';
-import { createSupabaseTokenVerifier } from './adapters/supabaseAuth';
+import { createSupabaseAccountAdmin, createSupabaseTokenVerifier } from './adapters/supabaseAuth';
 import { loadConfigOrExit } from './config';
 import { createPool } from './db/pool';
 import { STORAGE_BUCKET } from './db/schema';
@@ -62,6 +62,7 @@ const app = createApp(
   {
     verifier,
     users,
+    accountAdmin: createSupabaseAccountAdmin(config.supabase.url, config.supabase.serviceRoleKey),
     workspaces: createWorkspaceService(pool),
     materials: createMaterialService(pool, storage),
     jobs,
@@ -78,7 +79,8 @@ const app = createApp(
       enqueueAgentRetry: (agentJobId) => enqueueAgentRetry(boss, agentJobId),
     }),
   },
-  { clientDistDir },
+  // NFR-13: HTTPS only in deployment (local development is plain http://localhost).
+  { clientDistDir, requireHttps: process.env.NODE_ENV === 'production' },
 );
 const server = createServer(app);
 attachStreamingGateway(server, {

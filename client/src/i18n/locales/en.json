@@ -35,7 +35,8 @@
     "courses": "Courses",
     "about": "About Mu'een",
     "openMenu": "Open the menu",
-    "menu": "Menu"
+    "menu": "Menu",
+    "account": "Account"
   },
   "account": {
     "signOut": "Sign out"
@@ -156,7 +157,8 @@
     "archived": "Archived courses are read-only. Restore the course first.",
     "no_material": "Upload at least one readable file first.",
     "not_retryable": "This step can no longer be retried. Refresh the page.",
-    "no_topics": "Build the study environment first."
+    "no_topics": "Build the study environment first.",
+    "deleteUnavailable": "Your account could not be deleted right now, and nothing was deleted. Try again in a few minutes."
   },
   "validation": {
     "emailRequired": "Enter your email address.",
@@ -446,7 +448,8 @@
     "verseRef": "{{surah}} {{number}}:{{ayahs}}",
     "versesRef": "{{surah}} {{number}}:{{ayahs}}",
     "quran": "Quran",
-    "fromMaterial": "From your material"
+    "fromMaterial": "From your material",
+    "hadith": "Hadith, as in your material"
   },
   "tree": {
     "studiedOf": "{{done}} of {{total}} topics studied",
@@ -824,5 +827,28 @@
     "pdf": "Download PDF",
     "ics": "Download calendar file (.ics)",
     "failed": "The file could not be made. Try again."
+  },
+  "accountPage": {
+    "title": "Account",
+    "lead": "Your sign-in, your interface language, and deleting your account.",
+    "details": "Your account",
+    "language": "Interface language",
+    "deleteTitle": "Delete your account",
+    "deleteIntro": "Deleting your account removes everything you have in Mu'een:",
+    "deletes": {
+      "courses": "all your courses and their study settings and plans",
+      "files": "every file you uploaded",
+      "recordings": "your lecture recordings and their transcripts",
+      "generated": "the summaries, explanations, glossaries, quizzes and flashcards made for you",
+      "progress": "your quiz attempts, writing practice, tutor conversations and progress",
+      "login": "your sign-in, so you can no longer use this email address to sign in"
+    },
+    "cannotUndo": "This cannot be undone.",
+    "deleteButton": "Delete my account",
+    "confirmTitle": "Delete your account?",
+    "confirmText": "Your courses, files, recordings and everything made from them will be deleted for good.",
+    "typeEmail": "To confirm, type your email address: {{email}}",
+    "confirmButton": "Delete everything",
+    "deleted": "Your account and everything in it have been deleted."
   }
 }

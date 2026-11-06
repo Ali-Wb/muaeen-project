@@ -7,6 +7,10 @@ export interface UserService {
   ensure(userId: string, email: string): Promise<void>;
   getProfile(userId: string): Promise<Profile | null>;
   setInterfaceLanguage(userId: string, lang: InterfaceLanguage): Promise<Profile | null>;
+  /** FR-6: the Storage paths of every file the student uploaded or recorded. */
+  storagePaths(userId: string): Promise<string[]>;
+  /** FR-6: removes the student's data rows (everything cascades from the users row). */
+  deleteData(userId: string): Promise<void>;
 }
 
 const PROFILE_COLUMNS = `id, email, display_name as "displayName", interface_lang as "interfaceLang"`;
@@ -26,6 +30,18 @@ export function createUserService(pool: Pool): UserService {
         [userId, lang],
       );
       return r.rows[0] ?? null;
+    },
+    async storagePaths(userId) {
+      const r = await pool.query<{ path: string }>(
+        `select storage_path as path from public.documents where user_id = $1 and storage_path is not null
+         union all select storage_path from public.recordings where user_id = $1 and storage_path is not null`,
+        [userId],
+      );
+      return r.rows.map((x) => x.path);
+    },
+    async deleteData(userId) {
+      // Workspaces, material, recordings, chunks, generated content, attempts, plans and jobs cascade (FR-6, FR-10).
+      await pool.query(`delete from public.users where id = $1`, [userId]);
     },
   };
 }

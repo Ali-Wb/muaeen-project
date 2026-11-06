@@ -1475,3 +1475,65 @@ h2 {
 .course-schedule-ahead {
   color: var(--positive);
 }
+
+/* ---------------------------------------------------------------- account (FR-6, FR-7) */
+
+.account-page {
+  display: grid;
+  gap: 20px;
+  max-inline-size: 720px;
+}
+
+.account-panel,
+.account-danger {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+
+.account-facts {
+  display: grid;
+  gap: 12px;
+  inline-size: 100%;
+  margin: 0;
+}
+
+.account-facts > div {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.account-facts dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.account-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.account-danger {
+  border-color: #f0c9c5;
+}
+
+.account-danger p {
+  margin: 0;
+}
+
+.delete-list {
+  list-style: disc;
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-inline-start: 20px;
+}
+
+@media (max-width: 640px) {
+  .account-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}

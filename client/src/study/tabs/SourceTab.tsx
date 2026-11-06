@@ -75,7 +75,7 @@ export function SourceTab({ topic, focus }: { topic: TopicDetail; focus: string 
                 <p className="source-place">{placeLabel(c.location, t)}</p>
               )}
               {isArabic(c.content) ? (
-                <ArabicText text={c.content} verses={c.verses} className="source-text" />
+                <ArabicText text={c.content} verses={c.verses} hadith={c.hadith} className="source-text" />
               ) : (
                 <div className="source-text source-text-plain" dir="auto" data-explainable="">
                   {c.content}

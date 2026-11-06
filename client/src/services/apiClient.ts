@@ -151,6 +151,8 @@ export const api = {
   health: () => request<HealthResponse>('GET', '/health'),
   me: () => request<Profile>('GET', '/me'),
   updateMe: (body: UpdateProfileRequest) => request<Profile>('PATCH', '/me', body),
+  /** FR-6: deletes the account and everything in it; `email` confirms it. */
+  deleteAccount: (email: string) => request<void>('DELETE', '/me', { email }),
   limits: () => request<Limits>('GET', '/limits'),
 
   workspaces: () => request<WorkspaceSummary[]>('GET', '/workspaces'),

@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { ServiceUnavailableError } from './errors';
 
 /** The identity proven by a valid Supabase access token. */
 export interface VerifiedUser {
@@ -32,6 +33,22 @@ export function createSupabaseTokenVerifier(supabaseUrl: string, secretKey: stri
       } catch {
         return null;
       }
+    },
+  };
+}
+
+/** Supabase Auth administration (FR-6): only the server, with the secret key, can delete a user. */
+export interface AccountAdmin {
+  deleteUser(userId: string): Promise<void>;
+}
+
+export function createSupabaseAccountAdmin(supabaseUrl: string, secretKey: string): AccountAdmin {
+  const supabase = createClient(supabaseUrl, secretKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+  return {
+    async deleteUser(userId) {
+      const { error } = await supabase.auth.admin.deleteUser(userId);
+      // Already gone (a repeated request) counts as deleted.
+      if (error && error.status !== 404) throw new ServiceUnavailableError('supabase-auth', `delete user failed: ${error.message}`);
     },
   };
 }

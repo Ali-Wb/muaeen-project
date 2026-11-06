@@ -16,6 +16,7 @@ import type {
 import { normaliseArabic } from '../guard/arabicNormalise';
 import type { QuranRepository } from '../guard/quran/quranRepository';
 import { locateVerses } from '../guard/quran/verseSpans';
+import { locateHadith } from '../guard/hadithSpans';
 
 /**
  * The study environment's data (Arch §4.2): the topic tree with completion
@@ -111,7 +112,7 @@ export function createStudyService(pool: Pool, quran: QuranRepository) {
         const location = { ...c.location, value: Number(c.location.value) };
         if (location.to === null || location.to === undefined) delete location.to;
         else location.to = Number(location.to);
-        group.chunks.push({ id: c.id, location, content: c.content, verses: await versesIn(c.content) });
+        group.chunks.push({ id: c.id, location, content: c.content, verses: await versesIn(c.content), hadith: locateHadith(c.content) });
       }
       const resources = await pool.query<TopicResource>(
         `select id, kind, title, url, language, relevance, provider from public.resources where topic_id = $1 and user_id = $2 order by relevance desc, created_at`,

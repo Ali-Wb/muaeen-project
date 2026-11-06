@@ -22,7 +22,8 @@ import { materialRoutes } from '../controllers/materialsController';
 import { exportRoutes } from '../controllers/exportController';
 import { transcriptRoutes } from '../controllers/transcriptController';
 import { quizRoutes, topicPracticeRoutes } from '../controllers/practiceController';
-import { meController } from '../controllers/meController';
+import { deleteMeHandler, meController } from '../controllers/meController';
+import type { AccountAdmin } from '../../adapters/supabaseAuth';
 import { workspaceRoutes } from '../controllers/workspacesController';
 import { requireAuth } from '../middleware/auth';
 import { apiNotFound, errorHandler } from '../middleware/errors';
@@ -43,11 +44,15 @@ export interface AppDependencies {
   onDemand?: OnDemandService;
   transcripts?: TranscriptService;
   practice?: PracticeService;
+  /** FR-6: deleting the Supabase Auth user. */
+  accountAdmin?: AccountAdmin;
 }
 
 export interface AppOptions {
   /** Folder with the built client (client/dist). When present, the API also serves the single-page app. */
   clientDistDir?: string;
+  /** NFR-13: behind the hosting proxy, a plain-HTTP request is redirected to HTTPS and browsers are told to keep using it. */
+  requireHttps?: boolean;
 }
 
 /**
@@ -59,6 +64,15 @@ export function createApp(deps: AppDependencies, options: AppOptions = {}): Expr
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1); // Railway terminates HTTPS in front of the app (NFR-13).
+  if (options.requireHttps) {
+    app.use((req, res, next) => {
+      if (req.secure) {
+        res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+        return next();
+      }
+      res.redirect(308, `https://${req.get('host') ?? ''}${req.originalUrl}`);
+    });
+  }
 
   const api = express.Router();
   api.use(express.json({ limit: '1mb' }));
@@ -71,6 +85,9 @@ export function createApp(deps: AppDependencies, options: AppOptions = {}): Expr
   const me = meController(deps.users);
   api.get('/me', me.get);
   api.patch('/me', me.update);
+  if (deps.accountAdmin && deps.storage) {
+    api.delete('/me', deleteMeHandler(deps.users, { admin: deps.accountAdmin, storage: deps.storage, cleanupLater: deps.cleanupLater ?? (async () => undefined) }));
+  }
   api.get('/limits', (_req, res) => {
     res.json({ maxUploadMb: Math.round((deps.maxUploadBytes ?? 50 * 1024 * 1024) / (1024 * 1024)) });
   });

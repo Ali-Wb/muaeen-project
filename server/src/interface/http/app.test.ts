@@ -25,6 +25,12 @@ function fakeUsers() {
     async getProfile(id) {
       return rows.get(id) ?? null;
     },
+    async storagePaths() {
+      return [];
+    },
+    async deleteData(id) {
+      rows.delete(id);
+    },
     async setInterfaceLanguage(id, lang: InterfaceLanguage) {
       const p = rows.get(id);
       if (!p) return null;
@@ -85,5 +91,19 @@ describe('API app', () => {
       .set('Authorization', 'Bearer valid-token');
     expect(res.status).toBe(404);
     expect(res.body).toEqual({ error: { code: 'not_found', message: 'No such API endpoint' } });
+  });
+});
+
+describe('HTTPS (NFR-13)', () => {
+  const app = () => createApp({ verifier, users: fakeUsers().service }, { requireHttps: true });
+  it('redirects plain HTTP to HTTPS behind the proxy', async () => {
+    const res = await request(app()).get('/api/health?x=1').set('Host', 'muaeen.example').set('X-Forwarded-Proto', 'http');
+    expect(res.status).toBe(308);
+    expect(res.headers.location).toBe('https://muaeen.example/api/health?x=1');
+  });
+  it('serves HTTPS requests and tells the browser to keep using HTTPS', async () => {
+    const res = await request(app()).get('/api/health').set('X-Forwarded-Proto', 'https');
+    expect(res.status).toBe(200);
+    expect(res.headers['strict-transport-security']).toBe('max-age=31536000');
   });
 });

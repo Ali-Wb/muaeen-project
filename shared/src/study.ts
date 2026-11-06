@@ -67,11 +67,18 @@ export interface VerseSpan {
   ayahTo: number;
 }
 
+/** A hadith quoted in the material's own text, shown in the sacred-text style (FR-50). */
+export interface HadithSpan {
+  start: number;
+  end: number;
+}
+
 export interface SourceChunk {
   id: string;
   location: MaterialLocation;
   content: string;
   verses: VerseSpan[];
+  hadith: HadithSpan[];
 }
 
 /** One uploaded file's part of a topic (FR-16, FR-19). */

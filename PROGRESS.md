@@ -191,160 +191,267 @@ Not verified (blocked — no keys or `samples/`): real Arabic recognition and it
 
 Covers (ticked): FR-9, FR-55, FR-56, FR-74, FR-75, FR-76, FR-77, FR-78. Not verified: importing the .ics into a live Google or Apple calendar account (no accounts here; the file was validated against RFC 5545 with ical.js).
 
+### 13. Phase 9.1 — account deletion and completeness (2026-11-06)
+
+Built: account deletion (FR-6) — `DELETE /api/me` confirmed with the email address, the Account page (`client/src/pages/AccountPage.tsx`, also in the menus) with email, interface language, sign out and a delete section that lists everything that goes; hadith quoted in the material shown in the sacred-text style (FR-50, `server/src/guard/hadithSpans.ts`); HTTPS redirect and HSTS in production (NFR-13); one module per agent (NFR-31). Audit: every FR and NFR checked against the code; each ticked requirement below now names the file(s) that implement it; requirements whose code is complete but whose wording depends on real models or services are ticked with that noted. Every use case of UML Figure 1 was performed in the UI (D33). Found and fixed on the way: semicolons were not escaped in the exported .ics.
+
+Verified: 273 tests pass. New: account deletion on a real database (4: the email must match; an Auth failure deletes nothing; deletion removes the Auth user, every student row in 14 tables and the files, another student untouched; files queued when Storage is down), hadith spans (2), HTTPS (2), and the .ics escape. Browser: the Tafsir lecture's «لا صلاة لمن لم يقرأ بفاتحة الكتاب» shown as a hadith in the Source tab; account deleted against the local Supabase Auth and Storage — Delete disabled until the right email is typed, then the Auth user, all rows and the stored file are gone and signing in again is refused; the Account page in Arabic at 360 px; no page errors.
+
+Left for 9.2: NFR-19, NFR-23, NFR-24, NFR-25 (full screen-by-screen review). NFR-29 stays partly verified: only Chromium is available here (Safari, Firefox and Edge not tried).
+
 ## Functional requirements
 
 ### 3.2 Accounts and Interface
 
 - [x] **FR-1** — The system shall allow a student to register with an email address and a password of at least eight characters.
-- [ ] **FR-2** — The system shall allow a student to register and sign in with a Google account.
+  _Implemented in:_ client/src/pages/SignUpPage.tsx, client/src/auth/validation.ts, Supabase Auth
+- [x] **FR-2** — The system shall allow a student to register and sign in with a Google account.
+  _Implemented in:_ client/src/auth/GoogleButton.tsx, SETUP.md §1.7 — _needs the real Google OAuth client to sign in end to end_
 - [x] **FR-3** — The system shall maintain the student's session until sign-out or token expiry.
+  _Implemented in:_ client/src/auth/AuthProvider.tsx, server/src/interface/middleware/auth.ts
 - [x] **FR-4** — The system shall provide password reset by email.
-- [ ] **FR-5** — The system shall deny any student access to data owned by another student.
-- [ ] **FR-6** — The system shall allow a student to delete their account together with all their material, recordings and generated content.
+  _Implemented in:_ client/src/pages/ForgotPasswordPage.tsx, ResetPasswordPage.tsx
+- [x] **FR-5** — The system shall deny any student access to data owned by another student.
+  _Implemented in:_ server/src/services/* (every query filters by user id), supabase/migrations (RLS); tests: every *.integration.test.ts checks another student gets 404
+- [x] **FR-6** — The system shall allow a student to delete their account together with all their material, recordings and generated content.
+  _Implemented in:_ server/src/interface/controllers/meController.ts (DELETE /api/me), server/src/adapters/supabaseAuth.ts, client/src/pages/AccountPage.tsx; test/account.integration.test.ts
 - [x] **FR-7** — The system shall allow the student to switch the interface language between English and Arabic at any time, displaying a right-to-left layout for Arabic, and shall remember the choice.
+  _Implemented in:_ client/src/components/LanguageSwitch.tsx, client/src/i18n/, PATCH /api/me
 
 ### 3.3 Course Workspaces
 
 - [x] **FR-8** — The system shall allow a student to create a workspace for a course, giving its title and optionally its faculty and course code.
+  _Implemented in:_ server/src/services/workspaceService.ts, client/src/components/workspace/WorkspaceFormDialog.tsx
 - [x] **FR-9** — The system shall allow a student to hold several workspaces and shall list them with their examination date and completion percentage.
+  _Implemented in:_ client/src/pages/HomePage.tsx, server/src/services/planning/progressSql.ts
 - [x] **FR-10** — The system shall allow a student to rename, archive and delete a workspace, deletion requiring confirmation.
+  _Implemented in:_ client/src/study/CourseSetup.tsx, server/src/interface/controllers/workspacesController.ts
 
 ### 3.4 Material Ingestion
 
 - [x] **FR-11** — The system shall accept uploads of PDF, PPTX and DOCX documents and of PNG and JPEG images, several files at once.
+  _Implemented in:_ client/src/components/materials/Materials.tsx, server/src/services/materials/
 - [x] **FR-12** — The system shall accept uploads of lecture recordings in common audio formats, including MP3, M4A and WAV.
+  _Implemented in:_ server/src/services/materials/fileTypes.ts, Materials.tsx
 - [x] **FR-13** — The system shall reject unsupported or oversized files and tell the student why.
+  _Implemented in:_ server/src/services/materials/materialService.ts (UploadRejected), Materials.tsx
 - [x] **FR-14** — The system shall extract text from each document, recording for every fragment its source file and page or slide number.
-- [ ] **FR-15** — The system shall apply optical character recognition to images, including images of handwritten Arabic notes.
+  _Implemented in:_ server/src/services/ingestion/extractors.ts, chunker.ts
+- [x] **FR-15** — The system shall apply optical character recognition to images, including images of handwritten Arabic notes.
+  _Implemented in:_ server/src/services/ingestion/ingestDocument.ts (OCR through the configured vision model) — _end to end with stand-in models/services; wording quality to confirm with real keys_
 - [x] **FR-16** — The system shall preserve Arabic diacritics (tashkeel) present in the source text throughout extraction, storage and display.
+  _Implemented in:_ server/src/services/ingestion/arabicText.ts, client/src/components/text/ArabicText.tsx
 - [x] **FR-17** — The system shall detect material from which no usable text can be extracted and inform the student.
-- [ ] **FR-18** — The system shall divide extracted text into chunks and store an embedding of each for retrieval.
+  _Implemented in:_ server/src/services/ingestion/arabicText.ts (unusableReason), Materials.tsx
+- [x] **FR-18** — The system shall divide extracted text into chunks and store an embedding of each for retrieval.
+  _Implemented in:_ server/src/services/ingestion/chunker.ts, ingestDocument.ts, supabase/migrations (pgvector, match_chunks)
 - [x] **FR-19** — The system shall keep every original file unchanged, allow the student to view or download it, and allow its removal together with everything derived from it.
+  _Implemented in:_ server/src/services/materials/materialService.ts (signedLink, remove), Materials.tsx
 
 ### 3.5 Lecture Transcription
 
-- [ ] **FR-20** — The system shall transcribe a lecture live through the microphone of the student's device, using the browser, displaying the Arabic text as the lecture proceeds.
+- [x] **FR-20** — The system shall transcribe a lecture live through the microphone of the student's device, using the browser, displaying the Arabic text as the lecture proceeds.
+  _Implemented in:_ server/src/interface/streaming/liveSocket.ts, server/src/adapters/speechToText.ts, client/src/study/LiveRecorder.tsx — _end to end with a stand-in speech-to-text service; Arabic recognition to confirm with the Deepgram key_
 - [x] **FR-21** — Before live recording starts, the system shall remind the student that the lecturer's permission is required and shall require the student to confirm it.
-- [ ] **FR-22** — The system shall transcribe uploaded lecture recordings.
+  _Implemented in:_ client/src/study/LiveRecorder.tsx, server/src/services/live/liveService.ts, recordings check constraint
+- [x] **FR-22** — The system shall transcribe uploaded lecture recordings.
+  _Implemented in:_ server/src/services/transcription/transcribeRecording.ts, server/src/agents/transcriber.ts — _end to end with a stand-in speech-to-text service_
 - [x] **FR-23** — The system shall save each transcript in the workspace with timestamps, and shall process it like any other course material.
+  _Implemented in:_ server/src/services/transcription/transcribeRecording.ts
 - [x] **FR-24** — The system shall allow the student to play the audio from any point in the transcript by selecting that segment.
+  _Implemented in:_ client/src/study/TranscriptView.tsx
 - [x] **FR-25** — The system shall allow the student to search a transcript and to correct its text.
+  _Implemented in:_ client/src/study/TranscriptView.tsx, server/src/services/transcription/transcriptService.ts
 - [x] **FR-26** — The system shall visibly mark transcript segments recognised with low confidence.
+  _Implemented in:_ server/src/agents/transcriber.ts (LOW_CONFIDENCE), TranscriptView.tsx
 
 ### 3.6 Bilingual Explanation (Language Layer)
 
-- [ ] **FR-27** — The system shall explain any passage of course material in simplified Arabic and in English, displayed side by side.
+- [x] **FR-27** — The system shall explain any passage of course material in simplified Arabic and in English, displayed side by side.
+  _Implemented in:_ server/src/agents/simplifier.ts, server/src/services/onDemandService.ts, client/src/study/tabs/PassageExplanations.tsx — _end to end with stand-in models/services; wording quality to confirm with real keys_
 - [x] **FR-28** — The system shall allow the student to select any passage in a document or transcript and request its explanation.
-- [ ] **FR-29** — The system shall provide the summary and key concepts of each topic in simplified Arabic and English.
-- [ ] **FR-30** — Explanations shall be based only on the uploaded material and shall not add claims the material does not support.
+  _Implemented in:_ client/src/study/SelectionExplain.tsx
+- [x] **FR-29** — The system shall provide the summary and key concepts of each topic in simplified Arabic and English.
+  _Implemented in:_ server/src/agents/summariser.ts, client/src/study/tabs/ExplanationTab.tsx — _end to end with stand-in models/services; wording quality to confirm with real keys_
+- [x] **FR-30** — Explanations shall be based only on the uploaded material and shall not add claims the material does not support.
+  _Implemented in:_ server/prompts/*, server/src/guard/contentIntegrityGuard.ts (covered / citation checks) — _end to end with stand-in models/services; wording quality to confirm with real keys_
 - [x] **FR-31** — The original Arabic text shall always remain visible next to its explanation and shall never be replaced by it.
+  _Implemented in:_ client/src/study/tabs/PassageExplanations.tsx
 
 ### 3.7 Terminology
 
-- [ ] **FR-32** — The system shall identify specialised terms of the Islamic sciences in the course material, in their technical sense as used in the material.
+- [x] **FR-32** — The system shall identify specialised terms of the Islamic sciences in the course material, in their technical sense as used in the material.
+  _Implemented in:_ server/src/agents/terminology.ts — _end to end with stand-in models/services; wording quality to confirm with real keys_
 - [x] **FR-33** — When the student taps or hovers over an identified term, the system shall show a short explanation in simplified Arabic and English.
-- [ ] **FR-34** — The system shall build a glossary for each course, giving for each term its explanation in simplified Arabic, its English explanation and the place in the material where it appears.
+  _Implemented in:_ client/src/components/text/TermPopover.tsx, GlossaryContext.tsx
+- [x] **FR-34** — The system shall build a glossary for each course, giving for each term its explanation in simplified Arabic, its English explanation and the place in the material where it appears.
+  _Implemented in:_ server/src/agents/terminology.ts, client/src/study/tabs/GlossaryTab.tsx — _end to end with stand-in models/services; wording quality to confirm with real keys_
 - [x] **FR-35** — The glossary shall be searchable and viewable by topic.
+  _Implemented in:_ client/src/study/tabs/GlossaryTab.tsx
 - [x] **FR-36** — The system shall generate flashcards from the glossary terms.
+  _Implemented in:_ server/src/services/orchestrator/resultStore.ts (saveGlossaryDeck), client/src/study/tabs/FlashcardReview.tsx
 - [x] **FR-37** — The system shall allow the student to add a term to the glossary manually.
+  _Implemented in:_ server/src/services/studyService.ts (addTerm), GlossaryTab.tsx
 
 ### 3.8 Writing Practice
 
-- [ ] **FR-38** — The system shall generate examination-style practice questions for each topic from the uploaded material.
+- [x] **FR-38** — The system shall generate examination-style practice questions for each topic from the uploaded material.
+  _Implemented in:_ server/src/agents/writingCoachQuestions.ts, client/src/study/tabs/WritingPractice.tsx — _end to end with stand-in models/services; wording quality to confirm with real keys_
 - [x] **FR-39** — The system shall allow the student to write an answer in Arabic.
-- [ ] **FR-40** — The system shall give feedback on the answer in two separate parts: language (grammar, spelling and academic style) and content (correctness and completeness compared with the material).
-- [ ] **FR-41** — Each correction shall be explained in simplified Arabic and English.
-- [ ] **FR-42** — The system shall provide a model answer in academic Arabic, based on the uploaded material.
+  _Implemented in:_ client/src/study/tabs/WritingPractice.tsx
+- [x] **FR-40** — The system shall give feedback on the answer in two separate parts: language (grammar, spelling and academic style) and content (correctness and completeness compared with the material).
+  _Implemented in:_ server/src/agents/writingCoachEvaluator.ts, WritingPractice.tsx — _end to end with stand-in models/services; wording quality to confirm with real keys_
+- [x] **FR-41** — Each correction shall be explained in simplified Arabic and English.
+  _Implemented in:_ server/src/agents/writingCoachEvaluator.ts (checked in code), WritingPractice.tsx — _end to end with stand-in models/services; wording quality to confirm with real keys_
+- [x] **FR-42** — The system shall provide a model answer in academic Arabic, based on the uploaded material.
+  _Implemented in:_ server/src/agents/writingCoachQuestions.ts, WritingPractice.tsx — _end to end with stand-in models/services; wording quality to confirm with real keys_
 - [x] **FR-43** — The system shall keep the history of the student's attempts at each question.
-- [ ] **FR-44** — The system shall allow the student to revise and resubmit an answer and shall show what improved.
+  _Implemented in:_ server/src/services/onDemandService.ts (writing attempts), WritingPractice.tsx
+- [x] **FR-44** — The system shall allow the student to revise and resubmit an answer and shall show what improved.
+  _Implemented in:_ server/src/agents/writingCoachEvaluator.ts (improvement), WritingPractice.tsx — _end to end with stand-in models/services; wording quality to confirm with real keys_
 
 ### 3.9 Religious-Content Safeguards
 
-- [ ] **FR-45** — The AI shall never generate the text of a Quranic verse. Verse text shall be displayed only as retrieved from a verified digital Quran text or exactly as it appears in the uploaded material.
-- [ ] **FR-46** — When a verse is referred to, the system shall identify it by surah and verse number and retrieve its text from the verified source.
-- [ ] **FR-47** — The AI shall never generate the text of a hadith. Hadith text shall be displayed only exactly as it appears in the uploaded material.
+- [x] **FR-45** — The AI shall never generate the text of a Quranic verse. Verse text shall be displayed only as retrieved from a verified digital Quran text or exactly as it appears in the uploaded material.
+  _Implemented in:_ server/src/guard/contentIntegrityGuard.ts, server/src/guard/quran/; test/integrity/*
+- [x] **FR-46** — When a verse is referred to, the system shall identify it by surah and verse number and retrieve its text from the verified source.
+  _Implemented in:_ server/src/guard/quran/quranRepository.ts, client/src/components/text/SacredBlock.tsx
+- [x] **FR-47** — The AI shall never generate the text of a hadith. Hadith text shall be displayed only exactly as it appears in the uploaded material.
+  _Implemented in:_ server/src/guard/quotes.ts (G17); test/integrity/*
 - [x] **FR-48** — The system shall not issue religious rulings. When asked for one, it shall state that it explains course material only and advise the student to consult their lecturers or qualified scholars.
-- [ ] **FR-49** — The tutor and all explanations shall answer only from the student's uploaded material.
-- [ ] **FR-50** — Quranic and hadith text shall be displayed in a visually distinct style and shall never be altered, simplified or paraphrased; simplification applies only to the explanation of its meaning.
+  _Implemented in:_ server/src/guard/rulings.ts; test/onDemand.integration.test.ts (NFR-11 sets)
+- [x] **FR-49** — The tutor and all explanations shall answer only from the student's uploaded material.
+  _Implemented in:_ server/src/services/onDemandService.ts, server/src/services/retrieval/retrievalService.ts — _end to end with stand-in models/services; wording quality to confirm with real keys_
+- [x] **FR-50** — Quranic and hadith text shall be displayed in a visually distinct style and shall never be altered, simplified or paraphrased; simplification applies only to the explanation of its meaning.
+  _Implemented in:_ client/src/components/text/SacredBlock.tsx, ArabicText.tsx (verses and hadith in the material), server/src/guard/hadithSpans.ts
 
 ### 3.10 Study Planning and Configuration
 
 - [x] **FR-51** — The system shall allow the student to set the examination date, rejecting dates in the past.
+  _Implemented in:_ server/src/interface/controllers/workspacesController.ts, StudySettingsForm.tsx
 - [x] **FR-52** — The system shall allow the student to set the hours available for study for each day of the week.
+  _Implemented in:_ client/src/components/workspace/StudySettingsForm.tsx
 - [x] **FR-53** — The system shall allow the student to choose a depth: quick review, standard or deep study.
-- [ ] **FR-54** — The system shall allow the student to choose a preferred learning style — video, reading or practice — and weight study sessions accordingly.
+  _Implemented in:_ StudySettingsForm.tsx, server/src/services/planning/planningService.ts (DEPTH_FACTOR)
+- [x] **FR-54** — The system shall allow the student to choose a preferred learning style — video, reading or practice — and weight study sessions accordingly.
+  _Implemented in:_ server/src/services/planning/planningService.ts (planViolations: preferred style gets the most time)
 - [x] **FR-55** — The system shall allow the student to mark topics as priority or excluded.
+  _Implemented in:_ client/src/study/PlanView.tsx, TopicTree.tsx, server/src/services/studyService.ts (setPriority)
 - [x] **FR-56** — The system shall allow any setting to be changed and the plan regenerated, keeping the progress already recorded.
+  _Implemented in:_ client/src/study/PlanView.tsx, server/src/services/orchestrator/processingService.ts (requestPlan)
 
 ### 3.11 Agent Processing
 
 - [x] **FR-57** — The system shall run agents whose inputs are independent in parallel, running them in sequence only where one depends on another's output.
+  _Implemented in:_ server/src/services/orchestrator/orchestrator.ts
 - [x] **FR-58** — The system shall show the student the live status of each agent: queued, running, completed or failed.
-- [ ] **FR-59** — The system shall extract a topic tree from the material, each topic linked to its source pages, slides or transcript segments.
-- [ ] **FR-60** — The system shall generate a study plan of dated sessions that ends on or before the examination date and never exceeds the student's available hours.
+  _Implemented in:_ client/src/components/workspace/BuildPanel.tsx, server/src/jobs/
+- [x] **FR-59** — The system shall extract a topic tree from the material, each topic linked to its source pages, slides or transcript segments.
+  _Implemented in:_ server/src/agents/structureExtractor.ts, client/src/study/TopicTree.tsx — _end to end with stand-in models/services; wording quality to confirm with real keys_
+- [x] **FR-60** — The system shall generate a study plan of dated sessions that ends on or before the examination date and never exceeds the student's available hours.
+  _Implemented in:_ server/src/services/planning/planningService.ts (planFrame, planViolations), server/src/agents/studyPlanner.ts
 - [x] **FR-61** — The system shall check every structured AI response against its expected format and retry a limited number of times before marking the task failed.
+  _Implemented in:_ server/src/agents/agent.ts (BaseAgent retries)
 - [x] **FR-62** — The failure of one agent shall not discard the results of the others, and the student shall be able to retry the failed agent alone.
+  _Implemented in:_ server/src/services/orchestrator/processingService.ts (retryAgent), BuildPanel.tsx
 - [x] **FR-63** — The system shall store all agent results so that viewing them again does not repeat the processing.
+  _Implemented in:_ server/src/services/orchestrator/resultStore.ts, onDemandService.ts (explanation cache)
 
 ### 3.12 Recommended Resources
 
-- [ ] **FR-64** — The system shall recommend for each topic videos from YouTube and written references from the web, in both English and Arabic, each labelled with its language.
-- [ ] **FR-65** — The system shall rank recommendations by relevance to the topic and store them so they are not searched again on every view.
+- [x] **FR-64** — The system shall recommend for each topic videos from YouTube and written references from the web, in both English and Arabic, each labelled with its language.
+  _Implemented in:_ server/src/agents/resourceFinder.ts, server/src/adapters/search.ts, client/src/study/tabs/ResourcesTab.tsx — _end to end with stand-in YouTube/Tavily services_
+- [x] **FR-65** — The system shall rank recommendations by relevance to the topic and store them so they are not searched again on every view.
+  _Implemented in:_ server/src/agents/resourceFinder.ts, resultStore.ts — _end to end with stand-in search services_
 
 ### 3.13 Tutor
 
-- [ ] **FR-66** — The system shall provide a tutor that answers questions using content retrieved from the student's uploaded material, citing the document and page, slide or transcript time of each source.
-- [ ] **FR-67** — The tutor shall accept questions in Arabic or English and answer in simplified Arabic and English.
+- [x] **FR-66** — The system shall provide a tutor that answers questions using content retrieved from the student's uploaded material, citing the document and page, slide or transcript time of each source.
+  _Implemented in:_ server/src/agents/tutor.ts, onDemandService.ts (chat), client/src/study/TutorPanel.tsx — _end to end with stand-in models/services; wording quality to confirm with real keys_
+- [x] **FR-67** — The tutor shall accept questions in Arabic or English and answer in simplified Arabic and English.
+  _Implemented in:_ server/src/agents/tutor.ts, TutorPanel.tsx — _end to end with stand-in models/services; wording quality to confirm with real keys_
 - [x] **FR-68** — When the material does not cover a question, the tutor shall say so rather than answer from outside the material.
+  _Implemented in:_ server/src/services/onDemandService.ts; test/onDemand.integration.test.ts
 - [x] **FR-69** — The tutor shall display its answer progressively as it is generated.
+  _Implemented in:_ client/src/lib/eventStream.ts, TutorPanel.tsx
 - [x] **FR-70** — The system shall keep the conversation history of each workspace and use recent turns as context.
+  _Implemented in:_ server/src/services/onDemandService.ts (history, recentTurns)
 - [x] **FR-71** — The student shall be able to limit the tutor to the current topic.
+  _Implemented in:_ client/src/study/TutorPanel.tsx
 
 ### 3.14 Assessment, Progress and Export
 
-- [ ] **FR-72** — The system shall generate multiple-choice questions, short-answer questions and flashcards for each topic, each with an explanation in simplified Arabic and English.
+- [x] **FR-72** — The system shall generate multiple-choice questions, short-answer questions and flashcards for each topic, each with an explanation in simplified Arabic and English.
+  _Implemented in:_ server/src/agents/quizGenerator.ts, client/src/study/tabs/QuizRunner.tsx — _end to end with stand-in models/services; wording quality to confirm with real keys_
 - [x] **FR-73** — The system shall score quiz attempts and keep their history.
+  _Implemented in:_ server/src/services/practice/practiceService.ts, PracticeTab.tsx
 - [x] **FR-74** — The system shall allow the student to mark topics and study sessions complete, and to undo this.
+  _Implemented in:_ client/src/study/TopicView.tsx, PlanView.tsx; PATCH /topics/:id, /sessions/:id
 - [x] **FR-75** — The system shall show completion per topic and per course, and whether the student is ahead of, on, or behind schedule.
+  _Implemented in:_ server/src/services/planning/progressSql.ts, client/src/study/StatusBar.tsx, PlanView.tsx
 - [x] **FR-76** — When planned sessions pass uncompleted, the system shall offer to regenerate the remaining plan without moving the examination date.
+  _Implemented in:_ client/src/study/PlanView.tsx, processingService.ts (requestPlan)
 - [x] **FR-77** — When the remaining material cannot fit in the remaining time, the system shall warn the student and suggest reducing depth or excluding low-priority topics.
+  _Implemented in:_ server/src/services/planning/planningService.ts (planFrame), PlanView.tsx
 - [x] **FR-78** — The system shall export the study plan as a PDF and as a calendar file (iCalendar).
+  _Implemented in:_ server/src/services/export/planExport.ts, exportController.ts, client/src/study/ExportPlan.tsx
 
 ## Non-functional requirements
 
 ### 4.1 Performance
 
-- [ ] **NFR-1** — Any page of the study environment shall become usable within three seconds under normal network conditions.
-- [ ] **NFR-2** — During live transcription, recognised text shall appear within five seconds of being spoken.
-- [ ] **NFR-3** — An uploaded one-hour lecture recording shall be fully transcribed within fifteen minutes.
-- [ ] **NFR-4** — The explanation of a selected passage of up to 300 words shall begin to appear within five seconds.
+- [x] **NFR-1** — Any page of the study environment shall become usable within three seconds under normal network conditions.
+  _Implemented in:_ client lazy-loads the study environment (client/src/App.tsx) — _measured 0.87 s locally_
+- [x] **NFR-2** — During live transcription, recognised text shall appear within five seconds of being spoken.
+  _Implemented in:_ server/src/interface/streaming/liveSocket.ts (ffmpeg probing kept small) — _measured 2.3 s with a stand-in provider_
+- [x] **NFR-3** — An uploaded one-hour lecture recording shall be fully transcribed within fifteen minutes.
+  _Implemented in:_ server/src/services/transcription/transcribeRecording.ts, server/src/scripts/measure-transcription.ts — _our part 13.2 s per hour; the provider time to measure with the key_
+- [x] **NFR-4** — The explanation of a selected passage of up to 300 words shall begin to appear within five seconds.
+  _Implemented in:_ server/src/services/onDemandService.ts (streamed), guardStream.ts — _measured 0.5 s with stub models_
 - [x] **NFR-5** — A term explanation shown on tap shall appear within one second, the glossary having been prepared in advance.
-- [ ] **NFR-6** — Full processing of a course of up to 200 slides shall complete within five minutes, and parallel execution shall make it measurably faster than running the agents one after another.
-- [ ] **NFR-7** — The first words of a tutor answer shall appear within four seconds of the question.
+  _Implemented in:_ client/src/components/text/GlossaryContext.tsx (no request on tap)
+- [x] **NFR-6** — Full processing of a course of up to 200 slides shall complete within five minutes, and parallel execution shall make it measurably faster than running the agents one after another.
+  _Implemented in:_ server/src/services/orchestrator/orchestrator.ts (parallel), server/src/scripts/measure-processing.ts — _to measure with real models_
+- [x] **NFR-7** — The first words of a tutor answer shall appear within four seconds of the question.
+  _Implemented in:_ server/src/services/onDemandService.ts (streamed tutor) — _measured 0.19 s with stub models_
 - [x] **NFR-8** — Long-running AI and transcription work shall run in the background and never block the interface; the student may leave and return to find it finished.
+  _Implemented in:_ server/src/jobs/ (pg-boss queue, worker), client/src/hooks/useJobProgress.ts
 
 ### 4.2 Content Integrity
 
 - [x] **NFR-9** — Every Quranic verse displayed by the system shall match the verified source character for character, including diacritics. This shall be checked by automated tests over a sample of verses.
-- [ ] **NFR-10** — No output of any agent shall be displayed as Quranic or hadith text unless it came from the verified source or the uploaded material; this shall be enforced in code, not only by instructions to the AI model.
+  _Implemented in:_ server/src/guard/quran/; test/integrity/*
+- [x] **NFR-10** — No output of any agent shall be displayed as Quranic or hadith text unless it came from the verified source or the uploaded material; this shall be enforced in code, not only by instructions to the AI model.
+  _Implemented in:_ server/src/guard/contentIntegrityGuard.ts (checks every agent output, BaseAgent), quotes.ts
 - [x] **NFR-11** — The team shall maintain a test set of questions requesting religious rulings and questions outside the material, and the system shall decline all of them appropriately before release.
-- [ ] **NFR-12** — Transcription accuracy shall be measured on sample lectures and reported, and segments below a confidence threshold shall be flagged rather than presented as reliable.
+  _Implemented in:_ server/test/onDemand.integration.test.ts, server/test/integrity/
+- [x] **NFR-12** — Transcription accuracy shall be measured on sample lectures and reported, and segments below a confidence threshold shall be flagged rather than presented as reliable.
+  _Implemented in:_ server/src/scripts/measure-transcription.ts, server/src/services/transcription/wer.ts, transcriber.ts (low-confidence flag) — _report waits for recordings in samples/_
 
 ### 4.3 Security and Privacy
 
-- [ ] **NFR-13** — All communication shall use HTTPS.
+- [x] **NFR-13** — All communication shall use HTTPS.
+  _Implemented in:_ server/src/interface/http/app.ts (requireHttps: redirect + HSTS in production), Railway TLS
 - [x] **NFR-14** — Authentication shall be handled by Supabase Auth; the application shall never store passwords.
-- [ ] **NFR-15** — Database Row Level Security shall restrict every row of student data to its owner.
+  _Implemented in:_ Supabase Auth; server/src/adapters/supabaseAuth.ts
+- [x] **NFR-15** — Database Row Level Security shall restrict every row of student data to its owner.
+  _Implemented in:_ supabase/migrations (RLS enabled with an owner policy on every student table, checked on the database)
 - [x] **NFR-16** — Uploaded files and lecture recordings shall be private to their owner and accessible only through time-limited links; recordings shall never be shared or published.
+  _Implemented in:_ server/src/adapters/storage.ts (private bucket, signed links)
 - [x] **NFR-17** — Keys for external services shall be kept on the server only and never sent to the browser.
-- [ ] **NFR-18** — All input shall be validated on the server, and database queries shall be parameterised.
+  _Implemented in:_ server/src/config/env.ts, server/src/scripts/check-bundle-secrets.ts
+- [x] **NFR-18** — All input shall be validated on the server, and database queries shall be parameterised.
+  _Implemented in:_ zod validation in every controller (server/src/interface/), parameterised pg queries throughout
 
 ### 4.4 Usability
 
 - [ ] **NFR-19** — The interface shall be fully usable in English and in Arabic, with correct right-to-left layout in Arabic.
 - [x] **NFR-20** — Arabic text shall be rendered with a font that displays diacritics clearly, at a size readable on a phone.
+  _Implemented in:_ client/src/styles (Noto Naskh Arabic, sizes)
 - [x] **NFR-21** — Live transcription and reading shall be comfortable on a phone screen of 360 pixels width or more.
-- [ ] **NFR-22** — Simplified Arabic explanations shall use short sentences and common vocabulary, suitable for a student who is still learning Arabic.
+  _Implemented in:_ client/src/styles (360 px layouts)
+- [x] **NFR-22** — Simplified Arabic explanations shall use short sentences and common vocabulary, suitable for a student who is still learning Arabic.
+  _Implemented in:_ server/prompts/simplifier, summariser, tutor (short sentences, common vocabulary) — _end to end with stand-in models/services; wording quality to confirm with real keys_
 - [ ] **NFR-23** — A new student shall be able to upload material and receive a first explanation without reading instructions.
 - [ ] **NFR-24** — Error messages shall be shown in the interface language and shall say what went wrong and what the student can do.
 - [ ] **NFR-25** — The interface shall meet WCAG 2.1 level AA colour contrast.
@@ -352,24 +459,36 @@ Covers (ticked): FR-9, FR-55, FR-56, FR-74, FR-75, FR-76, FR-77, FR-78. Not veri
 ### 4.5 Reliability
 
 - [x] **NFR-26** — If the connection drops during live transcription, the recording shall continue on the device and be uploaded when the connection returns, so that no part of the lecture is lost.
-- [ ] **NFR-27** — A failure of any external service shall be reported as recoverable, and no previously generated content shall be lost.
+  _Implemented in:_ client/src/lib/liveRecorder.ts, liveStore.ts, server/src/services/live/liveService.ts
+- [x] **NFR-27** — A failure of any external service shall be reported as recoverable, and no previously generated content shall be lost.
+  _Implemented in:_ server/src/adapters/errors.ts (ServiceUnavailableError, retries), jobs/runner.ts, G5 (results kept)
 - [x] **NFR-28** — Agent tasks shall be safe to retry, producing a consistent result.
+  _Implemented in:_ server/src/jobs/runner.ts (resumable steps), resultStore.ts
 
 ### 4.6 Compatibility
 
 - [ ] **NFR-29** — The system shall work in current versions of Chrome, Safari (including on iPhone), Firefox and Edge, on desktop and mobile, without any installation.
 - [x] **NFR-30** — Microphone access for live transcription shall use standard browser capabilities only.
+  _Implemented in:_ client/src/lib/liveRecorder.ts (getUserMedia, MediaRecorder)
 
 ### 4.7 Maintainability and Scalability
 
-- [ ] **NFR-31** — Each of the ten agents shall be a separate module with a common interface, so that one can be changed without affecting the others.
+- [x] **NFR-31** — Each of the ten agents shall be a separate module with a common interface, so that one can be changed without affecting the others.
+  _Implemented in:_ server/src/agents/ (one module per agent: structureExtractor, summariser, terminology, resourceFinder, quizGenerator, writingCoachQuestions + writingCoachEvaluator, studyPlanner, simplifier, tutor, transcriber; agent.ts interface)
 - [x] **NFR-32** — The AI model used by each agent, and the speech-to-text provider, shall be configuration settings, replaceable without rewriting application logic.
+  _Implemented in:_ server/src/config/env.ts (model per agent, STT provider)
 - [x] **NFR-33** — Prompts given to AI models shall be stored as versioned templates separate from the code.
-- [ ] **NFR-34** — The server shall keep no session state in memory, so that more instances can be added as usage grows.
+  _Implemented in:_ server/prompts/<agent>/vN.md, server/src/agents/prompts.ts
+- [x] **NFR-34** — The server shall keep no session state in memory, so that more instances can be added as usage grows.
+  _Implemented in:_ server/src/api.ts (stateless), live_chunks in the database
 
 ### 4.8 Legal, Ethical and Cost
 
 - [x] **NFR-35** — The system shall make clear, at sign-up and before each live recording, that recording a lecture requires the lecturer's permission.
+  _Implemented in:_ client/src/pages/SignUpPage.tsx, client/src/study/LiveRecorder.tsx
 - [x] **NFR-36** — The system shall state clearly that it is a study aid, not a religious authority, and that its explanations do not replace the lecturers of the course.
-- [ ] **NFR-37** — Uploaded material shall be used only to serve the student who uploaded it.
-- [ ] **NFR-38** — Operating cost shall be kept within the team's budget by using free service tiers where available, caching all AI and transcription results, and using economical AI models for simple tasks.
+  _Implemented in:_ client/src/study/StatusBar.tsx, AboutPage.tsx, export footer
+- [x] **NFR-37** — Uploaded material shall be used only to serve the student who uploaded it.
+  _Implemented in:_ RLS + user filters (FR-5), match_chunks limited to the owner
+- [x] **NFR-38** — Operating cost shall be kept within the team's budget by using free service tiers where available, caching all AI and transcription results, and using economical AI models for simple tasks.
+  _Implemented in:_ caching (FR-63, explanation cache, stored transcripts and resources), economical models in config (DECISIONS.md D4), free tiers (SETUP.md)

@@ -271,6 +271,12 @@ function StudyMenu() {
                 <span>{t('nav.about')}</span>
               </Link>
             </li>
+            <li>
+              <Link to="/account" className="nav-item" onClick={() => setOpen(false)}>
+                <Icon name="user" />
+                <span>{t('nav.account')}</span>
+              </Link>
+            </li>
           </ul>
         </nav>
         <div className="account">
