@@ -35,9 +35,9 @@ export function StatusBar({ progress, planHref = null }: { progress: StudyProgre
         <Icon name="info" size={14} />
         <span className="status-aid-label">{t('status.studyAid')}</span>
       </button>
-      <Dialog open={notice} onClose={() => setNotice(false)} title={t('about.aidTitle')}>
+      <Dialog open={notice} onClose={() => setNotice(false)} title={t('disclaimer.aidTitle')}>
         <p>{t('disclaimer.studyAid')}</p>
-        <p>{t('about.rulings')}</p>
+        <p>{t('disclaimer.rulings')}</p>
       </Dialog>
     </footer>
   );

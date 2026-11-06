@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { richTextToPlain, type Flashcard } from '@muaeen/shared';
 import { RichTextView } from '../../components/text/RichTextView';
@@ -6,35 +6,21 @@ import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
 import { Explanation } from './QuizRunner';
 
-type Filter = 'all' | 'quiz' | 'glossary';
-
 /**
- * Flashcard review (FR-36, FR-72): the topic's flashcards and its glossary
- * flashcards. Tap the card (or press Space) to turn it over; "Still learning"
- * puts it back at the end of the round, "I knew it" takes it out.
+ * Flashcards (FR-36, FR-72): the topic's flashcards and its glossary
+ * flashcards, one at a time. Tap the card (or press Space) to turn it over.
  */
 export function FlashcardReview({ cards, onClose }: { cards: Flashcard[]; onClose(): void }) {
   const { t } = useTranslation();
-  const [filter, setFilter] = useState<Filter>('all');
-  const deck = useMemo(() => cards.filter((c) => filter === 'all' || c.source === filter), [cards, filter]);
-  const [queue, setQueue] = useState<string[]>(() => deck.map((c) => c.id));
-  const [known, setKnown] = useState<string[]>([]);
+  const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
-  const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
-  const card = queue[0] ? byId.get(queue[0]) : undefined;
+  const card = cards[index];
 
-  const start = (ids: string[]) => {
-    setQueue(ids);
-    setKnown([]);
+  const go = (to: number) => {
+    setIndex(to);
     setFlipped(false);
-  };
-  const answer = (knew: boolean) => {
-    if (!card) return;
-    setFlipped(false);
-    setQueue((q) => (knew ? q.slice(1) : [...q.slice(1), q[0]!]));
-    if (knew) setKnown((k) => [...k, card.id]);
-    // The next card takes the focus, so Space turns it straight away.
+    // The new card takes the focus, so Space turns it straight away.
     cardRef.current?.focus({ preventScroll: true });
   };
 
@@ -51,8 +37,6 @@ export function FlashcardReview({ cards, onClose }: { cards: Flashcard[]; onClos
     return () => window.removeEventListener('keydown', onKey);
   }, [card]);
 
-  const counts = { all: cards.length, quiz: cards.filter((c) => c.source === 'quiz').length, glossary: cards.filter((c) => c.source === 'glossary').length };
-
   return (
     <div className="cards">
       <div className="quiz-top">
@@ -61,34 +45,15 @@ export function FlashcardReview({ cards, onClose }: { cards: Flashcard[]; onClos
           <span>{t('cards.close')}</span>
         </button>
         <p className="quiz-progress-label num" aria-live="polite">
-          {t('cards.progress', { known: known.length, total: deck.length })}
+          {t('cards.position', { n: Math.min(index + 1, cards.length), total: cards.length })}
         </p>
       </div>
 
-      {counts.quiz > 0 && counts.glossary > 0 && (
-        <div className="cards-filter" role="group" aria-label={t('cards.which')}>
-          {(['all', 'quiz', 'glossary'] as const).map((f) => (
-            <button
-              key={f}
-              type="button"
-              className="chip"
-              aria-pressed={filter === f}
-              onClick={() => {
-                setFilter(f);
-                start(cards.filter((c) => f === 'all' || c.source === f).map((c) => c.id));
-              }}
-            >
-              {t(`cards.filter.${f}`)} <span className="num">{counts[f]}</span>
-            </button>
-          ))}
-        </div>
-      )}
-
       <div className="quiz-progress" aria-hidden="true">
-        <span style={{ inlineSize: `${deck.length ? (known.length / deck.length) * 100 : 0}%` }} />
+        <span style={{ inlineSize: `${cards.length ? ((index + 1) / cards.length) * 100 : 0}%` }} />
       </div>
 
-      {card ? (
+      {card && (
         <>
           <div
             ref={cardRef}
@@ -127,27 +92,20 @@ export function FlashcardReview({ cards, onClose }: { cards: Flashcard[]; onClos
             </div>
           </div>
           <div className="cards-actions">
-            <Button variant="secondary" disabled={!flipped} onClick={() => answer(false)}>
-              {t('cards.again')}
+            <Button variant="secondary" disabled={index === 0} onClick={() => go(index - 1)}>
+              {t('cards.previous')}
             </Button>
-            <Button variant="primary" disabled={!flipped} icon={<Icon name="check" />} onClick={() => answer(true)}>
-              {t('cards.knew')}
-            </Button>
+            {index + 1 < cards.length ? (
+              <Button variant="primary" onClick={() => go(index + 1)}>
+                {t('cards.next')}
+              </Button>
+            ) : (
+              <Button variant="primary" onClick={onClose}>
+                {t('quiz.backToPractice')}
+              </Button>
+            )}
           </div>
-          {!flipped && <p className="field-hint cards-tip">{t('cards.turnFirst')}</p>}
         </>
-      ) : (
-        <div className="cards-done">
-          <p className="quiz-result-score num">{t('cards.done', { count: deck.length })}</p>
-          <div className="quiz-nav">
-            <Button variant="primary" icon={<Icon name="replay" />} onClick={() => start(deck.map((c) => c.id))}>
-              {t('cards.restart')}
-            </Button>
-            <Button variant="ghost" onClick={onClose}>
-              {t('quiz.backToPractice')}
-            </Button>
-          </div>
-        </div>
       )}
     </div>
   );

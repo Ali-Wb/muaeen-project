@@ -162,8 +162,8 @@ describe.skipIf(!hasLocalTestDatabase)('On-demand agents (local PostgreSQL)', { 
     const again = parseSse((await as('token-a').post(`/api/workspaces/${ids.ws}/explain`).send({ passage: `  ${passage} ` })).text);
     expect((again.end as ExplainEnd).cached).toBe(true);
     expect(calls.simplifier.length).toBe(before); // no model call
-    const list = await as('token-a').get(`/api/topics/${ids.topic}/explanations`);
-    expect(list.body).toHaveLength(1);
+    // Stored once (FR-63).
+    expect(Number((await pool.query(`select count(*) from public.explanations where workspace_id = $1`, [ids.ws])).rows[0].count)).toBe(1);
   });
 
   it('a verse in an explanation is the verified text (FR-45, FR-50)', async () => {
@@ -178,7 +178,6 @@ describe.skipIf(!hasLocalTestDatabase)('On-demand agents (local PostgreSQL)', { 
     expect((await as('token-a').post(`/api/workspaces/${ids.ws}/explain`).send({ passage: '' })).status).toBe(400);
     expect((await as('token-a').post(`/api/workspaces/${ids.ws}/explain`).send({ passage: 'نص', extra: 1 })).status).toBe(400);
     expect((await as('token-b').post(`/api/workspaces/${ids.ws}/explain`).send({ passage: 'الفقه' })).status).toBe(404);
-    expect((await as('token-b').get(`/api/topics/${ids.topic}/explanations`)).status).toBe(404);
     expect((await as('token-b').post(`/api/workspaces/${ids.ws}/chat`).send({ question: 'ما الفقه؟' })).status).toBe(404);
     expect((await as('token-b').get(`/api/workspaces/${ids.ws}/chat`)).status).toBe(404);
   });

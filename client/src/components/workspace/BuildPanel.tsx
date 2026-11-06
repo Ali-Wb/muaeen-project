@@ -13,7 +13,7 @@ import { formatMinutes } from '../../lib/format';
 
 const KNOWN_RUN_ERRORS = ['structure_failed', 'plan_failed', 'no_material', 'service_unavailable', 'internal'];
 const KNOWN_AGENT_ERRORS = ['invalid_output', 'service_unavailable', 'quota_exceeded', 'internal', 'not_started'];
-const KNOWN_API_ERRORS = ['archived', 'no_material', 'no_topics', 'not_retryable', 'network', 'rate_limited'];
+const KNOWN_API_ERRORS = ['no_material', 'no_topics', 'not_retryable', 'network', 'rate_limited'];
 const RUN_KINDS = new Set(['process_workspace', 'plan_workspace']);
 
 /**
@@ -77,19 +77,19 @@ export function BuildPanel({ workspace }: { workspace: WorkspaceSummary }) {
           <p className="field-hint build-explain">{t(`build.explain.${status}`)}</p>
         </div>
         {!building && (
-          <Button variant={workspace.status === 'ready' ? 'secondary' : 'primary'} loading={build.isPending} disabled={active || workspace.archived || !usable} onClick={() => build.mutate()} aria-describedby="build-why">
+          <Button variant={workspace.status === 'ready' ? 'secondary' : 'primary'} loading={build.isPending} disabled={active || !usable} onClick={() => build.mutate()} aria-describedby="build-why">
             {label}
           </Button>
         )}
       </div>
-      {!building && (workspace.archived || !usable || reading) && (
+      {!building && (!usable || reading) && (
         <p id="build-why" className="field-hint">
-          {workspace.archived ? t('build.archived') : !usable ? t('build.needsMaterial') : t('build.waitUploads')}
+          {!usable ? t('build.needsMaterial') : t('build.waitUploads')}
         </p>
       )}
       {error && <Notice tone="error">{error}</Notice>}
       <PlanStatus workspace={workspace} busy={active} onStarted={reload} onError={apiError} />
-      {run && <RunDetails run={run} archived={workspace.archived} onRetried={reload} onError={apiError} />}
+      {run && <RunDetails run={run} onRetried={reload} onError={apiError} />}
     </section>
   );
 }
@@ -113,7 +113,9 @@ function PlanStatus({ workspace, busy, onStarted, onError }: { workspace: Worksp
   });
   const p: PlanSummary | null | undefined = plan.data;
   if (!p) return null;
-  const notFit = p.unscheduledTopics.length > 0;
+  // FR-51: the plan runs up to the exam; without an exam date there is nothing to fit.
+  const noExam = !workspace.examDate;
+  const notFit = !noExam && p.unscheduledTopics.length > 0;
   const nudge = p.settingsChanged || p.missedSessions > 0 || notFit;
   return (
     <div className="plan-status">
@@ -124,13 +126,14 @@ function PlanStatus({ workspace, busy, onStarted, onError }: { workspace: Worksp
             <bdi>{t('plan.summary', { version: p.version, count: p.sessionCount, hours: formatMinutes(p.totalMinutes) })}</bdi>
           </span>
         </div>
-        <Button variant={nudge ? 'primary' : 'secondary'} loading={regenerate.isPending} disabled={busy || workspace.archived} onClick={() => regenerate.mutate()}>
+        <Button variant={nudge ? 'primary' : 'secondary'} loading={regenerate.isPending} disabled={busy} onClick={() => regenerate.mutate()}>
           {t('plan.regenerate')}
         </Button>
       </div>
       {busy && <p className="field-hint">{t('plan.regenerating')}</p>}
       {!busy && p.settingsChanged && <Notice tone="info">{t('plan.settingsChanged')}</Notice>}
       {!busy && p.missedSessions > 0 && <Notice tone="info">{t('plan.missed', { count: p.missedSessions })}</Notice>}
+      {noExam && <Notice tone="info" title={t('plan.noExamTitle')}>{t('plan.noExamText')}</Notice>}
       {notFit && (
         <Notice tone="warning" title={t(p.availableMinutes === 0 ? 'plan.noHoursTitle' : 'plan.notFitTitle')}>
           <p>
@@ -152,7 +155,7 @@ function PlanStatus({ workspace, busy, onStarted, onError }: { workspace: Worksp
   );
 }
 
-function RunDetails({ run, archived, onRetried, onError }: { run: JobState; archived: boolean; onRetried(): void; onError(err: unknown): void }) {
+function RunDetails({ run, onRetried, onError }: { run: JobState; onRetried(): void; onError(err: unknown): void }) {
   const { t } = useTranslation();
   const agents = run.agents ?? [];
   return (
@@ -167,7 +170,7 @@ function RunDetails({ run, archived, onRetried, onError }: { run: JobState; arch
       {agents.length > 0 && (
         <ul className="agent-list" aria-label={t('build.agentsTitle')}>
           {agents.map((a) => (
-            <AgentRow key={a.id} agent={a} archived={archived} onRetried={onRetried} onError={onError} />
+            <AgentRow key={a.id} agent={a} onRetried={onRetried} onError={onError} />
           ))}
         </ul>
       )}
@@ -175,7 +178,7 @@ function RunDetails({ run, archived, onRetried, onError }: { run: JobState; arch
   );
 }
 
-function AgentRow({ agent, archived, onRetried, onError }: { agent: AgentJobState; archived: boolean; onRetried(): void; onError(err: unknown): void }) {
+function AgentRow({ agent, onRetried, onError }: { agent: AgentJobState; onRetried(): void; onError(err: unknown): void }) {
   const { t } = useTranslation();
   const toast = useToast();
   const name = t(`build.agent.${agent.agent}`);
@@ -187,7 +190,7 @@ function AgentRow({ agent, archived, onRetried, onError }: { agent: AgentJobStat
     },
     onError,
   });
-  const retryable = agent.status === 'failed' && agent.errorCode !== 'not_started' && !archived;
+  const retryable = agent.status === 'failed' && agent.errorCode !== 'not_started';
   return (
     <li className={`agent-row agent-${agent.status}`}>
       <span className="agent-mark" aria-hidden="true">

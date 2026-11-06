@@ -126,9 +126,10 @@ describe('Planning service', () => {
     expect(check(i)).toEqual([]);
   });
 
-  it('plans four weeks when no exam date is set, and never before today', () => {
-    const i = input({ examDate: null });
-    expect(planFrame(i).days).toHaveLength(28);
+  it('plans nothing without an exam date (the plan runs up to the exam, FR-51), and never before today', () => {
+    const none = planFrame(input({ examDate: null }));
+    expect([none.days.length, none.toSchedule.length, none.availableMinutes]).toEqual([0, 0, 0]);
+    const i = input({});
     const past = [{ date: addDays(TODAY, -1), minutes: 30, topicIds: ['a'], activities: { reading: 30, video: 0, practice: 0 } }];
     expect(check(i, [...packPlan(planFrame(i), 'reading'), ...past]).join()).toContain('before today');
   });

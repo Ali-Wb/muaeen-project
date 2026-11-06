@@ -218,7 +218,7 @@ describe.skipIf(!hasLocalTestDatabase)('API (local PostgreSQL)', () => {
 
   it('streams job progress, starting with the current state, and ends when done (FR-58, NFR-8)', async () => {
     const jobs = createJobStore(pool);
-    const jobId = await jobs.create({ userId: A.id, workspaceId: wsId, kind: 'demo', subjectId: null, steps: ['one', 'two'] });
+    const jobId = await jobs.create({ userId: A.id, workspaceId: wsId, kind: 'plan_workspace', subjectId: null, steps: ['one', 'two'] });
     const server = app.listen(0);
     const port = (server.address() as AddressInfo).port;
     const events: Array<{ event: string; data: { status: string; steps?: Array<{ status: string }> } }> = [];
@@ -259,8 +259,8 @@ describe.skipIf(!hasLocalTestDatabase)('API (local PostgreSQL)', () => {
       },
       crashed: false,
     };
-    await runJob(jobs, 'demo', handler, jobId, 0).catch(() => undefined);
-    await runJob(jobs, 'demo', handler, jobId, 1);
+    await runJob(jobs, 'plan_workspace', handler, jobId, 0).catch(() => undefined);
+    await runJob(jobs, 'plan_workspace', handler, jobId, 1);
     await done;
     server.close();
     expect(calls).toBe(1); // step one was not run again after the crash (NFR-28)

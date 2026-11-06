@@ -39,7 +39,7 @@ export class StudyPlanner extends BaseAgent<PlannerInput, PlanOutput> {
     return {
       today: data.today,
       lastDay: f.lastDay,
-      examDate: data.examDate ?? 'not set (the plan covers four weeks)',
+      examDate: data.examDate ?? 'not set',
       depth: DEPTH_WORDS[data.depth],
       learningStyle: data.learningStyle,
       days: f.days.filter((d) => d.minutes > 0).map((d) => `${d.date}: ${d.minutes}`).join('\n') || '(no free time)',

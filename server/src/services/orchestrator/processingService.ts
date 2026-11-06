@@ -11,7 +11,6 @@ import { RUN_AGENTS } from './orchestrator';
 export type ProcessingRequest =
   | { status: 'queued'; jobId: string }
   | { status: 'not_found' }
-  | { status: 'archived' }
   | { status: 'no_material' };
 
 export type RetryRequest = { status: 'queued'; jobId: string } | { status: 'not_found' } | { status: 'not_retryable' };
@@ -48,16 +47,14 @@ export function createProcessingService(pool: Pool, jobs: JobStore, queue: Proce
      * pressing twice does not start two runs.
      */
     async requestProcessing(userId: string, workspaceId: string, today?: string): Promise<ProcessingRequest> {
-      const ws = await pool.query<{ archived: boolean; material: number }>(
-        `select w.archived,
-                (select count(*)::int from public.documents d where d.workspace_id = w.id and d.extraction_status not in ('failed', 'no_text'))
+      const ws = await pool.query<{ material: number }>(
+        `select (select count(*)::int from public.documents d where d.workspace_id = w.id and d.extraction_status not in ('failed', 'no_text'))
                 + (select count(*)::int from public.recordings r where r.workspace_id = w.id and r.transcription_status <> 'failed') as material
            from public.workspaces w where w.id = $1 and w.user_id = $2`,
         [workspaceId, userId],
       );
       const row = ws.rows[0];
       if (!row) return { status: 'not_found' };
-      if (row.archived) return { status: 'archived' };
       if (row.material === 0) return { status: 'no_material' };
 
       return oneAtATime(workspaceId, async () => {
@@ -83,14 +80,13 @@ export function createProcessingService(pool: Pool, jobs: JobStore, queue: Proce
      * recorded progress is kept. Needs the topic tree of an earlier build.
      */
     async requestPlan(userId: string, workspaceId: string, today?: string): Promise<ProcessingRequest | { status: 'no_topics' }> {
-      const ws = await pool.query<{ archived: boolean; topics: number }>(
-        `select w.archived, (select count(*)::int from public.topics t where t.workspace_id = w.id and t.content_hash is not null) as topics
+      const ws = await pool.query<{ topics: number }>(
+        `select (select count(*)::int from public.topics t where t.workspace_id = w.id and t.content_hash is not null) as topics
            from public.workspaces w where w.id = $1 and w.user_id = $2`,
         [workspaceId, userId],
       );
       const row = ws.rows[0];
       if (!row) return { status: 'not_found' };
-      if (row.archived) return { status: 'archived' };
       if (row.topics === 0) return { status: 'no_topics' };
       // A build in progress makes a new plan anyway; a plan job in progress is reused.
       return oneAtATime(workspaceId, async () => {

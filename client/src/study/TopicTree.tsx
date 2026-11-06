@@ -14,13 +14,11 @@ export function TopicTree({
   selectedId,
   onSelect,
   workspaceId,
-  readOnly = false,
 }: {
   topics: TopicNode[];
   selectedId: string | null;
   onSelect(id: string): void;
   workspaceId: string;
-  readOnly?: boolean;
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -89,7 +87,7 @@ export function TopicTree({
                     </span>
                   )}
                 </button>
-                {!readOnly && <PriorityPicker topic={node} disabled={false} onChanged={changed} compact />}
+                <PriorityPicker topic={node} onChanged={changed} compact />
                 {open && render(kids, depth + 1)}
               </li>
             );
@@ -126,7 +124,7 @@ export function TopicTree({
                   </span>
                 )}
               </button>
-              {!readOnly && <PriorityPicker topic={node} disabled={false} onChanged={changed} compact />}
+              <PriorityPicker topic={node} onChanged={changed} compact />
             </li>
           );
         })}

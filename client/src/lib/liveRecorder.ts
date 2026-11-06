@@ -37,7 +37,7 @@ const MIME_CANDIDATES = ['audio/webm;codecs=opus', 'audio/mp4;codecs=mp4a.40.2',
 const ACK_TIMEOUT_MS = 10_000;
 const MAX_BACKOFF_MS = 10_000;
 /** Errors after which trying again cannot help. */
-const FINAL_ERRORS: LiveErrorCode[] = ['not_found', 'archived', 'permission_required', 'bad_format', 'missing_chunks'];
+const FINAL_ERRORS: LiveErrorCode[] = ['not_found', 'permission_required', 'bad_format', 'missing_chunks'];
 
 export function pickMimeType(): string | null {
   if (typeof MediaRecorder === 'undefined') return null;

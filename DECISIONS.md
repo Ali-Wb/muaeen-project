@@ -147,7 +147,7 @@ All IDs verified on https://openrouter.ai/api/v1/models on 2026-11-04; all suppo
 - pg-boss queues per job kind with `heartbeatSeconds: 10`, `retryLimit: 3`, exponential backoff. A worker killed mid-job stops sending heartbeats and the job is retried by another worker; tested by `kill -9` during a step — attempt 2 resumed after the completed steps and finished.
 - Failure codes: `JobFailure` (e.g. FR-17 reasons) and non-retryable provider errors fail at once; others retry, then fail with `service_unavailable` or `internal`. The document row gets `no_text` or `failed` with the code, translated in the client.
 - `GET /api/jobs/:id/stream` (SSE) reads the row every second and sends `state` when it changes, starting with the current state, then `end`; any API instance can serve it and a reconnect simply starts again. The client reads it with `fetch` streaming (EventSource cannot send the Authorization header) and reconnects with backoff. Safari supports fetch streaming since 14.1; not tested here (no WebKit in this environment).
-- `npm run job:demo -- <workspace id>` queues a ~20 s, five-step test job.
+- (The ~20 s demo job used to check the progress display was removed in the final audit: not in the requirements.)
 - Storage files left behind when removal fails right after a deletion are queued on an internal `storage_cleanup` queue.
 
 ## D20 — Workspaces and uploads
@@ -198,7 +198,7 @@ All IDs verified on https://openrouter.ai/api/v1/models on 2026-11-04; all suppo
 
 ## D26 — Planning service and plan regeneration (FR-54..FR-56, FR-60, FR-76, FR-77, G18)
 
-- `services/planning/planningService.ts` is deterministic: it lists the free minutes of every day from the student's today to the exam (four weeks without an exam date; minutes of sessions already completed today are taken off), the time of each remaining topic at the chosen depth, and what fits: priority topics first, then teaching order; a topic that does not fit is skipped and a later smaller one may still fit (FR-77). The agent gets this frame and only arranges the sessions.
+- `services/planning/planningService.ts` is deterministic: it lists the free minutes of every day from the student's today to the exam (no days without an exam date; minutes of sessions already completed today are taken off), the time of each remaining topic at the chosen depth, and what fits: priority topics first, then teaching order; a topic that does not fit is skipped and a later smaller one may still fit (FR-77). The agent gets this frame and only arranges the sessions.
 - Every plan is checked: dates from today to the last day; per-day total ≤ that day's free minutes; activities add up to the session; no unknown, excluded or completed topic; every topic that fits is scheduled and the sessions give at least the minutes they need; no other topic starts before all priority topics have started; the preferred learning style gets the most minutes (FR-54). Any violation is invalid output and the agent is asked again with the reasons.
 - The planner studies leaf topics with material (a chapter is studied through its topics). "Today" is the student's date sent with the request (`X-Time-Zone`), stored with the planner's job.
 - A plan stores what it needed and what was available and the topics left out; the course page warns and suggests a lighter depth, more hours or excluding low-priority topics (FR-77). If nothing can be scheduled, no model is called.
@@ -299,3 +299,17 @@ All IDs verified on https://openrouter.ai/api/v1/models on 2026-11-04; all suppo
 - **FR-45/FR-50, verses in the material.** The Source tab and transcripts show the material's own words; a passage that matches a verse (D-guard thresholds) is shown in the sacred style with its reference, exactly as the material has it (FR-45 allows "exactly as it appears in the uploaded material"). A typo in a slide, or a recognition error in a transcript, stays the student's material and is not replaced; transcript words recognised with low confidence are flagged (FR-26). Text written by a model never reaches the student as a verse except as the verified text (Guard checks 2–3).
 - **FR-47, hadith detection.** Hadith in the material are recognised by an attribution to the Prophet ﷺ close before a quotation, or a collection named after it (D33). A hadith quoted without either is shown as ordinary text (never altered either way); model output keeps only Arabic quotations found verbatim in the cited material (G17).
 - **UML Figure 3, saved exchanges.** The figure ends a ruling request or a "not covered" question with the fixed reply. Both the question and that reply are also saved in the chat history, because FR-70 keeps the conversation of the workspace; the reply itself is exactly the fixed one.
+
+## D39 — Additions removed (final audit, owner's decision)
+The owner decided that nothing outside the requirements document stays. Removed:
+- the demo job (migration 0018);
+- the About page and the "page not found" page: an unknown address, or a course that is not the student's, leads to the course list; NFR-36's statement stays on sign-up and behind the status bar's study-aid button;
+- the Background work panel (each file, build and plan shows its own progress, NFR-8);
+- typing the email to delete the account (a plain confirmation, FR-6);
+- flashcard rounds ("I knew it / still learning") and the card-source filter: cards are shown one by one with previous/next (FR-36, FR-72);
+- the one-click "switch to quick review" and the jump to priorities from the "does not fit" warning, which still suggests both (FR-77);
+- the list of earlier explanations: the Explanation tab shows the passage just explained, and the same passage is answered from the store (FR-63);
+- next/previous between transcript matches: search highlights the matches, gives their number, and Enter shows the first (FR-25);
+- archived courses being read-only: archiving files a course under Archived and nothing else (FR-10);
+- the four-week plan without an exam date: the plan runs up to the exam (FR-51), and without one the student is asked to set it.
+Kept as developer tooling, not product (owner's decision): stub mode (`USE_STUB_AGENTS`) and the verify/measure scripts.

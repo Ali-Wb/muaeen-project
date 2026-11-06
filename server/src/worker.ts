@@ -3,7 +3,6 @@ import { createSupabaseStorage } from './adapters/storage';
 import { loadConfigOrExit } from './config';
 import { createPool } from './db/pool';
 import { STORAGE_BUCKET } from './db/schema';
-import { demoHandler } from './jobs/demoJob';
 import { STORAGE_CLEANUP_QUEUE } from './jobs/definitions';
 import { createJobStore } from './jobs/jobStore';
 import { enqueueAgentRetry, enqueueJob, startQueue } from './jobs/queue';
@@ -69,7 +68,6 @@ await registerWorkers(boss, jobs, {
     embeddingModel: config.models.embedding,
     requestProcessing: (userId, workspaceId) => processing.requestProcessing(userId, workspaceId),
   }),
-  demo: demoHandler,
 });
 await registerAgentRetryWorker(boss, pool, jobs, orchestrator);
 await boss.work<{ paths: string[] }>(STORAGE_CLEANUP_QUEUE, async ([job]) => {

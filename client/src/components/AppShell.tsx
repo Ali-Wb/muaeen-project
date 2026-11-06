@@ -11,7 +11,6 @@ import { Wordmark } from './Wordmark';
 
 const NAV: Array<{ to: string; key: string; icon: IconName }> = [
   { to: '/', key: 'nav.courses', icon: 'book' },
-  { to: '/about', key: 'nav.about', icon: 'info' },
   { to: '/account', key: 'nav.account', icon: 'user' },
 ];
 

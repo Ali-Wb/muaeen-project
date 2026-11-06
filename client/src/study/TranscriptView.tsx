@@ -44,10 +44,8 @@ export function TranscriptView({
   });
   const player = usePlayer(workspaceId, recordingId);
   const [query, setQuery] = useState('');
-  const [current, setCurrent] = useState(0);
   const listRef = useRef<HTMLOListElement>(null);
   const followRef = useRef(true);
-  const jumped = useRef(false);
 
   const segments = useMemo(() => transcript.data?.segments ?? [], [transcript.data]);
   const matches = useMemo(() => {
@@ -78,13 +76,11 @@ export function TranscriptView({
     if (playing && player.playing && followRef.current) scrollTo(playing);
   }, [playing, player.playing, scrollTo]);
 
-  const goMatch = (i: number) => {
+  // FR-25: Enter brings the first match into view.
+  const showFirstMatch = () => {
     if (!matches.length) return;
-    const n = (i + matches.length) % matches.length;
-    setCurrent(n);
-    jumped.current = true;
     followRef.current = false;
-    scrollTo(matches[n]!);
+    scrollTo(matches[0]!);
   };
 
   if (transcript.isError) {
@@ -137,35 +133,19 @@ export function TranscriptView({
                   value={query}
                   placeholder={t('transcript.search')}
                   dir="auto"
-                  onChange={(e) => {
-                    setQuery(e.target.value);
-                    setCurrent(0);
-                    jumped.current = false;
-                  }}
+                  onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       e.preventDefault();
-                      // The first Enter shows the first match; the next ones move on.
-                      goMatch(e.shiftKey ? current - 1 : jumped.current ? current + 1 : current);
-                      jumped.current = true;
+                      showFirstMatch();
                     }
                   }}
                 />
               </label>
               {norm(query).length >= 2 && (
-                <>
-                  <span className="search-count num" aria-live="polite">
-                    {matches.length ? t('transcript.matchOf', { n: current + 1, count: matches.length }) : t('transcript.noMatches')}
-                  </span>
-                  <span className="search-nav">
-                    <button type="button" className="icon-button" aria-label={t('transcript.previousMatch')} disabled={!matches.length} onClick={() => goMatch(current - 1)}>
-                      <Icon name="chevron" size={14} />
-                    </button>
-                    <button type="button" className="icon-button search-next" aria-label={t('transcript.nextMatch')} disabled={!matches.length} onClick={() => goMatch(current + 1)}>
-                      <Icon name="chevron" size={14} />
-                    </button>
-                  </span>
-                </>
+                <span className="search-count num" aria-live="polite">
+                  {matches.length ? t('transcript.matches', { count: matches.length }) : t('transcript.noMatches')}
+                </span>
               )}
             </div>
           </div>
@@ -184,7 +164,6 @@ export function TranscriptView({
                 segment={s}
                 playing={s.id === playing}
                 match={matchSet.has(s.id)}
-                currentMatch={matches[current] === s.id}
                 onPlay={() => {
                   followRef.current = true;
                   void player.playFrom(s.start);
@@ -210,14 +189,12 @@ function Segment({
   segment: s,
   playing,
   match,
-  currentMatch,
   onPlay,
 }: {
   recordingId: string;
   segment: TranscriptSegmentItem;
   playing: boolean;
   match: boolean;
-  currentMatch: boolean;
   onPlay(): void;
 }) {
   const { t } = useTranslation();
@@ -249,7 +226,7 @@ function Segment({
     }
   }
 
-  const cls = ['transcript-row', playing && 'segment-playing', match && 'segment-match', currentMatch && 'segment-match-current', s.lowConfidence && 'segment-uncertain'].filter(Boolean).join(' ');
+  const cls = ['transcript-row', playing && 'segment-playing', match && 'segment-match', s.lowConfidence && 'segment-uncertain'].filter(Boolean).join(' ');
   return (
     <li id={`seg-${s.id}`} className={cls} data-chunk-id={s.chunkId ?? undefined}>
       <button type="button" className="segment-time num" onClick={onPlay} aria-label={t('transcript.playFrom', { time: clock(s.start) })}>

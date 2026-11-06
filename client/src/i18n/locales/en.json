@@ -34,7 +34,6 @@
   "nav": {
     "label": "Main",
     "courses": "Courses",
-    "about": "About Mu'een",
     "openMenu": "Open the menu",
     "menu": "Menu",
     "account": "Account"
@@ -89,7 +88,9 @@
   },
   "disclaimer": {
     "recording": "Recording a lecture requires the lecturer's permission. You are responsible for asking for it before you record.",
-    "studyAid": "Mu'een is a study aid, not a religious authority. It explains your course material and does not replace the lecturers of your course."
+    "studyAid": "Mu'een is a study aid, not a religious authority. It explains your course material and does not replace the lecturers of your course.",
+    "aidTitle": "A study aid",
+    "rulings": "Mu'een does not give religious rulings. For a ruling, ask your lecturers or qualified scholars."
   },
   "forgot": {
     "title": "Reset your password",
@@ -135,29 +136,12 @@
     "completion": "Completed",
     "daysLeft_zero": "today"
   },
-  "about": {
-    "title": "About Mu'een",
-    "lead": "Mu'een (مُعين, \"the one who assists\") helps international students of the Islamic sciences understand course material taught in Arabic.",
-    "aidTitle": "A study aid",
-    "rulings": "Mu'een does not give religious rulings. For a ruling, ask your lecturers or qualified scholars.",
-    "recordingTitle": "Recording lectures",
-    "quranTitle": "Quran text",
-    "quranText": "Mu'een never lets the AI write the text of a Quranic verse. Every verse is shown exactly as in a verified digital Quran text.",
-    "quranSource": "Quran text: Tanzil Quran Text (Uthmani, version 1.1), © 2007–2026",
-    "quranLicence": ", licensed under Creative Commons Attribution 3.0. Used verbatim, without changes."
-  },
-  "notFound": {
-    "title": "Page not found",
-    "lead": "There is nothing at this address.",
-    "back": "Go to your courses"
-  },
   "errors": {
     "not_found": "We could not find what you asked for.",
     "bad_request": "The request was not valid. Check what you entered and try again.",
     "unauthorized": "Your session has ended. Sign in again to continue.",
     "internal": "Something went wrong on our side. Try again in a moment.",
     "network": "We could not reach the server. Check your connection and try again.",
-    "archived": "Archived courses are read-only. Restore the course first.",
     "no_material": "Upload at least one readable file first.",
     "not_retryable": "This step can no longer be retried. Refresh the page.",
     "no_topics": "Build the study environment first.",
@@ -289,25 +273,16 @@
     }
   },
   "jobs": {
-    "title": "Background work",
     "kind": {
       "ingest_document": "Reading a file",
       "transcribe_recording": "Transcribing a recording",
       "process_workspace": "Building the study environment",
-      "demo": "Test job",
       "plan_workspace": "Making a new study plan"
     },
     "step": {
       "ingest_document": {
         "extract": "Extract the text",
         "embed": "Prepare it for search",
-        "finish": "Finish"
-      },
-      "demo": {
-        "prepare": "Prepare",
-        "read": "Read",
-        "think": "Think",
-        "write": "Write",
         "finish": "Finish"
       },
       "process_workspace": {
@@ -330,8 +305,7 @@
       "running": "Running",
       "completed": "Completed",
       "failed": "Failed"
-    },
-    "retrying": "Retrying (attempt {{attempt}})"
+    }
   },
   "build": {
     "title": "Study environment",
@@ -353,7 +327,6 @@
     "started": "Building started. You can leave this page.",
     "needsMaterial": "Upload at least one readable file first.",
     "waitUploads": "Files are still being read. You can start now; the build waits for them.",
-    "archived": "Archived courses are read-only. Restore the course to build it.",
     "lastRun": "Latest build",
     "agentsTitle": "Parts of the study environment",
     "agent": {
@@ -402,7 +375,9 @@
     "hoursOnly": "{{h}} h",
     "minutesOnly": "{{m}} min",
     "noHoursTitle": "No study time is set",
-    "noHours": "The material needs {{needed}}, but no study hours are set for any day before the exam. Set your hours in Study settings, then regenerate the plan. These topics are waiting:"
+    "noHours": "The material needs {{needed}}, but no study hours are set for any day before the exam. Set your hours in Study settings, then regenerate the plan. These topics are waiting:",
+    "noExamTitle": "No exam date",
+    "noExamText": "The plan runs from today up to your exam. Set the exam date in Study settings, then regenerate the plan."
   },
   "setup": {
     "title": "Course setup",
@@ -658,7 +633,6 @@
     "empty": "Nothing was recorded, so nothing was saved.",
     "failed": {
       "not_found": "This recording or its course no longer exists, so it cannot be saved.",
-      "archived": "This course is archived. Restore it in the course setup before recording.",
       "permission_required": "The lecturer's permission was not confirmed, so the recording was not started.",
       "bad_format": "This browser's audio format cannot be used. Try a current version of Chrome or Safari.",
       "missing_chunks": "Part of the recording was lost on this device, so it could not be saved in full.",
@@ -695,10 +669,7 @@
       "failed": "This recording could not be transcribed. The reason is shown with it in the course material."
     },
     "search": "Search the transcript",
-    "matchOf": "{{n}} of {{count}}",
     "noMatches": "No matches",
-    "previousMatch": "Previous match",
-    "nextMatch": "Next match",
     "uncertain": "Uncertain",
     "uncertainHint": "marks passages the speech recognition was not sure of. Listen to them and correct the text if needed.",
     "corrected": "Corrected",
@@ -712,7 +683,9 @@
     "play": "Play",
     "pause": "Pause",
     "back10": "Back 10 seconds",
-    "position": "Position in the recording"
+    "position": "Position in the recording",
+    "matches_one": "{{count}} match",
+    "matches_other": "{{count}} matches"
   },
   "quiz": {
     "title": "Quiz",
@@ -769,24 +742,14 @@
     "fromGlossary_other": "{{count}} from the glossary",
     "review": "Review the flashcards",
     "close": "Leave the review",
-    "progress": "{{known}} of {{total}} known",
-    "which": "Which cards",
-    "filter": {
-      "all": "All",
-      "quiz": "Topic cards",
-      "glossary": "Glossary terms"
-    },
     "termLabel": "Term",
     "frontLabel": "Question",
     "tapToTurn": "Tap to turn the card",
     "showBack": "Turn the card to see the answer",
     "showFront": "Turn the card back",
-    "again": "Still learning",
-    "knew": "I knew it",
-    "turnFirst": "Turn the card, then say whether you knew it.",
-    "done_one": "You know the card.",
-    "done_other": "You know all {{count}} cards.",
-    "restart": "Review them again"
+    "position": "Card {{n}} of {{total}}",
+    "previous": "Previous",
+    "next": "Next card"
   },
   "planView": {
     "short": "Plan",
@@ -794,7 +757,7 @@
     "open": "Open Plan & settings",
     "settingsMoved": "Your exam date, study hours, depth and learning style are with your study plan, so you can change them and regenerate the plan in one place.",
     "exam": "Exam",
-    "noExam": "No exam date — the plan covers the next 4 weeks",
+    "noExam": "No exam date set",
     "completion": "Completed",
     "schedule": "Schedule",
     "daysLeft_one": "{{count}} day left",
@@ -809,9 +772,6 @@
     "changedTitle": "Your settings changed after this plan was made",
     "changedText": "Regenerate the plan to use them. Completed sessions and topics are kept.",
     "notFitSuggest": "To fit more, study at a lighter depth, or exclude low-priority topics below; then regenerate the plan.",
-    "useQuickReview": "Switch to quick review",
-    "excludeTopics": "Choose topics to exclude",
-    "depthChanged": "Depth set to quick review. Regenerate the plan to use it.",
     "sessionsTitle": "Study sessions",
     "noSessions": "This plan has no sessions: every topic is completed or excluded, or there is no study time before the exam.",
     "noneLeft": "No sessions are left before the exam.",
@@ -861,7 +821,6 @@
     "deleteButton": "Delete my account",
     "confirmTitle": "Delete your account?",
     "confirmText": "Your courses, files, recordings and everything made from them will be deleted for good.",
-    "typeEmail": "To confirm, type your email address: {{email}}",
     "confirmButton": "Delete everything",
     "deleted": "Your account and everything in it have been deleted."
   },

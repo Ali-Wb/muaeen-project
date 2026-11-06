@@ -20,7 +20,7 @@ export function liveMime(mime: string): LiveMime | null {
 
 export type OpenResult =
   | { status: 'ok'; recordingId: string; workspaceId: string; mime: LiveMime; maxSeq: number; storedBytes: number }
-  | { status: 'not_found' | 'archived' | 'permission_required' | 'already_saved' | 'bad_format' };
+  | { status: 'not_found' | 'permission_required' | 'already_saved' | 'bad_format' };
 
 export type FinishResult = { status: 'saved'; jobId: string } | { status: 'not_found' | 'empty' } | { status: 'missing_chunks'; missing: number[] };
 
@@ -61,9 +61,8 @@ export function createLiveService({ pool, storage, enqueue }: LiveDeps) {
     async open(userId: string, input: { workspaceId: string; recordingId?: string | null; mime: string; permissionConfirmed: boolean; fileName: string }): Promise<OpenResult> {
       const mime = liveMime(input.mime);
       if (!mime) return { status: 'bad_format' };
-      const ws = await pool.query<{ archived: boolean }>(`select archived from public.workspaces where id = $1 and user_id = $2`, [input.workspaceId, userId]);
+      const ws = await pool.query(`select 1 from public.workspaces where id = $1 and user_id = $2`, [input.workspaceId, userId]);
       if (!ws.rows[0]) return { status: 'not_found' };
-      if (ws.rows[0].archived) return { status: 'archived' };
       if (input.recordingId) {
         const r = await pool.query<{ saved: boolean; mime: string | null }>(
           `select storage_path is not null as saved, live_mime_type as mime from public.recordings

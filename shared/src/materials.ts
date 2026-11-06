@@ -54,7 +54,7 @@ export interface SignedFileLink {
   disposition: 'inline' | 'attachment';
 }
 
-export type JobKind = 'ingest_document' | 'transcribe_recording' | 'process_workspace' | 'plan_workspace' | 'demo';
+export type JobKind = 'ingest_document' | 'transcribe_recording' | 'process_workspace' | 'plan_workspace';
 export type JobStatus = 'queued' | 'running' | 'completed' | 'failed';
 
 export interface JobStep {

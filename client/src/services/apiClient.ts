@@ -20,7 +20,6 @@ import type {
   GlossaryEntry,
   AddTermRequest,
   ChatMessage,
-  PassageExplanation,
   WritingAttempt,
   WritingQuestionDetail,
   WritingQuestionSummary,
@@ -154,7 +153,7 @@ export const api = {
   me: () => request<Profile>('GET', '/me'),
   updateMe: (body: UpdateProfileRequest) => request<Profile>('PATCH', '/me', body),
   /** FR-6: deletes the account and everything in it; `email` confirms it. */
-  deleteAccount: (email: string) => request<void>('DELETE', '/me', { email }),
+  deleteAccount: () => request<void>('DELETE', '/me'),
   limits: () => request<Limits>('GET', '/limits'),
 
   workspaces: () => request<WorkspaceSummary[]>('GET', '/workspaces'),
@@ -195,7 +194,6 @@ export const api = {
   /** FR-37, G8. */
   addTerm: (id: string, body: AddTermRequest) => request<GlossaryEntry>('POST', `/workspaces/${id}/glossary`, body),
   /** FR-27: explanations already made for a topic's passages. */
-  explanations: (topicId: string) => request<PassageExplanation[]>('GET', `/topics/${topicId}/explanations`),
   /** FR-70: the course's conversation with the tutor. */
   chatHistory: (id: string) => request<ChatMessage[]>('GET', `/workspaces/${id}/chat`),
   /** FR-38..FR-44: writing practice. */

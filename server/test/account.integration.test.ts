@@ -8,7 +8,7 @@ import { createApp } from '../src/interface/http/app';
 import { createUserService } from '../src/services/userService';
 
 /**
- * FR-6: deleting an account, confirmed with the email address, deletes the
+ * FR-6: deleting an account deletes the
  * Auth user and with it every row of the student's data, then their files;
  * another student's data is untouched; a failure deletes nothing.
  */
@@ -59,7 +59,7 @@ describe.skipIf(!hasLocalTestDatabase)('account deletion (local PostgreSQL)', ()
     await pool.query(`insert into public.study_sessions (user_id, workspace_id, plan_id, scheduled_date, duration_minutes) values ($1, $2, $3, current_date, 30)`, [u.id, ws, plan]);
     await pool.query(`insert into public.glossary_terms (user_id, workspace_id, term) values ($1, $2, 'مصطلح')`, [u.id, ws]);
     await pool.query(`insert into public.chat_messages (user_id, workspace_id, role, content) values ($1, $2, 'student', '{}')`, [u.id, ws]);
-    await pool.query(`insert into public.jobs (user_id, workspace_id, kind) values ($1, $2, 'demo')`, [u.id, ws]);
+    await pool.query(`insert into public.jobs (user_id, workspace_id, kind) values ($1, $2, 'plan_workspace')`, [u.id, ws]);
   }
 
   beforeAll(async () => {
@@ -74,15 +74,9 @@ describe.skipIf(!hasLocalTestDatabase)('account deletion (local PostgreSQL)', ()
     await db?.drop();
   });
 
-  it('needs the student to type their own email', async () => {
-    await request(app()).delete('/api/me').set('Authorization', 'Bearer token-a').send({ email: 'b@example.edu' }).expect(400);
-    await request(app()).delete('/api/me').set('Authorization', 'Bearer token-a').send({}).expect(400);
-    expect(Object.values(await count(A.id)).every((n) => n > 0)).toBe(true);
-  });
-
   it('a failure at Supabase Auth deletes nothing', async () => {
     failAuth = true;
-    const res = await request(app()).delete('/api/me').set('Authorization', 'Bearer token-a').send({ email: 'a@example.edu' }).expect(503);
+    const res = await request(app()).delete('/api/me').set('Authorization', 'Bearer token-a').expect(503);
     expect(res.body.error.code).toBe('service_unavailable');
     failAuth = false;
     expect(Object.values(await count(A.id)).every((n) => n > 0)).toBe(true);
@@ -91,7 +85,7 @@ describe.skipIf(!hasLocalTestDatabase)('account deletion (local PostgreSQL)', ()
 
   it('deletes the Auth user, every row of the student and their files; another student keeps everything (FR-6)', async () => {
     const before = await count(B.id);
-    await request(app()).delete('/api/me').set('Authorization', 'Bearer token-a').send({ email: 'a@example.edu' }).expect(204);
+    await request(app()).delete('/api/me').set('Authorization', 'Bearer token-a').expect(204);
     expect((await db.client.query(`select count(*)::int as n from auth.users where id = $1`, [A.id])).rows[0].n).toBe(0);
     expect((await pool.query(`select count(*)::int as n from public.users where id = $1`, [A.id])).rows[0].n).toBe(0);
     expect(Object.values(await count(A.id)).every((n) => n === 0)).toBe(true);
@@ -101,7 +95,7 @@ describe.skipIf(!hasLocalTestDatabase)('account deletion (local PostgreSQL)', ()
 
   it('files that Storage cannot remove now are queued for removal', async () => {
     storageDown = true;
-    await request(app()).delete('/api/me').set('Authorization', 'Bearer token-b').send({ email: 'B@EXAMPLE.edu' }).expect(204);
+    await request(app()).delete('/api/me').set('Authorization', 'Bearer token-b').expect(204);
     expect(later.flat()).toHaveLength(2);
     expect(Object.values(await count(B.id)).every((n) => n === 0)).toBe(true);
   });

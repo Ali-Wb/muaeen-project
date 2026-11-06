@@ -146,13 +146,6 @@ export function createOnDemandService(pool: Pool, retrieval: RetrievalService, a
     },
 
     /** The explanations made for a topic, newest first. */
-    async explanations(userId: string, topicId: string): Promise<PassageExplanation[] | null> {
-      const t = await pool.query(`select 1 from public.topics where id = $1 and user_id = $2`, [topicId, userId]);
-      if (t.rowCount !== 1) return null;
-      const rows = (await pool.query<PassageExplanation>(`select ${explanationRow} from public.explanations where topic_id = $1 and user_id = $2 order by created_at desc`, [topicId, userId])).rows;
-      return Promise.all(rows.map(withVerses));
-    },
-
     // ------------------------------------------------------------ The tutor (UML Figure 3, Arch §9.4; FR-48, FR-66..FR-71)
 
     async chat(userId: string, workspaceId: string, req: { question: string; topicId?: string | null }, send: Send, signal?: AbortSignal): Promise<void> {

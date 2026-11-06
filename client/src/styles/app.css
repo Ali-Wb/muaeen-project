@@ -955,8 +955,7 @@ h2 {
 }
 
 .upload-list,
-.material-list,
-.job-list {
+.material-list {
   display: grid;
 }
 
@@ -1154,28 +1153,6 @@ h2 {
 .step-dot-failed {
   border-color: var(--negative);
   background: var(--negative);
-}
-
-.job-row {
-  display: grid;
-  gap: 8px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--rule);
-}
-
-.job-row:last-child {
-  border-bottom: 0;
-}
-
-.job-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
-
-.job-name {
-  font-weight: 500;
 }
 
 /* Settings */

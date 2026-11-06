@@ -48,7 +48,7 @@ export function PlanView({ workspace, topics, progress }: { workspace: Workspace
       setJobId(r.jobId);
       toast.show(t('plan.started'));
     },
-    onError: (err) => toast.show(t(err instanceof ApiError && ['archived', 'rate_limited'].includes(err.code) ? `errors.${err.code}` : 'errors.internal'), 'error'),
+    onError: (err) => toast.show(t(err instanceof ApiError && err.code === 'rate_limited' ? `errors.${err.code}` : 'errors.internal'), 'error'),
   });
   const busy = !!running && (!job || job.status === 'queued' || job.status === 'running');
 
@@ -102,14 +102,14 @@ export function PlanView({ workspace, topics, progress }: { workspace: Workspace
         <PlanAlerts plan={p ?? null} workspace={workspace} busy={busy} starting={regenerate.isPending} onRegenerate={() => regenerate.mutate()} />
       )}
 
-      {p && <Sessions plan={p} today={today} workspaceId={id} archived={workspace.archived} onChanged={refresh} />}
+      {p && <Sessions plan={p} today={today} workspaceId={id} onChanged={refresh} />}
 
       <section className="panel" aria-labelledby="priorities-title">
         <h3 id="priorities-title" className="panel-title">
           {t('planView.prioritiesTitle')}
         </h3>
         <p className="field-hint">{t('planView.prioritiesHint')}</p>
-        <Priorities topics={topics} disabled={workspace.archived} onChanged={refresh} />
+        <Priorities topics={topics} onChanged={refresh} />
       </section>
 
       <section className="panel" aria-labelledby="settings-title" id="settings">
@@ -138,31 +138,24 @@ function PlanAlerts({
   onRegenerate(): void;
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const toast = useToast();
-  const lighter = useMutation({
-    mutationFn: async () => {
-      const c = await api.studyConfig(workspace.id);
-      return api.saveStudyConfig(workspace.id, { ...c, depth: 'quick_review' });
-    },
-    onSuccess: (saved) => {
-      queryClient.setQueryData(['config', workspace.id], saved);
-      void queryClient.invalidateQueries({ queryKey: ['plan', workspace.id] });
-      toast.show(t('planView.depthChanged'));
-    },
-    onError: () => toast.show(t('errors.internal'), 'error'),
-  });
   const regenerateButton = (label: string) => (
-    <Button variant="primary" icon={<Icon name="replay" />} loading={starting} disabled={busy || workspace.archived} onClick={onRegenerate}>
+    <Button variant="primary" icon={<Icon name="replay" />} loading={starting} disabled={busy} onClick={onRegenerate}>
       {label}
     </Button>
   );
   if (!p) {
     return <Notice tone="info">{t('planView.none')}</Notice>;
   }
-  const notFit = p.unscheduledTopics.length > 0;
+  // FR-51: the plan runs up to the exam; without an exam date there is nothing to fit.
+  const noExam = !workspace.examDate;
+  const notFit = !noExam && p.unscheduledTopics.length > 0;
   return (
     <div className="plan-alerts">
+      {noExam && (
+        <Notice tone="info" title={t('plan.noExamTitle')}>
+          <p>{t('plan.noExamText')}</p>
+        </Notice>
+      )}
       {busy && (
         <Notice tone="info">
           <p>{t('plan.regenerating')}</p>
@@ -198,20 +191,12 @@ function PlanAlerts({
             ))}
           </ul>
           <p>{t('planView.notFitSuggest')}</p>
-          <div className="plan-alert-actions">
-            <Button variant="secondary" loading={lighter.isPending} disabled={workspace.archived} onClick={() => lighter.mutate()}>
-              {t('planView.useQuickReview')}
-            </Button>
-            <a className="button button-ghost" href="#priorities-title">
-              {t('planView.excludeTopics')}
-            </a>
-          </div>
         </Notice>
       )}
       <p className="plan-meta-line">
         {t('plan.summary', { version: p.version, count: p.sessionCount, hours: formatMinutes(p.totalMinutes) })}
         {!busy && !p.missedSessions && !p.settingsChanged && (
-          <button type="button" className="link-button" disabled={workspace.archived || starting} onClick={onRegenerate}>
+          <button type="button" className="link-button" disabled={starting} onClick={onRegenerate}>
             {t('plan.regenerate')}
           </button>
         )}
@@ -224,13 +209,11 @@ function Sessions({
   plan,
   today,
   workspaceId,
-  archived,
   onChanged,
 }: {
   plan: PlanSummary;
   today: string;
   workspaceId: string;
-  archived: boolean;
   onChanged(): void;
 }) {
   const { t } = useTranslation();
@@ -249,7 +232,7 @@ function Sessions({
           <summary>{t('planView.earlier', { count: past.length })}</summary>
           <ol className="session-list">
             {past.map((s) => (
-              <SessionRow key={s.id} session={s} today={today} workspaceId={workspaceId} archived={archived} onChanged={onChanged} />
+              <SessionRow key={s.id} session={s} today={today} workspaceId={workspaceId} onChanged={onChanged} />
             ))}
           </ol>
         </details>
@@ -257,7 +240,7 @@ function Sessions({
       {coming.length > 0 ? (
         <ol className="session-list">
           {coming.map((s) => (
-            <SessionRow key={s.id} session={s} today={today} workspaceId={workspaceId} archived={archived} onChanged={onChanged} />
+            <SessionRow key={s.id} session={s} today={today} workspaceId={workspaceId} onChanged={onChanged} />
           ))}
         </ol>
       ) : (
@@ -287,13 +270,11 @@ function SessionRow({
   session: s,
   today,
   workspaceId,
-  archived,
   onChanged,
 }: {
   session: PlanSessionItem;
   today: string;
   workspaceId: string;
-  archived: boolean;
   onChanged(): void;
 }) {
   const { t } = useTranslation();
@@ -346,7 +327,6 @@ function SessionRow({
         <input
           type="checkbox"
           checked={checked}
-          disabled={archived}
           onChange={(e) => {
             setPending(e.target.checked);
             toggle.mutate(e.target.checked);
@@ -375,7 +355,7 @@ function ActivityBar({ activities, total }: { activities: PlanSessionItem['activ
 }
 
 /** FR-55: every chapter and topic as priority, normal or excluded. */
-function Priorities({ topics, disabled, onChanged }: { topics: TopicNode[]; disabled: boolean; onChanged(): void }) {
+function Priorities({ topics, onChanged }: { topics: TopicNode[]; onChanged(): void }) {
   const { t } = useTranslation();
   const ordered = useMemo(() => {
     const kids = new Map<string | null, TopicNode[]>();
@@ -393,7 +373,7 @@ function Priorities({ topics, disabled, onChanged }: { topics: TopicNode[]; disa
           <span className="priority-title">
             <bdi>{node.title}</bdi>
           </span>
-          <PriorityPicker topic={node} disabled={disabled} onChanged={onChanged} />
+          <PriorityPicker topic={node} onChanged={onChanged} />
         </li>
       ))}
     </ul>

@@ -8,7 +8,6 @@ import { Button } from '../components/ui/Button';
 import { Dialog } from '../components/ui/Dialog';
 import { Icon } from '../components/ui/Icon';
 import { Notice } from '../components/ui/Notice';
-import { TextField } from '../components/ui/TextField';
 import { useToast } from '../components/ui/Toast';
 import { supabase } from '../lib/supabase';
 import { ApiError, api } from '../services/apiClient';
@@ -80,26 +79,24 @@ export function AccountPage() {
         </Button>
       </section>
 
-      <DeleteAccountDialog open={deleting} email={profile.data?.email ?? ''} onClose={() => setDeleting(false)} />
+      <DeleteAccountDialog open={deleting} onClose={() => setDeleting(false)} />
     </div>
   );
 }
 
-/** FR-6: the student confirms by typing their email address. */
-function DeleteAccountDialog({ open, email, onClose }: { open: boolean; email: string; onClose(): void }) {
+/** FR-6: the student confirms the deletion. */
+function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose(): void }) {
   const { t } = useTranslation();
   const toast = useToast();
   const navigate = useNavigate();
-  const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const matches = typed.trim().toLowerCase() === email.toLowerCase() && email !== '';
 
   async function confirm() {
     setBusy(true);
     setError(null);
     try {
-      await api.deleteAccount(typed.trim());
+      await api.deleteAccount();
       // The account no longer exists on the server: end the session on this device only.
       await supabase.auth.signOut({ scope: 'local' });
       toast.show(t('accountPage.deleted'));
@@ -115,7 +112,6 @@ function DeleteAccountDialog({ open, email, onClose }: { open: boolean; email: s
       open={open}
       onClose={() => {
         if (busy) return;
-        setTyped('');
         setError(null);
         onClose();
       }}
@@ -125,23 +121,16 @@ function DeleteAccountDialog({ open, email, onClose }: { open: boolean; email: s
         className="dialog-body"
         onSubmit={(e) => {
           e.preventDefault();
-          if (matches && !busy) void confirm();
+          if (!busy) void confirm();
         }}
       >
         <p>{t('accountPage.confirmText')}</p>
-        <TextField
-          label={t('accountPage.typeEmail', { email })}
-          type="email"
-          autoComplete="off"
-          value={typed}
-          onChange={(e) => setTyped(e.target.value)}
-        />
         {error && <Notice tone="error">{error}</Notice>}
         <div className="dialog-actions">
           <Button variant="secondary" onClick={onClose} disabled={busy}>
             {t('common.cancel')}
           </Button>
-          <Button type="submit" variant="danger" loading={busy} disabled={!matches}>
+          <Button type="submit" variant="danger" loading={busy}>
             {t('accountPage.confirmButton')}
           </Button>
         </div>

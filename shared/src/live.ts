@@ -22,7 +22,6 @@ export type LiveClientMessage =
 export type LiveErrorCode =
   | 'unauthorized'
   | 'not_found'
-  | 'archived'
   | 'permission_required'
   | 'already_saved'
   | 'bad_format'

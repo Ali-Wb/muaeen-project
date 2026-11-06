@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import type { JobState, WorkspaceSummary } from '@muaeen/shared';
+import type { WorkspaceSummary } from '@muaeen/shared';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { JobProgress } from '../components/JobProgress';
 import { Materials } from '../components/materials/Materials';
 import { BuildPanel } from '../components/workspace/BuildPanel';
 import { StudySettingsForm } from '../components/workspace/StudySettingsForm';
@@ -12,7 +11,6 @@ import { WorkspaceFormDialog } from '../components/workspace/WorkspaceFormDialog
 import { Button } from '../components/ui/Button';
 import { Icon } from '../components/ui/Icon';
 import { useToast } from '../components/ui/Toast';
-import { useJobProgress } from '../hooks/useJobProgress';
 import { api } from '../services/apiClient';
 import { SetupSteps } from './SetupSteps';
 
@@ -105,8 +103,6 @@ export function CourseSetup({ workspace: w, firstRun }: { workspace: WorkspaceSu
       </div>
       {firstRun && <BuildPanel workspace={w} />}
 
-      <BackgroundWork workspaceId={id} />
-
       <WorkspaceFormDialog
         open={renaming}
         mode="edit"
@@ -138,42 +134,5 @@ export function CourseSetup({ workspace: w, firstRun }: { workspace: WorkspaceSu
         <p>{t('workspace.deleteText')}</p>
       </ConfirmDialog>
     </div>
-  );
-}
-
-/** Background jobs of this course that are running or finished recently (FR-58, NFR-8). */
-function BackgroundWork({ workspaceId }: { workspaceId: string }) {
-  const { t } = useTranslation();
-  const jobs = useQuery({ queryKey: ['jobs', workspaceId], queryFn: () => api.workspaceJobs(workspaceId), refetchInterval: 15_000 });
-  // Processing runs are shown in the build panel above.
-  const visible = (jobs.data ?? [])
-    .filter((j) => j.kind !== 'process_workspace' && (j.status === 'queued' || j.status === 'running' || j.kind !== 'ingest_document'))
-    .slice(0, 5);
-  if (visible.length === 0) return null;
-  return (
-    <section className="panel" aria-labelledby="jobs-title">
-      <h3 id="jobs-title" className="panel-title">{t('jobs.title')}</h3>
-      <ul className="job-list">
-        {visible.map((j) => (
-          <JobRow key={j.id} initial={j} onFinished={() => void jobs.refetch()} />
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function JobRow({ initial, onFinished }: { initial: JobState; onFinished(): void }) {
-  const { t } = useTranslation();
-  const live = useJobProgress(initial.status === 'queued' || initial.status === 'running' ? initial.id : null, onFinished);
-  const job = live ?? initial;
-  return (
-    <li className="job-row">
-      <div className="job-head">
-        <span className="job-name">{t(`jobs.kind.${job.kind}`)}</span>
-        <span className={`pill pill-${job.status === 'completed' ? 'positive' : job.status === 'failed' ? 'negative' : 'neutral'}`}>{t(`jobs.status.${job.status}`)}</span>
-      </div>
-      <JobProgress job={job} />
-      {job.attempts > 1 && job.status !== 'completed' && <p className="field-hint">{t('jobs.retrying', { attempt: job.attempts })}</p>}
-    </li>
   );
 }

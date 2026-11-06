@@ -21,7 +21,6 @@ export const JOBS: Record<JobKind, JobDefinition> = {
   // FR-56, FR-76: a new version of the study plan only.
   plan_workspace: { steps: ['plan'], retryLimit: 2, expireInSeconds: 30 * 60 },
   // A ~20 s job with several steps, used only to test the queue, the worker and progress streaming.
-  demo: { steps: ['prepare', 'read', 'think', 'write', 'finish'], retryLimit: 3, expireInSeconds: 5 * 60 },
 };
 
 export type RunnableKind = keyof typeof JOBS;

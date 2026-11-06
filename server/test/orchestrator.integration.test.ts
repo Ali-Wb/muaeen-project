@@ -91,7 +91,8 @@ describe.skipIf(!hasLocalTestDatabase)('AgentOrchestrator (local PostgreSQL, stu
   async function newWorkspace(chunks: number): Promise<string> {
     const w = await pool.query<{ id: string }>(`insert into public.workspaces (user_id, course_title) values ($1, 'Fiqh 101') returning id`, [A.id]);
     const ws = w.rows[0]!.id;
-    await pool.query(`insert into public.study_configs (workspace_id, user_id, hours_per_weekday) values ($1, $2, $3)`, [
+    // FR-51: the plan runs up to the exam; the test course's exam is four weeks away.
+    await pool.query(`insert into public.study_configs (workspace_id, user_id, hours_per_weekday, exam_date) values ($1, $2, $3, current_date + 27)`, [
       ws,
       A.id,
       JSON.stringify({ mon: 2, tue: 2, wed: 2, thu: 2, fri: 1, sat: 1, sun: 2 }),

@@ -1947,14 +1947,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.search-nav {
-  display: flex;
-  flex: none;
-}
 
-.search-nav .icon-button:first-child .icon {
-  transform: rotate(180deg);
-}
 
 .transcript-legend {
   margin: 0;
@@ -2074,10 +2067,6 @@
   background: #fdf6dd;
 }
 
-.segment-match-current {
-  outline: 2px solid #c79a12;
-  outline-offset: -2px;
-}
 
 .segment-edit {
   display: grid;
@@ -2885,11 +2874,6 @@
 
 /* Flashcards */
 
-.cards-filter {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
 
 .chip {
   display: inline-flex;
@@ -3000,16 +2984,7 @@
   min-block-size: 48px;
 }
 
-.cards-tip {
-  margin: 0;
-  text-align: center;
-}
 
-.cards-done {
-  display: grid;
-  gap: 16px;
-  padding: 24px 0;
-}
 
 @media (max-width: 640px) {
   .quiz-card {
@@ -3110,15 +3085,7 @@
   margin-top: 4px;
 }
 
-.plan-alert-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
 
-.plan-alert-actions .button {
-  text-decoration: none;
-}
 
 .plan-meta-line {
   display: flex;

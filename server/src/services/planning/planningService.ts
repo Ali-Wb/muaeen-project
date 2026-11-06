@@ -57,9 +57,6 @@ export interface PlanSession {
   activities: { reading: number; video: number; practice: number };
 }
 
-/** Without an exam date the plan covers four weeks. */
-export const DEFAULT_PLAN_DAYS = 28;
-
 /** FR-53: how much longer or shorter studying a topic takes at each depth (DECISIONS.md D24). */
 export const DEPTH_FACTOR: Record<Depth, number> = { quick_review: 0.5, standard: 1, deep: 1.5 };
 
@@ -82,7 +79,8 @@ export function topicMinutes(standardMinutes: number, depth: Depth): number {
 
 /** What the plan has to work with: the days, the topics that fit and those that do not (FR-60, FR-77). */
 export function planFrame(input: PlanningInput): PlanFrame {
-  const lastDay = input.examDate ?? addDays(input.today, DEFAULT_PLAN_DAYS - 1);
+  // The plan runs from the student's today up to the exam (FR-51); without an exam date there is no day to plan.
+  const lastDay = input.examDate ?? addDays(input.today, -1);
   const days: PlanFrame['days'] = [];
   for (let date = input.today; date <= lastDay; date = addDays(date, 1)) {
     const free = Math.floor((input.hoursPerWeekday[weekdayOf(date)] ?? 0) * 60) - (input.usedMinutes?.[date] ?? 0);

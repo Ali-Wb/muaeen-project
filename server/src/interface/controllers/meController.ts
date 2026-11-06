@@ -8,7 +8,6 @@ import type { UserService } from '../../services/userService';
 import { currentUser } from '../middleware/auth';
 
 const updateMeBody = z.strictObject({ interfaceLang: z.enum(['en', 'ar']) }); // NFR-18
-const deleteMeBody = z.strictObject({ email: z.string().trim().min(1).max(320) });
 
 export interface AccountDeletionDeps {
   admin: AccountAdmin;
@@ -17,20 +16,15 @@ export interface AccountDeletionDeps {
 }
 
 /**
- * DELETE /api/me — FR-6: the student deletes their account, confirming it by
- * typing their email. Their files are listed first; the Supabase Auth user is
+ * DELETE /api/me — FR-6: the student deletes their account (after confirming
+ * it on the account page). Their files are listed first; the Supabase Auth user is
  * deleted, and with it (by cascade) every workspace, file record, recording,
  * transcript, chunk, generated content, attempt and plan; then the files are
  * removed from Storage (retried in the background if Storage is unavailable).
  */
 export function deleteMeHandler(users: UserService, deps: AccountDeletionDeps) {
   return async (req: Request, res: Response<ApiErrorBody>, next: NextFunction) => {
-    const body = deleteMeBody.safeParse(req.body);
     const user = currentUser(res);
-    if (!body.success || body.data.email.toLowerCase() !== user.email.toLowerCase()) {
-      res.status(400).json({ error: { code: 'bad_request', message: 'Type your email address to confirm' } });
-      return;
-    }
     try {
       const paths = await users.storagePaths(user.id);
       await deps.admin.deleteUser(user.id);

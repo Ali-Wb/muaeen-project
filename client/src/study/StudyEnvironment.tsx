@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { MaterialLocation } from '@muaeen/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { useLanguageSync, useProfile } from '../auth/useProfile';
-import { AppShell } from '../components/AppShell';
 import { LanguageSwitch } from '../components/LanguageSwitch';
 import { GlossaryProvider } from '../components/text/GlossaryContext';
 import { Button } from '../components/ui/Button';
@@ -13,7 +12,6 @@ import { Dialog } from '../components/ui/Dialog';
 import { Icon } from '../components/ui/Icon';
 import { Notice } from '../components/ui/Notice';
 import { Wordmark } from '../components/Wordmark';
-import { NotFoundPage } from '../pages/NotFoundPage';
 import { ApiError, api } from '../services/apiClient';
 import { CourseSetup } from './CourseSetup';
 import { SelectionExplain } from './SelectionExplain';
@@ -132,11 +130,8 @@ export function StudyEnvironment() {
   );
 
   if (ws.isError && ws.error instanceof ApiError && ws.error.status === 404) {
-    return (
-      <AppShell>
-        <NotFoundPage />
-      </AppShell>
-    );
+    // A course that does not exist (or is not the student's, FR-5) leads back to the course list.
+    return <Navigate to="/" replace />;
   }
 
   const w = ws.data;
@@ -178,12 +173,10 @@ export function StudyEnvironment() {
             </h1>
           </nav>
           <div className="study-actions">
-            {!w?.archived && (
-              <Link to={`/workspaces/${id}/record`} className="button button-ghost study-record-link" aria-current={recording ? 'page' : undefined}>
-                <Icon name="mic" size={14} />
-                <span>{t('record.short')}</span>
-              </Link>
-            )}
+            <Link to={`/workspaces/${id}/record`} className="button button-ghost study-record-link" aria-current={recording ? 'page' : undefined}>
+              <Icon name="mic" size={14} />
+              <span>{t('record.short')}</span>
+            </Link>
             {built && (
               <Link to={`/workspaces/${id}/plan`} className="button button-ghost study-plan-link" aria-current={planPage ? 'page' : undefined}>
                 <Icon name="calendar" size={14} />
@@ -213,7 +206,7 @@ export function StudyEnvironment() {
               {loading ? (
                 <TreeSkeleton />
               ) : built ? (
-                <TopicTree topics={topics} selectedId={setup || side ? null : (topicId ?? null)} onSelect={selectTopic} workspaceId={id} readOnly={!!w?.archived} />
+                <TopicTree topics={topics} selectedId={setup || side ? null : (topicId ?? null)} onSelect={selectTopic} workspaceId={id} />
               ) : (
                 <p className="pane-empty">{w?.status === 'processing' ? t('study.treeBuilding') : t('study.treeEmpty')}</p>
               )}
@@ -263,12 +256,6 @@ function StudyMenu() {
               <Link to="/" className="nav-item" onClick={() => setOpen(false)}>
                 <Icon name="book" />
                 <span>{t('nav.courses')}</span>
-              </Link>
-            </li>
-            <li>
-              <Link to="/about" className="nav-item" onClick={() => setOpen(false)}>
-                <Icon name="info" />
-                <span>{t('nav.about')}</span>
               </Link>
             </li>
             <li>

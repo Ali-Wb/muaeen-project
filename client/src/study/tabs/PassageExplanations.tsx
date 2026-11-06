@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { appendBlocks, type ExplainEnd, type PassageExplanation, type RichBlock, type StreamPart } from '@muaeen/shared';
 import { ArabicText } from '../../components/text/ArabicText';
@@ -9,7 +8,7 @@ import { Button } from '../../components/ui/Button';
 import { Notice } from '../../components/ui/Notice';
 import { Spinner } from '../../components/ui/Spinner';
 import { postEventStream } from '../../lib/eventStream';
-import { ApiError, api } from '../../services/apiClient';
+import { ApiError } from '../../services/apiClient';
 
 /** A passage the student asked to have explained (FR-28). `key` makes each request new. */
 export interface ExplainRequestState {
@@ -33,7 +32,7 @@ interface Live {
  * Explanations of selected passages (Arch §9.3; FR-27, FR-31, NFR-4). The
  * original text is always shown above its explanation, never replaced; the
  * simplified Arabic and the English stream in side by side as they pass the
- * Integrity Guard. Explanations already made are listed, newest first.
+ * Integrity Guard. The explanation of the latest passage is shown.
  */
 export function PassageExplanations({
   workspaceId,
@@ -48,11 +47,8 @@ export function PassageExplanations({
   heading?: boolean;
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const saved = useQuery({ queryKey: ['explanations', topicId], queryFn: () => api.explanations(topicId!), enabled: !!topicId });
   const [live, setLive] = useState<Live | null>(null);
-  // Explanations made here outside a topic (a transcript passage) are listed for this visit.
-  const [local, setLocal] = useState<PassageExplanation[]>([]);
+  const [done, setDone] = useState<PassageExplanation | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -73,9 +69,7 @@ export function PassageExplanations({
           const p = data as StreamPart;
           update({ ...state, [p.section]: appendBlocks(state[p.section], p.blocks) });
         } else if (event === 'end') {
-          const end = data as ExplainEnd;
-          if (topicId) queryClient.setQueryData<PassageExplanation[]>(['explanations', topicId], (old) => [end.explanation, ...(old ?? []).filter((e) => e.id !== end.explanation.id)]);
-          else setLocal((old) => [end.explanation, ...old.filter((e) => e.id !== end.explanation.id)]);
+          setDone((data as ExplainEnd).explanation);
           setLive(null);
         } else if (event === 'error') {
           update({ ...state, status: 'error', code: (data as { code: string }).code });
@@ -84,10 +78,10 @@ export function PassageExplanations({
       controller.signal,
     ).catch((err: unknown) => update({ ...state, status: 'error', code: err instanceof ApiError ? err.code : 'internal' }));
     return () => controller.abort();
-  }, [request, attempt, topicId, workspaceId, queryClient]);
+  }, [request, attempt, topicId, workspaceId]);
 
-  const list = topicId ? (saved.data ?? []) : local;
-  if (!live && !list.length) {
+  const shown = live ? null : done;
+  if (!live && !shown) {
     return <p className="field-hint explain-hint">{t('explain.hint')}</p>;
   }
   return (
@@ -110,12 +104,12 @@ export function PassageExplanations({
           )}
         </article>
       )}
-      {list.map((e) => (
-        <article key={e.id} className="explained">
-          <Original passage={e.passage} verses={e.verses} place={e.location ? locationLabel(e.location, t) : null} />
-          <Sides ar={e.explanation.ar} en={e.explanation.en} />
+      {shown && (
+        <article className="explained">
+          <Original passage={shown.passage} verses={shown.verses} place={shown.location ? locationLabel(shown.location, t) : null} />
+          <Sides ar={shown.explanation.ar} en={shown.explanation.en} />
         </article>
-      ))}
+      )}
     </section>
   );
 }

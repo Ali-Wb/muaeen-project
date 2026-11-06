@@ -13,7 +13,6 @@ export function workspaceProcessRoute(processing: ProcessingService): Router {
     if (!id.success) return notFound(res, 'Workspace not found');
     const result = await processing.requestProcessing(currentUser(res).id, id.data, studentToday(req));
     if (result.status === 'not_found') return notFound(res, 'Workspace not found');
-    if (result.status === 'archived') return void res.status(409).json({ error: { code: 'archived', message: 'Archived courses are read-only' } });
     if (result.status === 'no_material') return void res.status(409).json({ error: { code: 'no_material', message: 'Upload material first' } });
     res.status(202).json({ jobId: result.jobId });
   }));
@@ -24,7 +23,6 @@ export function workspaceProcessRoute(processing: ProcessingService): Router {
     if (!id.success) return notFound(res, 'Workspace not found');
     const result = await processing.requestPlan(currentUser(res).id, id.data, studentToday(req));
     if (result.status === 'not_found') return notFound(res, 'Workspace not found');
-    if (result.status === 'archived') return void res.status(409).json({ error: { code: 'archived', message: 'Archived courses are read-only' } });
     if (result.status === 'no_topics') return void res.status(409).json({ error: { code: 'no_topics', message: 'Build the study environment first' } });
     if (result.status === 'no_material') return notFound(res, 'Workspace not found');
     res.status(202).json({ jobId: result.jobId });

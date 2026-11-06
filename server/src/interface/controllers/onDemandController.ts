@@ -69,15 +69,9 @@ export function workspaceOnDemandRoutes(service: OnDemandService): Router {
   return r;
 }
 
-/** /api/topics/:id/explanations and /api/topics/:id/writing. */
+/** /api/topics/:id/writing. */
 export function topicOnDemandRoutes(service: OnDemandService): Router {
   const r = Router();
-  r.get('/:id/explanations', wrap(async (req, res) => {
-    const id = uuidParam.safeParse(req.params.id);
-    const list = id.success ? await service.explanations(currentUser(res).id, id.data) : null;
-    if (!list) return notFound(res, 'Topic not found');
-    res.json(list);
-  }));
   r.get('/:id/writing', wrap(async (req, res) => {
     const id = uuidParam.safeParse(req.params.id);
     const list = id.success ? await service.writingQuestions(currentUser(res).id, id.data) : null;
