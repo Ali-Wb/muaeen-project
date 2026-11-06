@@ -84,7 +84,7 @@ describe('Deepgram adapter (D1)', () => {
   });
   afterAll(() => new Promise<void>((r) => server.close(() => r())));
 
-  const adapter = () => createDeepgramAdapter({ apiKey: 'dg', model: 'nova-3', language: 'ar', baseUrl: base });
+  const adapter = () => createDeepgramAdapter({ apiKey: 'dg', model: 'nova-3', language: 'ar', baseUrl: base, requestsPerMinute: 1000 });
 
   it('transcribes a file: model and language from the settings, words with times and confidence', async () => {
     const r = await adapter().transcribeFile(Buffer.from('fLaC....'), 'audio/flac');

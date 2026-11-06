@@ -28,7 +28,7 @@ const out = path.resolve(arg('--out') ?? path.join(root, 'reports/transcription-
 const AUDIO = /\.(mp3|m4a|wav|webm)$/iu;
 
 setFfmpegPath(config.stt.ffmpegPath);
-const stt = createDeepgramAdapter({ apiKey: config.stt.deepgram.apiKey, model: config.stt.deepgram.model, language: config.stt.language, baseUrl: config.stt.deepgram.baseUrl });
+const stt = createDeepgramAdapter({ ...config.stt.deepgram, language: config.stt.language });
 const transcriber = new Transcriber(stt, `deepgram/${config.stt.deepgram.model}`);
 
 interface Row {

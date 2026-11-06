@@ -72,7 +72,7 @@ function WritingQuestion({ id, topicId, onBack }: { id: string; topicId: string;
       setDraft(null);
       setShown(attempt.id);
     },
-    onError: (err) => setError(t(`writing.error.${err instanceof ApiError && ['service_unavailable', 'network'].includes(err.code) ? err.code : 'internal'}`)),
+    onError: (err) => setError(t(`writing.error.${err instanceof ApiError && ['service_unavailable', 'network', 'rate_limited'].includes(err.code) ? err.code : 'internal'}`)),
   });
 
   if (!q.data) return null;

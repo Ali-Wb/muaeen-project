@@ -1,4 +1,5 @@
 import { ServiceUnavailableError, withRetries } from './errors';
+import { createRateLimiter } from './rateLimit';
 
 /**
  * LLM adapter (UML Figure 6: LLMAdapter / OpenRouterAdapter; Arch §7).
@@ -33,16 +34,19 @@ export interface LLMAdapter {
 interface Options {
   apiKey: string;
   baseUrl: string;
+  /** Requests started per minute at most (Arch §14; OPENROUTER_REQUESTS_PER_MINUTE). */
+  requestsPerMinute: number;
   timeoutMs?: number;
 }
 
 const EMBED_BATCH = 64;
 
-export function createOpenRouterAdapter({ apiKey, baseUrl, timeoutMs = 60_000 }: Options): LLMAdapter {
+export function createOpenRouterAdapter({ apiKey, baseUrl, requestsPerMinute, timeoutMs = 60_000 }: Options): LLMAdapter {
+  const limiter = createRateLimiter(requestsPerMinute);
   async function post<T>(path: string, body: unknown): Promise<T> {
     let res: Response;
     try {
-      res = await fetch(`${baseUrl}${path}`, {
+      res = await limiter.run(() => fetch(`${baseUrl}${path}`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${apiKey}`,
@@ -51,7 +55,7 @@ export function createOpenRouterAdapter({ apiKey, baseUrl, timeoutMs = 60_000 }:
         },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(timeoutMs),
-      });
+      }));
     } catch (err) {
       throw new ServiceUnavailableError('openrouter', `request failed: ${(err as Error).message}`, true, { cause: err });
     }
@@ -110,12 +114,14 @@ export function createOpenRouterAdapter({ apiKey, baseUrl, timeoutMs = 60_000 }:
     async *stream(prompt, model, { maxTokens = 4096, signal } = {}) {
       let res: Response;
       try {
-        res = await fetch(`${baseUrl}/chat/completions`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'X-Title': "Mu'een" },
-          body: JSON.stringify({ model, max_tokens: maxTokens, temperature: 0, stream: true, messages: [{ role: 'user', content: prompt }] }),
-          signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
-        });
+        res = await limiter.run(() =>
+          fetch(`${baseUrl}/chat/completions`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'X-Title': "Mu'een" },
+            body: JSON.stringify({ model, max_tokens: maxTokens, temperature: 0, stream: true, messages: [{ role: 'user', content: prompt }] }),
+            signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
+          }),
+        );
       } catch (err) {
         throw new ServiceUnavailableError('openrouter', `request failed: ${(err as Error).message}`, true, { cause: err });
       }

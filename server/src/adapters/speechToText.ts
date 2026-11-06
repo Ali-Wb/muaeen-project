@@ -1,5 +1,6 @@
 import WebSocket from 'ws';
 import { QuotaExceededError, ServiceUnavailableError, withRetries } from './errors';
+import { createRateLimiter } from './rateLimit';
 
 /**
  * Speech-to-text adapter (UML Class Diagram 3: SpeechToTextAdapter; Arch §7).
@@ -47,6 +48,8 @@ interface DeepgramOptions {
   model: string;
   language: string;
   baseUrl?: string;
+  /** Recorded files sent for transcription per minute at most (Arch §14; DEEPGRAM_REQUESTS_PER_MINUTE). A live stream is never held back. */
+  requestsPerMinute: number;
   /** A one-hour lecture can take a few minutes to transcribe (NFR-3: within 15 minutes). */
   timeoutMs?: number;
 }
@@ -65,7 +68,8 @@ const failure = (status: number, text: string): Error => {
 };
 
 /** Deepgram (DECISIONS.md D1): pre-recorded API for files, the streaming API for live audio. */
-export function createDeepgramAdapter({ apiKey, model, language, baseUrl = 'https://api.deepgram.com', timeoutMs = 15 * 60_000 }: DeepgramOptions): SpeechToTextAdapter {
+export function createDeepgramAdapter({ apiKey, model, language, baseUrl = 'https://api.deepgram.com', requestsPerMinute, timeoutMs = 15 * 60_000 }: DeepgramOptions): SpeechToTextAdapter {
+  const limiter = createRateLimiter(requestsPerMinute);
   const query = new URLSearchParams({ model, language, punctuate: 'true', smart_format: 'true' });
   const base = baseUrl.replace(/\/$/u, '');
   return {
@@ -73,12 +77,14 @@ export function createDeepgramAdapter({ apiKey, model, language, baseUrl = 'http
       const body = await withRetries(async () => {
         let res: Response;
         try {
-          res = await fetch(`${base}/v1/listen?${query}`, {
-            method: 'POST',
-            headers: { Authorization: `Token ${apiKey}`, 'Content-Type': mimeType },
-            body: new Uint8Array(audio),
-            signal: AbortSignal.timeout(timeoutMs),
-          });
+          res = await limiter.run(() =>
+            fetch(`${base}/v1/listen?${query}`, {
+              method: 'POST',
+              headers: { Authorization: `Token ${apiKey}`, 'Content-Type': mimeType },
+              body: new Uint8Array(audio),
+              signal: AbortSignal.timeout(timeoutMs),
+            }),
+          );
         } catch (err) {
           throw new ServiceUnavailableError('deepgram', `request failed: ${(err as Error).message}`, true, { cause: err });
         }

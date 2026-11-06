@@ -51,7 +51,7 @@ describe('YouTube adapter', () => {
           { id: { channelId: 'x' }, snippet: { title: 'not a video' } },
         ],
       });
-    const yt = createYouTubeAdapter({ apiKey: 'k', baseUrl: base });
+    const yt = createYouTubeAdapter({ apiKey: 'k', baseUrl: base, requestsPerMinute: 1000 });
     const r = await yt.search('الطهارة', 'ar');
     expect(r).toEqual([
       { kind: 'video', title: 'شرح "الطهارة"', url: 'https://www.youtube.com/watch?v=abc123', snippet: 'درس', language: 'ar', provider: 'youtube' },
@@ -67,7 +67,7 @@ describe('YouTube adapter', () => {
   it('reports the daily quota clearly and stops calling', async () => {
     seen.length = 0;
     handler = (_req, _b, res) => json(res, 403, { error: { code: 403, errors: [{ reason: 'quotaExceeded', domain: 'youtube.quota' }] } });
-    const yt = createYouTubeAdapter({ apiKey: 'k', baseUrl: base });
+    const yt = createYouTubeAdapter({ apiKey: 'k', baseUrl: base, requestsPerMinute: 1000 });
     await expect(yt.search('x', 'en')).rejects.toBeInstanceOf(QuotaExceededError);
     await expect(yt.search('y', 'en')).rejects.toMatchObject({ code: 'quota_exceeded', retryable: false });
     expect(seen).toHaveLength(1); // the second search was not sent
@@ -77,17 +77,17 @@ describe('YouTube adapter', () => {
     seen.length = 0;
     let n = 0;
     handler = (_req, _b, res) => (++n < 3 ? json(res, 503, { error: {} }) : json(res, 200, { items: [] }));
-    expect(await createYouTubeAdapter({ apiKey: 'k', baseUrl: base }).search('x', 'en')).toEqual([]);
+    expect(await createYouTubeAdapter({ apiKey: 'k', baseUrl: base, requestsPerMinute: 1000 }).search('x', 'en')).toEqual([]);
     expect(n).toBe(3);
     handler = (_req, _b, res) => json(res, 400, { error: { errors: [{ reason: 'keyInvalid' }] } });
-    const err = await createYouTubeAdapter({ apiKey: 'bad', baseUrl: base }).search('x', 'en').catch((e: unknown) => e);
+    const err = await createYouTubeAdapter({ apiKey: 'bad', baseUrl: base, requestsPerMinute: 1000 }).search('x', 'en').catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ServiceUnavailableError);
     expect(err).toMatchObject({ retryable: false, code: 'service_unavailable' });
   });
 
   it('times out', async () => {
     handler = () => undefined; // never answers
-    const err = await createYouTubeAdapter({ apiKey: 'k', baseUrl: base, timeoutMs: 100 }).search('x', 'en').catch((e: unknown) => e);
+    const err = await createYouTubeAdapter({ apiKey: 'k', baseUrl: base, timeoutMs: 100, requestsPerMinute: 1000 }).search('x', 'en').catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ServiceUnavailableError);
   }, 10_000);
 });
@@ -103,7 +103,7 @@ describe('Tavily adapter', () => {
           { title: 'bad', url: 'javascript:alert(1)' },
         ],
       });
-    const r = await createTavilyAdapter({ apiKey: 'tv', baseUrl: base }).search('purification fiqh', 'en');
+    const r = await createTavilyAdapter({ apiKey: 'tv', baseUrl: base, requestsPerMinute: 1000 }).search('purification fiqh', 'en');
     expect(r.map((x) => [x.kind, x.language, x.url])).toEqual([
       ['article', 'en', 'https://example.org/tahara'],
       ['article', 'ar', 'https://example.net/ar'],
@@ -114,10 +114,10 @@ describe('Tavily adapter', () => {
 
   it('432/433 are quota errors; 429 is retried', async () => {
     handler = (_req, _b, res) => json(res, 432, { detail: { error: 'plan limit' } });
-    await expect(createTavilyAdapter({ apiKey: 'k', baseUrl: base }).search('x', 'en')).rejects.toBeInstanceOf(QuotaExceededError);
+    await expect(createTavilyAdapter({ apiKey: 'k', baseUrl: base, requestsPerMinute: 1000 }).search('x', 'en')).rejects.toBeInstanceOf(QuotaExceededError);
     let n = 0;
     handler = (_req, _b, res) => (++n < 2 ? json(res, 429, {}) : json(res, 200, { results: [] }));
-    expect(await createTavilyAdapter({ apiKey: 'k', baseUrl: base }).search('x', 'en')).toEqual([]);
+    expect(await createTavilyAdapter({ apiKey: 'k', baseUrl: base, requestsPerMinute: 1000 }).search('x', 'en')).toEqual([]);
     expect(n).toBe(2);
   });
 });

@@ -129,7 +129,7 @@ export function TutorPanel({ workspaceId, topic, onOpenLocation }: { workspaceId
               </li>
               <li className="chat-answer" aria-busy={busy}>
                 {live.error ? (
-                  <p className="chat-error">{t(`tutor.error.${['service_unavailable', 'network'].includes(live.error) ? live.error : 'internal'}`)}</p>
+                  <p className="chat-error">{t(`tutor.error.${['service_unavailable', 'network', 'rate_limited'].includes(live.error) ? live.error : 'internal'}`)}</p>
                 ) : live.ar.length || live.en.length ? (
                   <Answer ar={live.ar} en={live.en} />
                 ) : (

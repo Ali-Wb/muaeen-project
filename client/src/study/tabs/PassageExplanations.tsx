@@ -100,7 +100,7 @@ export function PassageExplanations({
           <Original passage={live.passage} />
           {live.status === 'error' ? (
             <Notice tone="error">
-              <p>{t(`explain.error.${['not_explained', 'service_unavailable', 'network'].includes(live.code ?? '') ? live.code : 'internal'}`)}</p>
+              <p>{t(`explain.error.${['not_explained', 'service_unavailable', 'network', 'rate_limited'].includes(live.code ?? '') ? live.code : 'internal'}`)}</p>
               <Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
                 {t('common.retry')}
               </Button>

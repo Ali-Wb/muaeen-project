@@ -27,6 +27,8 @@ import type { AccountAdmin } from '../../adapters/supabaseAuth';
 import { workspaceRoutes } from '../controllers/workspacesController';
 import { requireAuth } from '../middleware/auth';
 import { apiNotFound, errorHandler } from '../middleware/errors';
+import { limitRate } from '../middleware/rateLimit';
+import type { RateLimitService } from '../../services/limits/rateLimitService';
 
 export interface AppDependencies {
   verifier: TokenVerifier;
@@ -42,6 +44,7 @@ export interface AppDependencies {
   processing?: ProcessingService;
   study?: StudyService;
   onDemand?: OnDemandService;
+  rateLimits?: RateLimitService;
   transcripts?: TranscriptService;
   practice?: PracticeService;
   /** FR-6: deleting the Supabase Auth user. */
@@ -82,6 +85,12 @@ export function createApp(deps: AppDependencies, options: AppOptions = {}): Expr
 
   // Everything below requires a signed-in student.
   api.use(requireAuth(deps.verifier, deps.users));
+  if (deps.rateLimits) {
+    // Arch §5.1: costly actions are limited per student (AI answers, uploads, starting a build).
+    api.post(['/workspaces/:id/explain', '/workspaces/:id/chat', '/writing/:id/attempts'], limitRate(deps.rateLimits, 'ai'));
+    api.post(['/workspaces/:id/documents', '/workspaces/:id/recordings'], limitRate(deps.rateLimits, 'upload'));
+    api.post(['/workspaces/:id/process', '/workspaces/:id/plan', '/jobs/:id/retry'], limitRate(deps.rateLimits, 'build'));
+  }
   const me = meController(deps.users);
   api.get('/me', me.get);
   api.patch('/me', me.update);

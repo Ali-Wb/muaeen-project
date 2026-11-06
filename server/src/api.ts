@@ -28,6 +28,8 @@ import { setFfmpegPath } from './services/audio/ffmpeg';
 import { createLiveService } from './services/live/liveService';
 import { liveSocketRoute } from './interface/streaming/liveSocket';
 import { createWorkspaceService } from './services/workspaceService';
+import { createRateLimitService } from './services/limits/rateLimitService';
+import { createLiveTextService } from './services/live/liveText';
 
 /**
  * API process (web service): serves the built client, the REST API, Server-Sent
@@ -56,7 +58,7 @@ const onDemand = createOnDemandService(pool, createRetrievalService(pool, llm, c
 const verifier = createSupabaseTokenVerifier(config.supabase.url, config.supabase.serviceRoleKey);
 const users = createUserService(pool);
 setFfmpegPath(config.stt.ffmpegPath); // G14: live audio is decoded by ffmpeg before the speech-to-text stream
-const stt = createDeepgramAdapter({ apiKey: config.stt.deepgram.apiKey, model: config.stt.deepgram.model, language: config.stt.language, baseUrl: config.stt.deepgram.baseUrl });
+const stt = createDeepgramAdapter({ ...config.stt.deepgram, language: config.stt.language });
 
 const app = createApp(
   {
@@ -74,6 +76,7 @@ const app = createApp(
     onDemand,
     transcripts: createTranscriptService(pool, llm, config.models.embedding),
     practice: createPracticeService(pool),
+    rateLimits: createRateLimitService(pool, config.studentLimits),
     processing: createProcessingService(pool, jobs, {
       enqueueRun: (input, withJob) => enqueueJob(boss, jobs, { ...input, subjectId: null }, withJob),
       enqueueAgentRetry: (agentJobId) => enqueueAgentRetry(boss, agentJobId),
@@ -88,7 +91,7 @@ attachStreamingGateway(server, {
   '/api/live': liveSocketRoute({
     verifier,
     users,
-    stt,
+    liveText: createLiveTextService(stt),
     maxBytes: config.maxUploadBytes,
     live: createLiveService({ pool, storage, enqueue: (input) => enqueueJob(boss, jobs, input) }),
   }),

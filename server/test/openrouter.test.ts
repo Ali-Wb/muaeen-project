@@ -38,7 +38,7 @@ beforeAll(async () => {
 
 afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
 
-const adapter = (timeoutMs = 2000) => createOpenRouterAdapter({ apiKey: 'test-key', baseUrl, timeoutMs });
+const adapter = (timeoutMs = 2000) => createOpenRouterAdapter({ apiKey: 'test-key', baseUrl, timeoutMs, requestsPerMinute: 1000 });
 
 describe('OpenRouter adapter', () => {
   it('asks for a JSON object when told to', async () => {

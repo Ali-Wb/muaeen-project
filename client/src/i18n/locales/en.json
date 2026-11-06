@@ -161,7 +161,8 @@
     "no_material": "Upload at least one readable file first.",
     "not_retryable": "This step can no longer be retried. Refresh the page.",
     "no_topics": "Build the study environment first.",
-    "deleteUnavailable": "Your account could not be deleted right now, and nothing was deleted. Try again in a few minutes."
+    "deleteUnavailable": "Your account could not be deleted right now, and nothing was deleted. Try again in a few minutes.",
+    "rate_limited": "Too many requests in the last minute. Wait a moment, then try again."
   },
   "validation": {
     "emailRequired": "Enter your email address.",
@@ -230,7 +231,8 @@
     "state": {
       "done": "Uploaded",
       "failed": "Not uploaded"
-    }
+    },
+    "rate_limited": "Too many files in the last minute. Wait a moment, then upload this one again."
   },
   "materials": {
     "title": "Material",
@@ -490,7 +492,8 @@
     "error": {
       "service_unavailable": "The tutor is not available right now. Try again in a moment.",
       "network": "We could not reach the server. Check your connection and try again.",
-      "internal": "Something went wrong. Ask again."
+      "internal": "Something went wrong. Ask again.",
+      "rate_limited": "You have asked many questions in the last minute. Wait a moment, then ask again."
     }
   },
   "study": {
@@ -564,7 +567,8 @@
       "not_explained": "This passage could not be explained from your material. Try a longer or a different passage.",
       "service_unavailable": "The explanation service is not available right now. Try again in a moment.",
       "network": "We could not reach the server. Check your connection and try again.",
-      "internal": "Something went wrong. Try again."
+      "internal": "Something went wrong. Try again.",
+      "rate_limited": "You have asked for many explanations in the last minute. Wait a moment, then try again."
     }
   },
   "writing": {
@@ -588,7 +592,8 @@
     "error": {
       "service_unavailable": "Feedback is not available right now. Your answer is still here; try again in a moment.",
       "network": "We could not reach the server. Your answer is still here; try again.",
-      "internal": "Something went wrong. Your answer is still here; try again."
+      "internal": "Something went wrong. Your answer is still here; try again.",
+      "rate_limited": "You have asked for feedback many times in the last minute. Your answer is still here; wait a moment, then try again."
     },
     "revise": "Revise your answer",
     "improvement": "What improved since your last attempt",

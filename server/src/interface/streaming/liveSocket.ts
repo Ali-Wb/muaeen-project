@@ -1,13 +1,13 @@
 import type { WebSocket } from 'ws';
 import { z } from 'zod';
 import { LIVE_FILE_NAME_MAX, type LiveServerMessage } from '@muaeen/shared';
-import type { LiveSession, SpeechToTextAdapter } from '../../adapters/speechToText';
+import type { LiveSession } from '../../adapters/speechToText';
 import type { TokenVerifier } from '../../adapters/supabaseAuth';
 import { pcmDecoder, type PcmDecoder } from '../../services/audio/ffmpeg';
 import { initSegment, type LiveMime, type LiveService } from '../../services/live/liveService';
+import type { LiveTextService } from '../../services/live/liveText';
 import type { UserService } from '../../services/userService';
 import type { WebSocketRoute } from './gateway';
-import { LOW_CONFIDENCE } from '../../agents/transcriber';
 
 const hello = z.strictObject({
   type: z.literal('hello'),
@@ -31,7 +31,7 @@ export interface LiveSocketDeps {
   verifier: TokenVerifier;
   users: Pick<UserService, 'ensure'>;
   live: LiveService;
-  stt: Pick<SpeechToTextAdapter, 'stream'>;
+  liveText: LiveTextService;
   /** G10: a live recording may not grow beyond the upload limit. */
   maxBytes: number;
 }
@@ -66,11 +66,16 @@ export function liveSocketRoute(deps: LiveSocketDeps): WebSocketRoute {
 
     const startLiveText = async (prime: Buffer | null) => {
       try {
-        stt = await deps.stt.stream(
-          (p) => send({ type: 'text', text: p.text, final: p.final, confidence: p.confidence, lowConfidence: p.confidence < LOW_CONFIDENCE }),
-          () => send({ type: 'notice', code: 'live_text_unavailable' }),
+        stt = await deps.liveText.open(
+          (p) => send({ type: 'text', ...p }),
+          (err) => {
+            console.error('[api] live text stream lost:', err.message);
+            send({ type: 'notice', code: 'live_text_unavailable' });
+          },
         );
-      } catch {
+      } catch (err) {
+        // The recording itself goes on; its transcript is made from the audio when it stops (Arch §9.2).
+        console.error('[api] live text unavailable:', err instanceof Error ? err.message : err);
         send({ type: 'notice', code: 'live_text_unavailable' });
         return;
       }

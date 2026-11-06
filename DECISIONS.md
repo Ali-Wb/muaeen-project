@@ -280,3 +280,22 @@ All IDs verified on https://openrouter.ai/api/v1/models on 2026-11-04; all suppo
 - **Phone frame.** The three panes are positioned containers, so nothing inside a scrolling pane can extend the page; the page never scrolls behind the fixed frame.
 - **Titles** of app screens are 24 px on phones in both languages (30 px Arabic on wider screens for the marks).
 - **No study time.** When the plan has no available minutes at all, the warning says that no study hours are set and points to the settings, instead of the generic "does not fit" wording.
+
+## D35 — Rate limits (Arch §5.1 "validation · rate limit", §14 "adapters apply rate limits")
+- **Adapters:** each external service adapter starts at most N requests per minute and lets further calls wait in order (`server/src/adapters/rateLimit.ts`). Defaults: OpenRouter 120, YouTube 30, Tavily 30, Deepgram files 30 (`*_REQUESTS_PER_MINUTE`). A live Deepgram stream is never held back (it would delay live text, NFR-2). The limiter holds no student data, so the API stays stateless (NFR-34).
+- **Per student:** costly actions are limited per minute, counted in PostgreSQL (`rate_limits`, RLS) rather than in memory (NFR-34). AI answers (explain, tutor, writing feedback) 20, uploads 30, starting a build/plan/retry 10 (`STUDENT_*_PER_MINUTE`). A refused request gets 429 `rate_limited` with Retry-After, and the screen says to wait a moment. Reading is not limited.
+- **Why these numbers:** well above what a student does by hand (a tutor answer takes several seconds to stream), but low enough that a stuck script or double-submitting client cannot run up the model bill.
+
+## D36 — Exact retrieval within the student's workspace (FR-41, FR-68)
+- The approximate HNSW index on chunk embeddings is dropped (migration 0016). Postgres searched it before filtering by workspace, so with many other students' similar chunks the tutor could find none of the student's own. Retrieval is now an exact scan of the student's own chunks through the (workspace_id, user_id, topic_id) index: a course has hundreds to a few thousand chunks, so the scan stays well under the NFR-4 budget.
+
+## D37 — Audit decisions on inputs
+- **M4A brands (FR-12):** an MP4 container whose tracks are all sound is accepted as M4A, whatever its brand (`M4A `, `mp42`, `isom`); one with a video track is refused.
+- **Resource Finder (FR-64):** search queries are written from the topic title and its material only. The Summariser runs at the same time (Arch Figure 4), so its key concepts are not an input. Prompt `resource_finder/queries/v2.md`.
+- **Live text confidence (UML Figure 2, FR-26):** every live piece carries its confidence; the server flags it below the transcript threshold (0.75, D30), and the recorder marks it.
+
+## D38 — Documented limits and readings (final audit)
+- **NFR-31, two agents without `BaseAgent`.** The Transcriber calls the speech-to-text service, not a language model: there is no prompt to version and no model text to check, so it implements `Agent` directly (its provider and model are recorded like a model, NFR-32). The Resource Finder is two `BaseAgent`s (query writer, ranker), whose model output both pass the Guard; the search itself returns only links and titles from YouTube/Tavily, never model text. Each is still its own module behind the common interface.
+- **FR-45/FR-50, verses in the material.** The Source tab and transcripts show the material's own words; a passage that matches a verse (D-guard thresholds) is shown in the sacred style with its reference, exactly as the material has it (FR-45 allows "exactly as it appears in the uploaded material"). A typo in a slide, or a recognition error in a transcript, stays the student's material and is not replaced; transcript words recognised with low confidence are flagged (FR-26). Text written by a model never reaches the student as a verse except as the verified text (Guard checks 2–3).
+- **FR-47, hadith detection.** Hadith in the material are recognised by an attribution to the Prophet ﷺ close before a quotation, or a collection named after it (D33). A hadith quoted without either is shown as ordinary text (never altered either way); model output keeps only Arabic quotations found verbatim in the cited material (G17).
+- **UML Figure 3, saved exchanges.** The figure ends a ruling request or a "not covered" question with the fixed reply. Both the question and that reply are also saved in the chat history, because FR-70 keeps the conversation of the workspace; the reply itself is exactly the fixed one.

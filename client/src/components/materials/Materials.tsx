@@ -55,7 +55,7 @@ export function Materials({ workspaceId }: { workspaceId: string }) {
     const code = err instanceof ApiError ? err.code : 'internal';
     // The server and the pre-check below both state the limit with a file_too_large refusal.
     if (code === 'file_too_large') return t(isWav ? 'upload.tooLargeWav' : 'upload.tooLarge', { limit: (err as ApiError).details.limitMb });
-    if (['unsupported_type', 'wrong_kind', 'duplicate_file', 'empty_file', 'network'].includes(code)) return t(`upload.${code}`);
+    if (['unsupported_type', 'wrong_kind', 'duplicate_file', 'empty_file', 'network', 'rate_limited'].includes(code)) return t(`upload.${code}`);
     return t('errors.internal');
   }
 

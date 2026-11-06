@@ -1,4 +1,5 @@
 import { QuotaExceededError, ServiceUnavailableError, withRetries } from './errors';
+import { createRateLimiter, type RateLimiter } from './rateLimit';
 
 /**
  * Search adapters for the Resource Finder (Arch §7; FR-64, FR-65): YouTube
@@ -25,6 +26,8 @@ export interface SearchAdapter {
 interface Options {
   apiKey: string;
   baseUrl: string;
+  /** Requests started per minute at most (Arch §14; YOUTUBE_/TAVILY_REQUESTS_PER_MINUTE). */
+  requestsPerMinute: number;
   timeoutMs?: number;
   maxResults?: number;
 }
@@ -49,9 +52,9 @@ function decodeEntities(s: string): string {
     .replace(/&gt;/gu, '>');
 }
 
-async function request(service: string, url: string, init: RequestInit, timeoutMs: number): Promise<{ status: number; text: string }> {
+async function request(service: string, limiter: RateLimiter, url: string, init: RequestInit, timeoutMs: number): Promise<{ status: number; text: string }> {
   try {
-    const res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+    const res = await limiter.run(() => fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) }));
     return { status: res.status, text: await res.text() };
   } catch (err) {
     throw new ServiceUnavailableError(service, `request failed: ${(err as Error).message}`, true, { cause: err });
@@ -67,14 +70,15 @@ function parse<T>(service: string, text: string): T {
 }
 
 /** YouTube Data API v3 search.list — 100 quota units per call; one call per language per topic. */
-export function createYouTubeAdapter({ apiKey, baseUrl, timeoutMs = 15_000, maxResults = 8 }: Options): SearchAdapter {
+export function createYouTubeAdapter({ apiKey, baseUrl, requestsPerMinute, timeoutMs = 15_000, maxResults = 8 }: Options): SearchAdapter {
+  const limiter = createRateLimiter(requestsPerMinute);
   let pausedUntil = 0;
   return {
     async search(query, language) {
       if (Date.now() < pausedUntil) throw new QuotaExceededError('youtube', 'the daily search quota is used up');
       const params = new URLSearchParams({ part: 'snippet', type: 'video', maxResults: String(maxResults), q: query, relevanceLanguage: language, safeSearch: 'strict', key: apiKey });
       const res = await withRetries(async () => {
-        const r = await request('youtube', `${baseUrl}/search?${params}`, { method: 'GET' }, timeoutMs);
+        const r = await request('youtube', limiter, `${baseUrl}/search?${params}`, { method: 'GET' }, timeoutMs);
         if (r.status === 200) return r;
         const reasons = parse<{ error?: { errors?: Array<{ reason?: string }> } }>('youtube', r.text).error?.errors?.map((e) => e.reason) ?? [];
         if (r.status === 403 && reasons.some((x) => x === 'quotaExceeded' || x === 'dailyLimitExceeded')) {
@@ -97,7 +101,8 @@ export function createYouTubeAdapter({ apiKey, baseUrl, timeoutMs = 15_000, maxR
 }
 
 /** Tavily search — written references. 432/433 = plan limit reached; 429 = too many requests (temporary). */
-export function createTavilyAdapter({ apiKey, baseUrl, timeoutMs = 20_000, maxResults = 6 }: Options): SearchAdapter {
+export function createTavilyAdapter({ apiKey, baseUrl, requestsPerMinute, timeoutMs = 20_000, maxResults = 6 }: Options): SearchAdapter {
+  const limiter = createRateLimiter(requestsPerMinute);
   let pausedUntil = 0;
   return {
     async search(query, language) {
@@ -105,6 +110,7 @@ export function createTavilyAdapter({ apiKey, baseUrl, timeoutMs = 20_000, maxRe
       const res = await withRetries(async () => {
         const r = await request(
           'tavily',
+          limiter,
           `${baseUrl}/search`,
           {
             method: 'POST',

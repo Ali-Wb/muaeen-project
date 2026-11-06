@@ -13,6 +13,7 @@ import { liveSocketRoute } from '../src/interface/streaming/liveSocket';
 import { PCM_BYTES_PER_SECOND, toFlac } from '../src/services/audio/ffmpeg';
 import { createLiveService, initSegment } from '../src/services/live/liveService';
 import { createUserService } from '../src/services/userService';
+import { createLiveTextService } from '../src/services/live/liveText';
 
 /** 12 s of WebM/Opus as Chrome's MediaRecorder makes it, cut into twelve pieces. */
 function webmChunks(): Buffer[] {
@@ -127,7 +128,7 @@ describe.skipIf(!hasLocalTestDatabase)('live lecture socket (local PostgreSQL)',
       },
     }));
     server = createServer();
-    attachStreamingGateway(server, { '/api/live': liveSocketRoute({ verifier, users, live, stt, maxBytes: 50 * 1024 * 1024 }) });
+    attachStreamingGateway(server, { '/api/live': liveSocketRoute({ verifier, users, live, liveText: createLiveTextService(stt), maxBytes: 50 * 1024 * 1024 }) });
     await new Promise<void>((r) => server.listen(0, r));
     url = `ws://localhost:${(server.address() as AddressInfo).port}/api/live`;
   });
@@ -227,7 +228,7 @@ describe.skipIf(!hasLocalTestDatabase)('live lecture socket (local PostgreSQL)',
   it('counts a resent chunk once toward the size limit (audit B-13)', async () => {
     const limited = createServer();
     const small = chunks[0]!.length + chunks[1]!.length + 8;
-    attachStreamingGateway(limited, { '/api/live': liveSocketRoute({ verifier, users: createUserService(pool), live: liveService, stt, maxBytes: small }) });
+    attachStreamingGateway(limited, { '/api/live': liveSocketRoute({ verifier, users: createUserService(pool), live: liveService, liveText: createLiveTextService(stt), maxBytes: small }) });
     await new Promise<void>((r) => limited.listen(0, r));
     const c = await connect(`ws://localhost:${(limited.address() as AddressInfo).port}/api/live`);
     c.json(hello());

@@ -49,7 +49,7 @@ setFfmpegPath(config.stt.ffmpegPath);
 const ffmpeg = await ffmpegVersion();
 if (ffmpeg) console.log(`[worker] ${ffmpeg}`);
 else console.error(`[worker] ffmpeg was not found at "${config.stt.ffmpegPath}": recordings cannot be transcribed (set FFMPEG_PATH)`);
-const stt = createDeepgramAdapter({ apiKey: config.stt.deepgram.apiKey, model: config.stt.deepgram.model, language: config.stt.language, baseUrl: config.stt.deepgram.baseUrl });
+const stt = createDeepgramAdapter({ ...config.stt.deepgram, language: config.stt.language });
 const transcriber = new Transcriber(stt, `deepgram/${config.stt.deepgram.model}`);
 
 const boss = await startQueue(config.databaseUrl, 'worker');

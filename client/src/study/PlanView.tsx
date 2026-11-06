@@ -47,7 +47,7 @@ export function PlanView({ workspace, topics, progress }: { workspace: Workspace
       setJobId(r.jobId);
       toast.show(t('plan.started'));
     },
-    onError: (err) => toast.show(t(err instanceof ApiError && err.code === 'archived' ? 'errors.archived' : 'errors.internal'), 'error'),
+    onError: (err) => toast.show(t(err instanceof ApiError && ['archived', 'rate_limited'].includes(err.code) ? `errors.${err.code}` : 'errors.internal'), 'error'),
   });
   const busy = !!running && (!job || job.status === 'queued' || job.status === 'running');
 
