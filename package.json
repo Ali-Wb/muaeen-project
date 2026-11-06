@@ -20,12 +20,13 @@
     "test": "vitest run",
     "db:migrate": "npm run db:migrate -w server",
     "db:verify": "npm run db:verify -w server",
-    "db:import-quran": "npm run db:import-quran -w server",
+    "db:import-quran": "npm run db:import-quran -w server --",
     "check:secrets": "npm run check:secrets -w server",
-    "quran:measure": "npm run quran:measure -w server",
-    "measure:processing": "npm run measure:processing -w server",
-    "measure:transcription": "npm run measure:transcription -w server",
-    "verify:generated": "npm run verify:generated -w server"
+    "quran:measure": "npm run quran:measure -w server --",
+    "measure:performance": "npm run measure:performance -w server --",
+    "measure:processing": "npm run measure:processing -w server --",
+    "measure:transcription": "npm run measure:transcription -w server --",
+    "verify:generated": "npm run verify:generated -w server --"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
