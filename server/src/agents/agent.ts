@@ -1,5 +1,5 @@
 import type { ZodType } from 'zod';
-import type { RichBlock, StreamPart } from '@muaeen/shared';
+import type { StreamPart } from '@muaeen/shared';
 import type { LLMAdapter } from '../adapters/openrouter';
 import type { CheckedOutput, ContentIntegrityGuard, GuardContext } from '../guard/contentIntegrityGuard';
 import { GuardStream, type StreamEnd } from '../guard/guardStream';
