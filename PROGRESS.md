@@ -411,19 +411,19 @@ Covers (ticked): NFR-19, NFR-23, NFR-24, NFR-25. NFR-29 stays open: only Chromiu
 ### 4.1 Performance
 
 - [x] **NFR-1** — Any page of the study environment shall become usable within three seconds under normal network conditions.
-  _Implemented in:_ client lazy-loads the study environment (client/src/App.tsx) — _measured 0.87 s locally_
+  _Implemented in:_ client lazy-loads the study environment (client/src/App.tsx) — _0.84–0.89 s locally, `npm run measure:performance` (reports/performance.md)_
 - [x] **NFR-2** — During live transcription, recognised text shall appear within five seconds of being spoken.
   _Implemented in:_ server/src/interface/streaming/liveSocket.ts (ffmpeg probing kept small) — _measured 2.3 s with a stand-in provider_
 - [x] **NFR-3** — An uploaded one-hour lecture recording shall be fully transcribed within fifteen minutes.
-  _Implemented in:_ server/src/services/transcription/transcribeRecording.ts, server/src/scripts/measure-transcription.ts — _our part 13.2 s per hour; the provider time to measure with the key_
+  _Implemented in:_ server/src/services/transcription/transcribeRecording.ts, server/src/scripts/measure-transcription.ts — _our part 13.5 s per hour (reports/performance.md); the provider's time to measure with the key_
 - [x] **NFR-4** — The explanation of a selected passage of up to 300 words shall begin to appear within five seconds.
-  _Implemented in:_ server/src/services/onDemandService.ts (streamed), guardStream.ts — _measured 0.5 s with stub models_
+  _Implemented in:_ server/src/services/onDemandService.ts (streamed), guardStream.ts — _0.24 s with stub models (our part; reports/performance.md)_
 - [x] **NFR-5** — A term explanation shown on tap shall appear within one second, the glossary having been prepared in advance.
-  _Implemented in:_ client/src/components/text/GlossaryContext.tsx (no request on tap)
-- [x] **NFR-6** — Full processing of a course of up to 200 slides shall complete within five minutes, and parallel execution shall make it measurably faster than running the agents one after another.
-  _Implemented in:_ server/src/services/orchestrator/orchestrator.ts (parallel), server/src/scripts/measure-processing.ts — _to measure with real models_
+  _Implemented in:_ client/src/components/text/GlossaryContext.tsx (no request on tap) — _0.04–0.07 s (reports/performance.md)_
+- [ ] **NFR-6** — Full processing of a course of up to 200 slides shall complete within five minutes, and parallel execution shall make it measurably faster than running the agents one after another.
+  _Implemented in:_ server/src/services/orchestrator/orchestrator.ts (parallel), server/src/scripts/measure-processing.ts — _built; not measured: needs the real models and a 200-slide course (`npm run measure:processing -- <course id> both`)_
 - [x] **NFR-7** — The first words of a tutor answer shall appear within four seconds of the question.
-  _Implemented in:_ server/src/services/onDemandService.ts (streamed tutor) — _measured 0.19 s with stub models_
+  _Implemented in:_ server/src/services/onDemandService.ts (streamed tutor) — _0.17 s with stub models (our part; reports/performance.md)_
 - [x] **NFR-8** — Long-running AI and transcription work shall run in the background and never block the interface; the student may leave and return to find it finished.
   _Implemented in:_ server/src/jobs/ (pg-boss queue, worker), client/src/hooks/useJobProgress.ts
 
@@ -507,3 +507,38 @@ Covers (ticked): NFR-19, NFR-23, NFR-24, NFR-25. NFR-29 stays open: only Chromiu
   _Implemented in:_ RLS + user filters (FR-5), match_chunks limited to the owner
 - [x] **NFR-38** — Operating cost shall be kept within the team's budget by using free service tiers where available, caching all AI and transcription results, and using economical AI models for simple tasks.
   _Implemented in:_ caching (FR-63, explanation cache, stored transcripts and resources), economical models in config (DECISIONS.md D4), free tiers (SETUP.md)
+
+## Final audit (2026-11-06)
+
+Adversarial audit of the whole build against the documents. Every finding, how it was found, the fix, its test and its re-verification is in `reports/final-audit.md`; UI before/after screenshots are in `reports/ui-audit/`; response times are in `reports/performance.md`.
+
+- **Fixed:**
+  - 1 CRITICAL (approximate vector index could hide a student's own material, B-4).
+  - About 30 MAJOR, among them:
+    - streamed answers released before they cite the material (C-1);
+    - FR-19 file removal leaving stale topics (B-5);
+    - parallel builds from double clicks (B-6);
+    - live chunk accounting (B-13);
+    - retry that never settled (B-10);
+    - phone M4A files (E-2);
+    - manual terms as flashcards (E-3);
+    - live text confidence (E-4);
+    - the documented rate limits (E-5);
+    - the segmented-control clash, RTL chevrons, inline verses, 44 px touch targets and other UI issues (D-1..D-9).
+  - The MINOR findings, except those listed in the report.
+- **Verified by running:**
+  - hostile model output through the real tutor path (10/10);
+  - a cross-student probe of 37 routes plus the WebSocket;
+  - account deletion;
+  - a worker killed mid-build;
+  - 30 s offline during a live lecture;
+  - auth flows;
+  - Arabic search;
+  - response times.
+- **New decisions:** D35 rate limits, D36 exact retrieval, D37 input decisions, D38 documented limits.
+- **Still open (need what this environment lacks):**
+  - real model, Deepgram, YouTube and Tavily keys: NFR-6, the providers' share of NFR-2/3/4/7, NFR-12 accuracy, wording quality of the agents;
+  - `samples/`;
+  - Safari/WebKit (NFR-29, the MP4 live path);
+  - the Google consent screen.
+
