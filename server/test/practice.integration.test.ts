@@ -68,6 +68,17 @@ describe.skipIf(!hasLocalTestDatabase)('practice API (local PostgreSQL)', () => 
     await as('token-b').get(`/api/topics/${ids.topic}/practice`).expect(404);
   });
 
+  it('a term the student added with notes is a flashcard right away; one without notes is not (FR-36, FR-37, audit E-3)', async () => {
+    await pool.query(
+      `insert into public.glossary_terms (user_id, workspace_id, topic_id, term, simplified_arabic, english, is_manual) values ($1, $2, $3, 'المندوب', $4, $5, true), ($1, $2, $3, 'المباح', null, null, true)`,
+      [A.id, ids.ws, ids.topic, ar('ما يُثاب فاعله ولا يُعاقب تاركه'), en('Recommended')],
+    );
+    const p = (await as('token-a').get(`/api/topics/${ids.topic}/practice`).expect(200)).body as TopicPractice;
+    const added = p.flashcards.filter((c) => c.front[0]?.type === 'text' && ['المندوب', 'المباح'].includes(c.front[0].text));
+    expect(added.map((c) => [c.source, c.front[0]?.type === 'text' && c.front[0].text, c.back.length])).toEqual([['glossary', 'المندوب', 2]]);
+    await pool.query(`delete from public.glossary_terms where workspace_id = $1 and is_manual`, [ids.ws]);
+  });
+
   it('a quiz has its questions with answers and explanations in both languages, without flashcards', async () => {
     const q = (await as('token-a').get(`/api/quizzes/${ids.quiz}`).expect(200)).body as QuizDetail;
     expect(q.questions.map((x) => x.kind)).toEqual(['mcq', 'mcq', 'short_answer']);

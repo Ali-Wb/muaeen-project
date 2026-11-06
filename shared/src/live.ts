@@ -34,8 +34,11 @@ export type LiveErrorCode =
 export type LiveServerMessage =
   | { type: 'ready'; recordingId: string; maxSeq: number }
   | { type: 'ack'; seq: number }
-  /** Live text (FR-20): an interim piece is replaced by the next piece until a final one. */
-  | { type: 'text'; text: string; final: boolean }
+  /**
+   * Live text (FR-20): an interim piece is replaced by the next piece until a final one.
+   * Confidence as recognised (UML Figure 2); low-confidence text is flagged (FR-26, NFR-12).
+   */
+  | { type: 'text'; text: string; final: boolean; confidence: number; lowConfidence: boolean }
   /** The speech-to-text stream is unavailable; recording continues and the transcript is made when it stops. */
   | { type: 'notice'; code: 'live_text_unavailable' }
   | { type: 'saved'; recordingId: string; jobId: string }

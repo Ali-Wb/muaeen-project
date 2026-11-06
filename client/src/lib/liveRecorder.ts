@@ -22,7 +22,8 @@ export interface LiveSnapshot {
   seconds: number;
   /** Chunks on the device not yet confirmed by the server. */
   unsent: number;
-  finals: string[];
+  /** Final pieces of live text; `low` when recognised with low confidence (FR-26). */
+  finals: Array<{ text: string; low: boolean }>;
   interim: string;
   liveTextUnavailable: boolean;
   recordingId: string | null;
@@ -295,7 +296,7 @@ export class LiveController {
         void this.maybeFinish();
         return;
       case 'text':
-        if (m.final) this.set({ finals: [...this.snap.finals, m.text].slice(-400), interim: '' });
+        if (m.final) this.set({ finals: [...this.snap.finals, { text: m.text, low: m.lowConfidence }].slice(-400), interim: '' });
         else this.set({ interim: m.text });
         return;
       case 'notice':

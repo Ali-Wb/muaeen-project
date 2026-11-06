@@ -3538,3 +3538,9 @@
     inset: -8px -6px;
   }
 }
+
+/* Live text recognised with low confidence (FR-26, NFR-12): marked like an uncertain transcript segment. */
+.live-uncertain {
+  text-decoration: underline dotted var(--warning) 2px;
+  text-underline-offset: 8px;
+}

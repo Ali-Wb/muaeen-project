@@ -122,6 +122,11 @@ describe('file type detection by content (FR-11..FR-13)', () => {
     const m4a = Buffer.concat([Buffer.from([0, 0, 0, 0x20]), Buffer.from('ftypM4A '), Buffer.alloc(32)]);
     expect((await detectFile(m4a))?.kind).toBe('audio');
   });
+
+  it('accepts an M4A written with the generic mp42/isom brand, and refuses an MP4 with video (FR-12, audit E-2)', async () => {
+    expect(await detectFile(read('recorder-mp42.m4a'))).toEqual({ kind: 'audio', mimeType: 'audio/mp4', ext: 'm4a' });
+    expect(await detectFile(read('with-video.mp4'))).toBeNull();
+  });
 });
 
 describe('chunking (FR-18)', () => {

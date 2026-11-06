@@ -49,7 +49,7 @@ const stt: Pick<SpeechToTextAdapter, 'stream'> = {
         bytes += pcm.length;
         while (bytes >= (said + 1) * PCM_BYTES_PER_SECOND) {
           said += 1;
-          onPiece({ text: `ثانية ${said}`, start: said - 1, end: said, confidence: 0.9, final: true });
+          onPiece({ text: `ثانية ${said}`, start: said - 1, end: said, confidence: said % 2 ? 0.9 : 0.4, final: true }); // every second piece unsure
         }
       },
       finish: async () => undefined,
@@ -158,7 +158,10 @@ describe.skipIf(!hasLocalTestDatabase)('live lecture socket (local PostgreSQL)',
     expect(ready.maxSeq).toBe(-1);
     for (let i = 0; i <= 5; i++) first.chunk(i);
     await first.until((m) => m.filter((x) => x.type === 'ack').length === 6);
-    await first.until((m) => m.some((x) => x.type === 'text'));
+    await first.until((m) => m.filter((x) => x.type === 'text').length >= 2);
+    // Each piece carries its confidence; unsure ones are flagged (UML Figure 2, FR-26, NFR-12).
+    const texts = first.messages.filter((x) => x.type === 'text').slice(0, 2);
+    expect(texts.map((x) => x.type === 'text' && [x.confidence, x.lowConfidence])).toEqual([[0.9, false], [0.4, true]]);
     const rec = (await pool.query(`select mode, permission_confirmed, live_mime_type, storage_path from public.recordings where id = $1`, [ready.recordingId])).rows[0];
     expect(rec).toEqual({ mode: 'live', permission_confirmed: true, live_mime_type: 'audio/webm', storage_path: null });
     first.socket.terminate();

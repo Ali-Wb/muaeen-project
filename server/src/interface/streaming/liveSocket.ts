@@ -7,6 +7,7 @@ import { pcmDecoder, type PcmDecoder } from '../../services/audio/ffmpeg';
 import { initSegment, type LiveMime, type LiveService } from '../../services/live/liveService';
 import type { UserService } from '../../services/userService';
 import type { WebSocketRoute } from './gateway';
+import { LOW_CONFIDENCE } from '../../agents/transcriber';
 
 const hello = z.strictObject({
   type: z.literal('hello'),
@@ -66,7 +67,7 @@ export function liveSocketRoute(deps: LiveSocketDeps): WebSocketRoute {
     const startLiveText = async (prime: Buffer | null) => {
       try {
         stt = await deps.stt.stream(
-          (p) => send({ type: 'text', text: p.text, final: p.final }),
+          (p) => send({ type: 'text', text: p.text, final: p.final, confidence: p.confidence, lowConfidence: p.confidence < LOW_CONFIDENCE }),
           () => send({ type: 'notice', code: 'live_text_unavailable' }),
         );
       } catch {

@@ -341,7 +341,19 @@ function Recording({ snap, stream, wasHidden, onDismissHidden, onStop }: { snap:
             <div className="live-text-words">
               {paragraphs(snap.finals).map((para, i, all) => (
                 <p key={i} className="arabic-text">
-                  {para}
+                  {para.map((piece, j) => (
+                    <span key={j}>
+                      {j > 0 && ' '}
+                      {piece.low ? (
+                        <span className="live-uncertain" title={t('transcript.uncertain')}>
+                          {piece.text}
+                          <span className="visually-hidden"> ({t('transcript.uncertain')})</span>
+                        </span>
+                      ) : (
+                        piece.text
+                      )}
+                    </span>
+                  ))}
                   {i === all.length - 1 && snap.interim && <span className="live-interim"> {snap.interim}</span>}
                 </p>
               ))}
@@ -350,6 +362,7 @@ function Recording({ snap, stream, wasHidden, onDismissHidden, onStop }: { snap:
           )}
         </div>
         {snap.liveTextUnavailable && snap.finals.length > 0 && <p className="field-hint">{t('record.liveTextUnavailable')}</p>}
+        {snap.finals.some((f) => f.low) && <p className="field-hint">{t('record.uncertainHint')}</p>}
       </section>
 
       <div className="recorder-bar">
@@ -363,17 +376,23 @@ function Recording({ snap, stream, wasHidden, onDismissHidden, onStop }: { snap:
 }
 
 /** Live text in readable paragraphs: a new one after a sentence end once the current one is long. */
-function paragraphs(finals: string[]): string[] {
-  const out: string[] = [];
-  let cur = '';
+type Piece = LiveSnapshot['finals'][number];
+
+/** Groups the final pieces into paragraphs of about 280 characters, ending at a sentence end. */
+function paragraphs(finals: Piece[]): Piece[][] {
+  const out: Piece[][] = [];
+  let cur: Piece[] = [];
+  let length = 0;
   for (const f of finals) {
-    cur = cur ? `${cur} ${f}` : f;
-    if (cur.length > 280 && /[.!?؟۔]$/u.test(f.trim())) {
+    cur.push(f);
+    length += f.text.length + 1;
+    if (length > 280 && /[.!?؟۔]$/u.test(f.text.trim())) {
       out.push(cur);
-      cur = '';
+      cur = [];
+      length = 0;
     }
   }
-  if (cur || !out.length) out.push(cur);
+  if (cur.length || !out.length) out.push(cur);
   return out;
 }
 

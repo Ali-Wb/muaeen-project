@@ -86,6 +86,16 @@ export function createPracticeService(pool: Pool) {
         explanationAr: c.explanationAr,
         explanationEn: c.explanationEn,
       }));
+      // FR-36, FR-37: a term the student added with notes is a flashcard too, without waiting for a rebuild.
+      const manual = await pool.query<{ id: string; term: string; ar: RichText | null; en: RichText | null }>(
+        `select id, term, simplified_arabic as ar, english as en from public.glossary_terms
+          where topic_id = $1 and user_id = $2 and is_manual and (simplified_arabic is not null or english is not null)
+          order by created_at`,
+        [topicId, userId],
+      );
+      for (const m of manual.rows) {
+        flashcards.push({ id: m.id, source: 'glossary', front: [{ type: 'text', lang: 'ar', text: m.term }], back: [...(m.ar ?? []), ...(m.en ?? [])], explanationAr: m.ar ?? [], explanationEn: m.en ?? [] });
+      }
       return { quizzes, flashcards };
     },
 

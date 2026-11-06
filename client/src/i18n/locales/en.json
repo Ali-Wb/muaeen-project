@@ -670,7 +670,8 @@
     "leaveConfirm": "Stop and leave",
     "unsavedTitle": "A recording has not been saved yet",
     "unsavedText": "A lecture recorded on this device was interrupted before it was saved. It is still here; open the recorder to upload and save it.",
-    "finishSaving": "Finish saving"
+    "finishSaving": "Finish saving",
+    "uncertainHint": "Words with a dotted underline were not recognised with certainty. You can listen to them and correct them in the transcript once it is saved."
   },
   "transcript": {
     "back": "Material",
