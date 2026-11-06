@@ -96,7 +96,7 @@ export function createIngestionHandler(deps: IngestionDeps): JobHandler {
         }
       });
 
-      await ctx.step('embed', () => embedPendingChunks(pool, llm, models.embedding, { documentId: docId }));
+      await ctx.step('embed', () => embedPendingChunks(pool, llm, models.embedding, ctx.userId, { documentId: docId }));
 
       await ctx.step('finish', async () => {
         await pool.query(`update public.documents set extraction_status = 'completed', extraction_error = null where id = $1`, [docId]);

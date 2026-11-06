@@ -16,7 +16,7 @@ import { SetupSteps } from './SetupSteps';
 
 /**
  * Course setup, inside the study environment: building the study environment,
- * the material, study settings, background work and the course's details
+ * the material, study settings and the course's details
  * (FR-8..FR-19, FR-51..FR-58, FR-62). Also the first-run view of a course that
  * has not been built yet (NFR-23).
  */

@@ -134,7 +134,7 @@ export function createTranscriptionHandler(deps: TranscriptionDeps): JobHandler 
         }
       });
 
-      await ctx.step('embed', () => embedPendingChunks(pool, deps.llm, deps.embeddingModel, { recordingId }));
+      await ctx.step('embed', () => embedPendingChunks(pool, deps.llm, deps.embeddingModel, ctx.userId, { recordingId }));
 
       await ctx.step('finish', async () => {
         await pool.query(`update public.recordings set transcription_status = 'completed', transcription_error = null where id = $1`, [recordingId]);

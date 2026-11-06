@@ -48,7 +48,8 @@ export function PassageExplanations({
 }) {
   const { t } = useTranslation();
   const [live, setLive] = useState<Live | null>(null);
-  const [done, setDone] = useState<PassageExplanation | null>(null);
+  // The explanation just made, with the topic it belongs to: another topic does not show it.
+  const [done, setDone] = useState<{ topicId: string | null; explanation: PassageExplanation } | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -69,7 +70,7 @@ export function PassageExplanations({
           const p = data as StreamPart;
           update({ ...state, [p.section]: appendBlocks(state[p.section], p.blocks) });
         } else if (event === 'end') {
-          setDone((data as ExplainEnd).explanation);
+          setDone({ topicId, explanation: (data as ExplainEnd).explanation });
           setLive(null);
         } else if (event === 'error') {
           update({ ...state, status: 'error', code: (data as { code: string }).code });
@@ -80,7 +81,7 @@ export function PassageExplanations({
     return () => controller.abort();
   }, [request, attempt, topicId, workspaceId]);
 
-  const shown = live ? null : done;
+  const shown = live || done?.topicId !== topicId ? null : (done?.explanation ?? null);
   if (!live && !shown) {
     return <p className="field-hint explain-hint">{t('explain.hint')}</p>;
   }
