@@ -25,7 +25,7 @@ describe('GuardStream', () => {
     expect(released[0]).toEqual([]);
     expect(released[1]).toEqual([]);
     expect(all.find((b) => b.type === 'verse')).toMatchObject({ text: verses[0]!.text });
-    expect(result).toEqual({ covered: true, citations: ['c1'], ungrounded: false });
+    expect(result).toEqual({ covered: true, citations: ['c1'], ungrounded: false, formatBroken: false });
   });
 
   it('replaces a verse the model typed in a streamed sentence', async () => {
