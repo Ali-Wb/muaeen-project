@@ -17,7 +17,7 @@ export function workspaceRoutes({ workspaces, storage, cleanupLater }: Workspace
   const r = Router();
 
   r.get('/', wrap(async (_req, res) => {
-    res.json(await workspaces.list(currentUser(res).id));
+    res.json(await workspaces.list(currentUser(res).id, studentToday(_req)));
   }));
 
   r.post('/', wrap(async (req, res) => {
@@ -28,7 +28,7 @@ export function workspaceRoutes({ workspaces, storage, cleanupLater }: Workspace
 
   r.get('/:id', wrap(async (req, res) => {
     const id = uuidParam.safeParse(req.params.id);
-    const w = id.success ? await workspaces.get(currentUser(res).id, id.data) : null;
+    const w = id.success ? await workspaces.get(currentUser(res).id, id.data, studentToday(req)) : null;
     if (!w) return notFound(res, 'Workspace not found');
     res.json(w);
   }));

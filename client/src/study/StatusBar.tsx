@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { StudyProgress } from '@muaeen/shared';
 import { Dialog } from '../components/ui/Dialog';
@@ -8,7 +9,7 @@ import { Icon } from '../components/ui/Icon';
  * Status bar (FR-75): course completion and whether the student is ahead of,
  * on, or behind schedule; and the study-aid notice, always one tap away (NFR-36).
  */
-export function StatusBar({ progress }: { progress: StudyProgress | null }) {
+export function StatusBar({ progress, planHref = null }: { progress: StudyProgress | null; planHref?: string | null }) {
   const { t } = useTranslation();
   const [notice, setNotice] = useState(false);
   const p = progress;
@@ -24,10 +25,11 @@ export function StatusBar({ progress }: { progress: StudyProgress | null }) {
         </div>
       )}
       {p && p.totalTopics > 0 && (
-        <div className={`status-item status-schedule status-${p.schedule}`}>
+        // FR-75: where the student stands; it opens the plan.
+        <Link to={planHref ?? '#'} className={`status-item status-schedule status-${p.schedule}`}>
           {p.schedule === 'behind' && <span className="status-dot" aria-hidden="true" />}
           <span>{p.schedule === 'behind' ? t('status.behind', { count: p.missedSessions }) : t(`status.${p.schedule}`)}</span>
-        </div>
+        </Link>
       )}
       <button type="button" className="status-item status-aid" aria-label={t('status.studyAid')} onClick={() => setNotice(true)}>
         <Icon name="info" size={14} />

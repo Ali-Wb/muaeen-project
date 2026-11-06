@@ -24,6 +24,7 @@ import type { ExplainRequestState } from './tabs/PassageExplanations';
 import { TutorPanel } from './TutorPanel';
 import { LiveRecorder } from './LiveRecorder';
 import { TranscriptView } from './TranscriptView';
+import { PlanView } from './PlanView';
 import '../styles/study.css';
 
 type Region = 'tree' | 'main' | 'tutor';
@@ -45,8 +46,9 @@ export function StudyEnvironment() {
   useLanguageSync();
   const setup = location.pathname.endsWith('/setup');
   const recording = location.pathname.endsWith('/record');
-  // Pages of the course that are not a topic: the recorder and a transcript (FR-20..FR-26).
-  const side = recording || !!recordingId;
+  const planPage = location.pathname.endsWith('/plan');
+  // Pages of the course that are not a topic: the recorder, a transcript (FR-20..FR-26) and the plan (Arch §4.2).
+  const side = recording || planPage || !!recordingId;
   const [region, setRegion] = useState<Region>('main');
   const [explainRequest, setExplainRequest] = useState<ExplainRequestState | null>(null);
 
@@ -143,6 +145,7 @@ export function StudyEnvironment() {
   if (ws.isError || env.isError) main = <Notice tone="error">{t('errors.internal')}</Notice>;
   else if (loading || !w) main = <ContentSkeleton />;
   else if (recording) main = <LiveRecorder workspaceId={id} />;
+  else if (planPage) main = <PlanView workspace={w} topics={topics} progress={built ? (env.data?.progress ?? null) : null} />;
   else if (recordingId)
     main = (
       <TranscriptView
@@ -182,6 +185,12 @@ export function StudyEnvironment() {
               </Link>
             )}
             {built && (
+              <Link to={`/workspaces/${id}/plan`} className="button button-ghost study-plan-link" aria-current={planPage ? 'page' : undefined}>
+                <Icon name="calendar" size={14} />
+                <span>{t('planView.short')}</span>
+              </Link>
+            )}
+            {built && (
               <Link to={setup || side ? `/workspaces/${id}` : `/workspaces/${id}/setup`} className="button button-ghost study-setup-link" aria-current={setup ? 'page' : undefined}>
                 <Icon name={setup || side ? 'back' : 'sliders'} size={14} />
                 <span>{setup || side ? t('study.backToStudy') : t('study.setup')}</span>
@@ -204,7 +213,7 @@ export function StudyEnvironment() {
               {loading ? (
                 <TreeSkeleton />
               ) : built ? (
-                <TopicTree topics={topics} selectedId={setup || side ? null : (topicId ?? null)} onSelect={selectTopic} />
+                <TopicTree topics={topics} selectedId={setup || side ? null : (topicId ?? null)} onSelect={selectTopic} workspaceId={id} readOnly={!!w?.archived} />
               ) : (
                 <p className="pane-empty">{w?.status === 'processing' ? t('study.treeBuilding') : t('study.treeEmpty')}</p>
               )}
@@ -220,7 +229,7 @@ export function StudyEnvironment() {
           </aside>
         </div>
 
-        <StatusBar progress={built ? (env.data?.progress ?? null) : null} />
+        <StatusBar progress={built ? (env.data?.progress ?? null) : null} planHref={built ? `/workspaces/${id}/plan` : null} />
 
         <nav className="study-switch" aria-label={t('study.regions')}>
           {(['tree', 'main', 'tutor'] as const).map((r) => (

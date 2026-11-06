@@ -1,5 +1,5 @@
 import type { Pool } from 'pg';
-import type { PlanSummary } from '@muaeen/shared';
+import type { PlanSessionItem, PlanSummary } from '@muaeen/shared';
 import type { JobStore } from '../../jobs/jobStore';
 import { RUN_AGENTS } from './orchestrator';
 
@@ -92,7 +92,7 @@ export function createProcessingService(pool: Pool, jobs: JobStore, queue: Proce
 
     /** The current plan's summary, with the topics that did not fit (FR-77); null when there is none. */
     async currentPlan(userId: string, workspaceId: string, today: string): Promise<PlanSummary | null> {
-      const r = await pool.query<PlanSummary>(
+      const r = await pool.query<Omit<PlanSummary, 'sessions'>>(
         `select p.version, p.generated_at as "generatedAt", p.total_minutes as "totalMinutes",
                 p.required_minutes as "requiredMinutes", p.available_minutes as "availableMinutes",
                 (select count(*)::int from public.study_sessions s where s.plan_id = p.id) as "sessionCount",
@@ -103,7 +103,27 @@ export function createProcessingService(pool: Pool, jobs: JobStore, queue: Proce
            from public.study_plans p where p.workspace_id = $1 and p.user_id = $2 and p.is_current`,
         [workspaceId, userId, today],
       );
-      return r.rows[0] ?? null;
+      const plan = r.rows[0];
+      if (!plan) return null;
+      const s = await pool.query<PlanSessionItem>(
+        `select s.id, to_char(s.scheduled_date, 'YYYY-MM-DD') as date, s.duration_minutes as minutes, s.activities, s.completed_at is not null as completed,
+                coalesce((select json_agg(json_build_object('id', t.id, 'title', t.title, 'completed', t.completed_at is not null, 'priority', t.priority) order by t.position)
+                            from public.session_topics st join public.topics t on t.id = st.topic_id where st.session_id = s.id), '[]'::json) as topics
+           from public.study_sessions s join public.study_plans p on p.id = s.plan_id
+          where p.workspace_id = $1 and p.user_id = $2 and p.is_current order by s.scheduled_date, s.id`,
+        [workspaceId, userId],
+      );
+      return { ...plan, sessions: s.rows };
+    },
+
+    /** FR-74: mark a study session complete, or undo it. False when it is not the student's. */
+    async setSessionCompleted(userId: string, sessionId: string, completed: boolean): Promise<boolean> {
+      const r = await pool.query(`update public.study_sessions set completed_at = case when $3 then coalesce(completed_at, now()) else null end where id = $1 and user_id = $2`, [
+        sessionId,
+        userId,
+        completed,
+      ]);
+      return r.rowCount === 1;
     },
 
     /**

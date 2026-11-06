@@ -35,6 +35,8 @@ function SettingsFields({ workspaceId, initial }: { workspaceId: string; initial
       setDraft(saved);
       void queryClient.invalidateQueries({ queryKey: ['workspaces'] });
       void queryClient.invalidateQueries({ queryKey: ['workspace', workspaceId] });
+      // FR-56: a plan made with the old settings is offered for regeneration.
+      void queryClient.invalidateQueries({ queryKey: ['plan', workspaceId] });
       queryClient.setQueryData(['config', workspaceId], saved);
       toast.show(t('settings.saved'));
     },

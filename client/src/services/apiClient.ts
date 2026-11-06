@@ -25,6 +25,7 @@ import type {
   WritingQuestionDetail,
   WritingQuestionSummary,
   RecordingTranscript,
+  TopicPriority,
   TopicPractice,
   QuizDetail,
   QuizAnswer,
@@ -129,6 +130,23 @@ export async function uploadFile(
   });
 }
 
+/** FR-78: the plan as a file. The name comes from the server's Content-Disposition. */
+export async function downloadExport(workspaceId: string, format: 'pdf' | 'ics', lang: 'ar' | 'en'): Promise<{ blob: Blob; fileName: string }> {
+  const headers = await authHeaders();
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/workspaces/${workspaceId}/export?format=${format}&lang=${lang}`, { headers });
+  } catch (err) {
+    throw new ApiError('network', 0, err instanceof Error ? err.message : 'Network error');
+  }
+  if (!res.ok) throw await toError(res);
+  const cd = res.headers.get('content-disposition') ?? '';
+  const star = /filename\*=UTF-8''([^;]+)/iu.exec(cd);
+  const plain = /filename="([^"]+)"/iu.exec(cd);
+  const fileName = star ? decodeURIComponent(star[1]!) : (plain?.[1] ?? `study-plan.${format}`);
+  return { blob: await res.blob(), fileName };
+}
+
 export const api = {
   health: () => request<HealthResponse>('GET', '/health'),
   me: () => request<Profile>('GET', '/me'),
@@ -168,6 +186,8 @@ export const api = {
   topic: (topicId: string) => request<TopicDetail>('GET', `/topics/${topicId}`),
   /** FR-74: mark a topic studied or undo it. */
   setTopicCompleted: (topicId: string, completed: boolean) => request<{ completed: boolean }>('PATCH', `/topics/${topicId}`, { completed }),
+  setTopicPriority: (topicId: string, priority: TopicPriority) => request<{ priority: TopicPriority }>('PATCH', `/topics/${topicId}`, { priority }),
+  setSessionCompleted: (sessionId: string, completed: boolean) => request<{ completed: boolean }>('PATCH', `/sessions/${sessionId}`, { completed }),
   /** FR-37, G8. */
   addTerm: (id: string, body: AddTermRequest) => request<GlossaryEntry>('POST', `/workspaces/${id}/glossary`, body),
   /** FR-27: explanations already made for a topic's passages. */

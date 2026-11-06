@@ -1461,3 +1461,17 @@ h2 {
 .row-actions a.button {
   text-decoration: none;
 }
+
+.course-schedule {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.course-schedule-behind {
+  color: var(--warning);
+  font-weight: 500;
+}
+
+.course-schedule-ahead {
+  color: var(--positive);
+}

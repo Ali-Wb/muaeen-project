@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { JobState, WorkspaceSummary } from '@muaeen/shared';
@@ -10,6 +10,7 @@ import { BuildPanel } from '../components/workspace/BuildPanel';
 import { StudySettingsForm } from '../components/workspace/StudySettingsForm';
 import { WorkspaceFormDialog } from '../components/workspace/WorkspaceFormDialog';
 import { Button } from '../components/ui/Button';
+import { Icon } from '../components/ui/Icon';
 import { useToast } from '../components/ui/Toast';
 import { useJobProgress } from '../hooks/useJobProgress';
 import { api } from '../services/apiClient';
@@ -84,7 +85,18 @@ export function CourseSetup({ workspace: w, firstRun }: { workspace: WorkspaceSu
         </section>
         <section className="panel" aria-labelledby="settings-title">
           <h3 id="settings-title" className="panel-title">{t('settings.title')}</h3>
-          <StudySettingsForm workspaceId={id} />
+          {firstRun ? (
+            <StudySettingsForm workspaceId={id} />
+          ) : (
+            // After the first build the settings sit with the plan they shape (FR-56).
+            <div className="settings-moved">
+              <p>{t('planView.settingsMoved')}</p>
+              <Link to={`/workspaces/${id}/plan#settings`} className="button button-secondary">
+                <Icon name="calendar" />
+                <span>{t('planView.open')}</span>
+              </Link>
+            </div>
+          )}
         </section>
       </div>
 

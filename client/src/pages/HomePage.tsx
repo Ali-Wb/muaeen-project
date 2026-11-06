@@ -115,6 +115,12 @@ function CourseList({ items }: { items: WorkspaceSummary[] }) {
                 <span className="meter" aria-hidden="true">
                   <span className="meter-fill" style={{ inlineSize: `${w.completion}%` }} />
                 </span>
+                {/* FR-75 on the course list: ahead of, on or behind the plan. */}
+                {w.schedule !== 'none' && !w.archived && (
+                  <span className={`course-schedule course-schedule-${w.schedule}`}>
+                    {w.schedule === 'behind' ? t('status.behind', { count: w.missedSessions }) : t(`status.${w.schedule}`)}
+                  </span>
+                )}
               </span>
             </Link>
           </li>

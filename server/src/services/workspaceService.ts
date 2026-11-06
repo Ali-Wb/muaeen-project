@@ -1,4 +1,5 @@
 import type { Pool } from 'pg';
+import { completionSql, missedSql, scheduleSql } from './planning/progressSql';
 import type { CreateWorkspaceRequest, StudyConfig, UpdateWorkspaceRequest, WorkspaceSummary } from '@muaeen/shared';
 
 /**
@@ -6,14 +7,18 @@ import type { CreateWorkspaceRequest, StudyConfig, UpdateWorkspaceRequest, Works
  * limited to the authenticated student's rows (FR-5, G13); a workspace that is
  * not theirs behaves exactly like one that does not exist.
  */
-const SUMMARY = `
+/** FR-9, FR-75: the course with its exam date, completion and schedule status, for the student's `today` ($T). */
+const summary = (today: string) => `
   select w.id, w.course_title as "courseTitle", w.faculty, w.course_code as "courseCode", w.status, w.archived,
          to_char(c.exam_date, 'YYYY-MM-DD') as "examDate",
-         coalesce((select round(100.0 * count(*) filter (where t.completed_at is not null) / nullif(count(*), 0))::int
-                   from public.topics t where t.workspace_id = w.id and t.priority <> 'excluded'), 0) as completion,
+         ${completionSql('w.id')} as completion,
+         ${scheduleSql('w.id', today)} as schedule,
+         ${missedSql('w.id', today)} as "missedSessions",
          w.created_at as "createdAt"
   from public.workspaces w
   left join public.study_configs c on c.workspace_id = w.id`;
+
+const utcToday = () => new Date().toISOString().slice(0, 10);
 
 const CONFIG = `select to_char(exam_date, 'YYYY-MM-DD') as "examDate", hours_per_weekday as "hoursPerWeekday",
                        depth, learning_style as "learningStyle"
@@ -21,13 +26,13 @@ const CONFIG = `select to_char(exam_date, 'YYYY-MM-DD') as "examDate", hours_per
 
 export function createWorkspaceService(pool: Pool) {
   return {
-    async list(userId: string): Promise<WorkspaceSummary[]> {
-      const r = await pool.query<WorkspaceSummary>(`${SUMMARY} where w.user_id = $1 order by w.archived, w.created_at desc`, [userId]);
+    async list(userId: string, today = utcToday()): Promise<WorkspaceSummary[]> {
+      const r = await pool.query<WorkspaceSummary>(`${summary('$2::date')} where w.user_id = $1 order by w.archived, w.created_at desc`, [userId, today]);
       return r.rows;
     },
 
-    async get(userId: string, id: string): Promise<WorkspaceSummary | null> {
-      const r = await pool.query<WorkspaceSummary>(`${SUMMARY} where w.id = $1 and w.user_id = $2`, [id, userId]);
+    async get(userId: string, id: string, today = utcToday()): Promise<WorkspaceSummary | null> {
+      const r = await pool.query<WorkspaceSummary>(`${summary('$3::date')} where w.id = $1 and w.user_id = $2`, [id, userId, today]);
       return r.rows[0] ?? null;
     },
 

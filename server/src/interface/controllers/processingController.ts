@@ -1,7 +1,8 @@
 import { Router } from 'express';
+import { z } from 'zod';
 import type { ProcessingService } from '../../services/orchestrator/processingService';
 import { currentUser } from '../middleware/auth';
-import { notFound, studentToday, uuidParam } from '../http/validation';
+import { badRequest, issues, notFound, studentToday, uuidParam } from '../http/validation';
 import { wrap } from '../http/wrap';
 
 /** POST /api/workspaces/:id/process — "Build study environment" (FR-57; Arch §8: 202 + job id). */
@@ -50,6 +51,22 @@ export function agentRetryRoute(processing: ProcessingService): Router {
     if (result.status === 'not_found') return notFound(res, 'Job not found');
     if (result.status === 'not_retryable') return void res.status(409).json({ error: { code: 'not_retryable', message: 'Only a failed agent can be retried' } });
     res.status(202).json({ jobId: result.jobId });
+  }));
+  return r;
+}
+
+const sessionBody = z.strictObject({ completed: z.boolean() });
+
+/** PATCH /api/sessions/:id — mark a study session complete, or undo it (FR-74; Arch §8). */
+export function sessionRoutes(processing: ProcessingService): Router {
+  const r = Router();
+  r.patch('/:id', wrap(async (req, res) => {
+    const id = uuidParam.safeParse(req.params.id);
+    if (!id.success) return notFound(res, 'Session not found');
+    const body = sessionBody.safeParse(req.body);
+    if (!body.success) return badRequest(res, issues(body.error));
+    if (!(await processing.setSessionCompleted(currentUser(res).id, id.data, body.data.completed))) return notFound(res, 'Session not found');
+    res.json({ completed: body.data.completed });
   }));
   return r;
 }

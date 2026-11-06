@@ -15,10 +15,11 @@ import type { UserService } from '../../services/userService';
 import type { WorkspaceService } from '../../services/workspaceService';
 import { getHealth } from '../controllers/healthController';
 import { jobRoutes, workspaceJobsRoute } from '../controllers/jobsController';
-import { agentRetryRoute, workspaceProcessRoute } from '../controllers/processingController';
+import { agentRetryRoute, sessionRoutes, workspaceProcessRoute } from '../controllers/processingController';
 import { topicRoutes, workspaceStudyRoutes } from '../controllers/studyController';
 import { topicOnDemandRoutes, workspaceOnDemandRoutes, writingRoutes } from '../controllers/onDemandController';
 import { materialRoutes } from '../controllers/materialsController';
+import { exportRoutes } from '../controllers/exportController';
 import { transcriptRoutes } from '../controllers/transcriptController';
 import { quizRoutes, topicPracticeRoutes } from '../controllers/practiceController';
 import { meController } from '../controllers/meController';
@@ -105,6 +106,8 @@ export function createApp(deps: AppDependencies, options: AppOptions = {}): Expr
   if (deps.processing) {
     api.use('/workspaces/:id', workspaceProcessRoute(deps.processing));
     api.use('/jobs', agentRetryRoute(deps.processing));
+    api.use('/sessions', sessionRoutes(deps.processing));
+    if (deps.workspaces) api.use('/workspaces/:id', exportRoutes({ workspaces: deps.workspaces, processing: deps.processing }));
   }
 
   api.use(apiNotFound);

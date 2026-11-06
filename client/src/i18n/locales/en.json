@@ -452,7 +452,9 @@
     "studiedOf": "{{done}} of {{total}} topics studied",
     "studied": "studied",
     "excluded": "excluded from the plan",
-    "excludedShort": "Excluded"
+    "excludedShort": "Excluded",
+    "priorityShort": "Priority",
+    "priority": "priority topic"
   },
   "status": {
     "completion": "{{done}} of {{total}} topics studied · {{percent}}%",
@@ -768,5 +770,59 @@
     "done_one": "You know the card.",
     "done_other": "You know all {{count}} cards.",
     "restart": "Review them again"
+  },
+  "planView": {
+    "short": "Plan",
+    "title": "Plan & settings",
+    "open": "Open Plan & settings",
+    "settingsMoved": "Your exam date, study hours, depth and learning style are with your study plan, so you can change them and regenerate the plan in one place.",
+    "exam": "Exam",
+    "noExam": "No exam date — the plan covers the next 4 weeks",
+    "completion": "Completed",
+    "schedule": "Schedule",
+    "daysLeft_one": "{{count}} day left",
+    "daysLeft_other": "{{count}} days left",
+    "topicsDone": "{{done}} of {{total}} topics",
+    "none": "There is no study plan yet. It is made when you build the study environment.",
+    "missedTitle_one": "{{count}} session passed without being completed",
+    "missedTitle_other": "{{count}} sessions passed without being completed",
+    "missedText": "Regenerate the rest of the plan from today. The exam date stays {{date}}, and everything you completed stays completed.",
+    "missedTextNoExam": "Regenerate the rest of the plan from today. Everything you completed stays completed.",
+    "regenerateRest": "Regenerate the remaining plan",
+    "changedTitle": "Your settings changed after this plan was made",
+    "changedText": "Regenerate the plan to use them. Completed sessions and topics are kept.",
+    "notFitSuggest": "To fit more, study at a lighter depth, or exclude low-priority topics below; then regenerate the plan.",
+    "useQuickReview": "Switch to quick review",
+    "excludeTopics": "Choose topics to exclude",
+    "depthChanged": "Depth set to quick review. Regenerate the plan to use it.",
+    "sessionsTitle": "Study sessions",
+    "noSessions": "This plan has no sessions: every topic is completed or excluded, or there is no study time before the exam.",
+    "noneLeft": "No sessions are left before the exam.",
+    "earlier_one": "{{count}} earlier session",
+    "earlier_other": "{{count}} earlier sessions",
+    "today": "Today",
+    "missed": "Missed",
+    "done": "Done",
+    "activity": {
+      "reading": "Reading",
+      "video": "Video",
+      "practice": "Practice"
+    },
+    "prioritiesTitle": "Topic priorities",
+    "prioritiesHint": "Priority topics are planned first; excluded topics are left out of the plan. Setting a chapter sets all its topics.",
+    "priority": {
+      "high": "Priority",
+      "normal": "Normal",
+      "excluded": "Excluded"
+    },
+    "priorityOf": "Priority of {{title}}",
+    "noTopics": "Topics appear here once the study environment is built."
+  },
+  "export": {
+    "title": "Export the plan",
+    "hint": "Download the plan as a PDF to print, or add the sessions to Google Calendar, Apple Calendar or Outlook with the calendar file.",
+    "pdf": "Download PDF",
+    "ics": "Download calendar file (.ics)",
+    "failed": "The file could not be made. Try again."
   }
 }

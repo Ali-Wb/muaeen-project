@@ -1,4 +1,5 @@
 import type { Pool } from 'pg';
+import { missedSql, scheduleSql, STUDIED_TOPIC } from './planning/progressSql';
 import type {
   AddTermRequest,
   GlossaryEntry,
@@ -33,24 +34,16 @@ export function createStudyService(pool: Pool, quran: QuranRepository) {
   }
 
   async function progress(userId: string, workspaceId: string, today: string): Promise<StudyProgress> {
-    const t = await pool.query<{ completed: number; total: number }>(
-      `select count(*) filter (where t.completed_at is not null)::int as completed, count(*)::int as total
-         from public.topics t
-        where t.workspace_id = $1 and t.user_id = $2 and t.priority <> 'excluded' and t.content_hash is not null
-          and not exists (select 1 from public.topics c where c.parent_id = t.id)`,
-      [workspaceId, userId],
-    );
-    const s = await pool.query<{ missed: number; ahead: number }>(
-      `select count(*) filter (where s.scheduled_date < $3::date and s.completed_at is null)::int as missed,
-              count(*) filter (where s.scheduled_date > $3::date and s.completed_at is not null)::int as ahead
-         from public.study_plans p join public.study_sessions s on s.plan_id = p.id
-        where p.workspace_id = $1 and p.user_id = $2 and p.is_current`,
+    const r = await pool.query<{ completed: number; total: number; schedule: StudyProgress['schedule']; missed: number }>(
+      `select (select count(*) filter (where t.completed_at is not null)::int from public.topics t where t.workspace_id = w.id and ${STUDIED_TOPIC}) as completed,
+              (select count(*)::int from public.topics t where t.workspace_id = w.id and ${STUDIED_TOPIC}) as total,
+              ${scheduleSql('w.id', '$3::date')} as schedule,
+              ${missedSql('w.id', '$3::date')} as missed
+         from public.workspaces w where w.id = $1 and w.user_id = $2`,
       [workspaceId, userId, today],
     );
-    const row = s.rows[0];
-    const hasPlan = (await pool.query(`select 1 from public.study_plans where workspace_id = $1 and user_id = $2 and is_current`, [workspaceId, userId])).rowCount === 1;
-    const schedule: StudyProgress['schedule'] = !hasPlan ? 'none' : (row?.missed ?? 0) > 0 ? 'behind' : (row?.ahead ?? 0) > 0 ? 'ahead' : 'on';
-    return { completedTopics: t.rows[0]!.completed, totalTopics: t.rows[0]!.total, schedule, missedSessions: row?.missed ?? 0 };
+    const row = r.rows[0]!;
+    return { completedTopics: row.completed, totalTopics: row.total, schedule: row.schedule, missedSessions: row.missed };
   }
 
   return {
@@ -148,6 +141,24 @@ export function createStudyService(pool: Pool, quran: QuranRepository) {
         [topicId, userId, completed],
       );
       return r.rowCount === 1;
+    },
+
+    /**
+     * FR-55: a topic (or a chapter and all its topics) as priority, normal or
+     * excluded. Priorities are study settings: the plan is marked as made with
+     * older settings, so the student is offered to regenerate it (FR-56).
+     */
+    async setPriority(userId: string, topicId: string, priority: 'normal' | 'high' | 'excluded'): Promise<boolean> {
+      const r = await pool.query<{ workspaceId: string }>(
+        `with recursive tree as (
+           select id, workspace_id from public.topics where id = $1 and user_id = $2
+           union all select t.id, t.workspace_id from public.topics t join tree on t.parent_id = tree.id where t.user_id = $2)
+         update public.topics t set priority = $3, updated_at = now() from tree where t.id = tree.id returning tree.workspace_id as "workspaceId"`,
+        [topicId, userId, priority],
+      );
+      if (!r.rowCount) return false;
+      await pool.query(`update public.study_configs set updated_at = now() where workspace_id = $1 and user_id = $2`, [r.rows[0]!.workspaceId, userId]);
+      return true;
     },
 
     /** FR-37, G8: a term the student adds, with optional notes in simplified Arabic and English. */

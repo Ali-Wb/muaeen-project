@@ -40,3 +40,11 @@ export function weekdayName(key: string): string {
 export function formatDateTime(iso: string): string {
   return new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
 }
+
+/** "Tue 10 Mar" for a session date (YYYY-MM-DD), without a time-zone shift. */
+export function formatDay(iso: string): { weekday: string; day: string; month: string } {
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+  const at = Date.UTC(y!, m! - 1, d!);
+  const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale(), { ...o, timeZone: 'UTC' }).format(at);
+  return { weekday: f({ weekday: 'short' }), day: f({ day: 'numeric' }), month: f({ month: 'short' }) };
+}

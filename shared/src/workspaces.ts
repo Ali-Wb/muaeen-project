@@ -19,6 +19,10 @@ export interface WorkspaceSummary {
   examDate: string | null;
   /** 0..100, share of topics completed; 0 until topics exist (FR-9). */
   completion: number;
+  /** FR-75: ahead of, on or behind the plan; 'none' without a plan. */
+  schedule: 'ahead' | 'on' | 'behind' | 'none';
+  /** Sessions dated before today that are not complete. */
+  missedSessions: number;
   createdAt: string;
 }
 
@@ -63,4 +67,16 @@ export interface PlanSummary {
   settingsChanged: boolean;
   /** Sessions dated before the student's today that were not completed (FR-76). */
   missedSessions: number;
+  /** The plan's dated sessions in order (FR-60, FR-74). */
+  sessions: PlanSessionItem[];
+}
+
+/** A study session of the plan: its topics and minutes per activity (G3, FR-54). */
+export interface PlanSessionItem {
+  id: string;
+  date: string;
+  minutes: number;
+  activities: { reading: number; video: number; practice: number };
+  completed: boolean;
+  topics: Array<{ id: string; title: string; completed: boolean; priority: 'normal' | 'high' | 'excluded' }>;
 }

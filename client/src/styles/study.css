@@ -3083,3 +3083,438 @@
     inline-size: 40px;
   }
 }
+
+/* ---------------------------------------------------------------- plan & settings (FR-55, FR-56, FR-74..FR-78) */
+
+.study:has(.plan-view) .study-main-inner {
+  max-inline-size: 960px;
+}
+
+.plan-view {
+  display: grid;
+  gap: 24px;
+}
+
+.plan-head {
+  display: grid;
+  gap: 16px;
+}
+
+.plan-view-title {
+  margin: 0;
+  font-size: var(--fs-title);
+  font-weight: 600;
+}
+
+.plan-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.plan-facts > div {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 14px 18px;
+}
+
+.plan-facts > div + div {
+  border-inline-start: 1px solid var(--border);
+}
+
+.plan-facts dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.plan-facts dd {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.plan-fact-note {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.plan-alerts {
+  display: grid;
+  gap: 12px;
+}
+
+.plan-alerts .notice .button {
+  justify-self: start;
+  margin-top: 4px;
+}
+
+.plan-alert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.plan-alert-actions .button {
+  text-decoration: none;
+}
+
+.plan-meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.sessions-section {
+  display: grid;
+  gap: 8px;
+}
+
+.activity-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.activity-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.activity-swatch {
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 2px;
+}
+
+.activity-reading {
+  background: var(--chart-1);
+}
+
+.activity-video {
+  background: var(--chart-3);
+}
+
+.activity-practice {
+  background: var(--chart-2);
+}
+
+.past-sessions summary {
+  padding: 8px 0;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.session-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.session {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 4px 16px;
+  padding: 14px 12px;
+  border-top: 1px solid var(--rule);
+}
+
+.session-today {
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-card);
+  background: var(--ground);
+}
+
+.session-today + .session {
+  border-top: 0;
+}
+
+.session-date {
+  display: grid;
+  justify-items: center;
+  padding: 4px 0;
+  border-radius: var(--radius-control);
+  background: var(--raised);
+  line-height: 1.2;
+}
+
+.session-today .session-date {
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+
+.session-weekday,
+.session-month {
+  font-size: 11px;
+}
+
+.session-day {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.session-body {
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.session-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.session-minutes {
+  font-weight: 600;
+}
+
+.activity {
+  display: grid;
+  gap: 4px;
+}
+
+.activity-bar {
+  display: flex;
+  gap: 2px;
+  inline-size: min(100%, 320px);
+  block-size: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+}
+
+.activity-bar > span {
+  flex-basis: 0;
+}
+
+.activity-text {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.session-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.session-topics a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text);
+}
+
+.session-topic-done {
+  color: var(--muted) !important;
+}
+
+.session-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--control);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.session-check input {
+  inline-size: 18px;
+  block-size: 18px;
+  margin: 0;
+  accent-color: var(--positive);
+}
+
+.session-check:has(input:checked) {
+  border-color: var(--positive);
+  background: var(--pill-positive-bg);
+  color: var(--pill-positive-ink);
+}
+
+.session-done .session-minutes,
+.session-done .activity-text {
+  color: var(--muted);
+}
+
+.priority-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.priority-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding-block: 8px;
+  border-top: 1px solid var(--rule);
+}
+
+.priority-chapter .priority-title {
+  font-weight: 600;
+}
+
+.priority-title {
+  min-inline-size: 0;
+  font-size: 14px;
+}
+
+.priority-picker {
+  display: flex;
+  gap: 4px;
+}
+
+.priority-picker .chip {
+  min-block-size: 30px;
+}
+
+.priority-picker .chip[aria-checked='true'] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+
+.settings-moved {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.settings-moved p {
+  margin: 0;
+}
+
+.settings-moved .button,
+.study-plan-link {
+  text-decoration: none;
+}
+
+.study-plan-link[aria-current='page'] {
+  background: var(--active);
+}
+
+.export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* Tree: a topic's priority (FR-55), shown when the row is hovered or focused. */
+.tree-row {
+  position: relative;
+}
+
+.tree-priority {
+  position: absolute;
+  top: 5px;
+  inset-inline-end: 4px;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  opacity: 0;
+}
+
+.tree-priority select {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.tree-row:hover > .tree-priority,
+.tree-priority:focus-within {
+  opacity: 1;
+  background: var(--surface);
+}
+
+.tree-priority:focus-within {
+  outline: 2px solid var(--focus);
+}
+
+@media (hover: none) {
+  .tree-priority {
+    opacity: 1;
+  }
+}
+
+.tree-row > .tree-topic,
+.tree-row > .tree-chapter {
+  padding-inline-end: 32px;
+}
+
+.tree-note-priority {
+  color: var(--warning);
+}
+
+@media (max-width: 640px) {
+  .plan-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .plan-facts > div + div {
+    border-inline-start: 0;
+    border-top: 1px solid var(--border);
+  }
+  .session {
+    grid-template-columns: 48px minmax(0, 1fr);
+    padding-inline: 8px;
+  }
+  .session-check {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .study-plan-link span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .study-plan-link {
+    inline-size: 40px;
+    justify-content: center;
+  }
+}
+
+.plan-facts .pill {
+  white-space: normal;
+  text-align: start;
+}
+
+.session-today + .session-today {
+  margin-top: 8px;
+}

@@ -1,14 +1,34 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TopicNode } from '@muaeen/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import { Icon } from '../components/ui/Icon';
+import { PriorityPicker } from './PlanView';
 
 /**
  * The course's topic tree (FR-59): chapters open and close, each topic shows
  * whether it has been studied (FR-75), and chapters count their studied topics.
  */
-export function TopicTree({ topics, selectedId, onSelect }: { topics: TopicNode[]; selectedId: string | null; onSelect(id: string): void }) {
+export function TopicTree({
+  topics,
+  selectedId,
+  onSelect,
+  workspaceId,
+  readOnly = false,
+}: {
+  topics: TopicNode[];
+  selectedId: string | null;
+  onSelect(id: string): void;
+  workspaceId: string;
+  readOnly?: boolean;
+}) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  // FR-55: a topic's priority from the tree; the plan is then offered for regeneration.
+  const changed = () => {
+    void queryClient.invalidateQueries({ queryKey: ['study', workspaceId] });
+    void queryClient.invalidateQueries({ queryKey: ['plan', workspaceId] });
+  };
   const children = useMemo(() => {
     const ids = new Set(topics.map((x) => x.id));
     const m = new Map<string | null, TopicNode[]>();
@@ -37,7 +57,7 @@ export function TopicTree({ topics, selectedId, onSelect }: { topics: TopicNode[
             const all = leaves(node.id);
             const done = all.filter((l) => l.completed).length;
             return (
-              <li key={node.id}>
+              <li key={node.id} className="tree-row">
                 <button
                   type="button"
                   className="tree-chapter"
@@ -63,6 +83,7 @@ export function TopicTree({ topics, selectedId, onSelect }: { topics: TopicNode[
                     </span>
                   )}
                 </button>
+                {!readOnly && <PriorityPicker topic={node} disabled={false} onChanged={changed} compact />}
                 {open && render(kids, depth + 1)}
               </li>
             );
@@ -70,7 +91,7 @@ export function TopicTree({ topics, selectedId, onSelect }: { topics: TopicNode[
           const selected = node.id === selectedId;
           const excluded = node.priority === 'excluded';
           return (
-            <li key={node.id}>
+            <li key={node.id} className="tree-row">
               <button
                 type="button"
                 className={`tree-topic${selected ? ' tree-topic-selected' : ''}${excluded ? ' tree-topic-excluded' : ''}`}
@@ -92,7 +113,14 @@ export function TopicTree({ topics, selectedId, onSelect }: { topics: TopicNode[
                     {t('tree.excludedShort')}
                   </span>
                 )}
+                {node.priority === 'high' && (
+                  <span className="tree-note tree-note-priority">
+                    <span aria-hidden="true">{t('tree.priorityShort')}</span>
+                    <span className="visually-hidden">{t('tree.priority')}</span>
+                  </span>
+                )}
               </button>
+              {!readOnly && <PriorityPicker topic={node} disabled={false} onChanged={changed} compact />}
             </li>
           );
         })}
