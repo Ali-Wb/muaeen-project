@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { TopicNode } from '@muaeen/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { Icon } from '../components/ui/Icon';
-import { PriorityPicker } from './PlanView';
+import { PriorityPicker } from './PriorityPicker';
 
 /**
  * The course's topic tree (FR-59): chapters open and close, each topic shows

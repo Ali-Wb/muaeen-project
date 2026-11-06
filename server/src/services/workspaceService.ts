@@ -110,7 +110,9 @@ export function createWorkspaceService(pool: Pool) {
       return r.rows[0] ?? null;
     },
 
-    async setConfig(userId: string, id: string, config: StudyConfig): Promise<StudyConfig | null> {
+    /** Saves the study settings; FR-51: an exam date before the student's today is refused. */
+    async setConfig(userId: string, id: string, config: StudyConfig, today: string): Promise<StudyConfig | null | 'exam_date_in_past'> {
+      if (config.examDate && config.examDate < today) return 'exam_date_in_past';
       const r = await pool.query(
         `update public.study_configs
            set exam_date = $3, hours_per_weekday = $4, depth = $5, learning_style = $6, updated_at = now()

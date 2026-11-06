@@ -68,12 +68,8 @@ export function workspaceRoutes({ workspaces, storage, cleanupLater }: Workspace
     if (!id.success) return notFound(res, 'Workspace not found');
     const body = studyConfigBody.safeParse(req.body);
     if (!body.success) return badRequest(res, issues(body.error));
-    // FR-51: the exam date may not be in the past (the student's today).
-    if (body.data.examDate && body.data.examDate < studentToday(req)) {
-      res.status(400).json({ error: { code: 'bad_request', message: 'exam_date_in_past' } });
-      return;
-    }
-    const c = await workspaces.setConfig(currentUser(res).id, id.data, body.data);
+    const c = await workspaces.setConfig(currentUser(res).id, id.data, body.data, studentToday(req));
+    if (c === 'exam_date_in_past') return void res.status(400).json({ error: { code: 'bad_request', message: 'exam_date_in_past' } });
     if (!c) return notFound(res, 'Workspace not found');
     res.json(c);
   }));
