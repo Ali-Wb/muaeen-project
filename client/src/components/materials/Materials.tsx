@@ -6,6 +6,7 @@ import type { DocumentItem, RecordingItem } from '@muaeen/shared';
 import { useJobProgress } from '../../hooks/useJobProgress';
 import { clock, formatSize } from '../../lib/format';
 import { ApiError, api, uploadFile } from '../../services/apiClient';
+import { openOriginal } from '../../lib/openFile';
 import { liveStore } from '../../lib/liveStore';
 import { Icon } from '../ui/Icon';
 import { ConfirmDialog } from '../ConfirmDialog';
@@ -189,16 +190,9 @@ function FileActions({ workspaceId, kind, id, name, onRemoved, noOpen = false, f
   async function open() {
     setOpening(true);
     setError(false);
-    // Open the tab first (popup blockers allow it only during the click), then point it at the signed link.
-    const tab = window.open('', '_blank');
     try {
-      const link = await api.fileLink(workspaceId, kind, id);
-      if (tab) {
-        tab.opener = null;
-        tab.location.href = link.url;
-      } else window.location.href = link.url;
+      await openOriginal(workspaceId, kind, id);
     } catch {
-      tab?.close();
       setError(true);
     } finally {
       setOpening(false);

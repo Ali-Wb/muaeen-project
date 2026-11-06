@@ -90,11 +90,13 @@ export function createLiveService({ pool, storage, enqueue }: LiveDeps) {
     },
 
     /** Stores one chunk (a resent chunk is ignored). Returns once it is safely stored, so it can be acknowledged. */
-    async storeChunk(userId: string, workspaceId: string, recordingId: string, seq: number, data: Buffer): Promise<void> {
-      await pool.query(
+    /** Stores a chunk once; false when it was already stored (a resend after a lost acknowledgement). */
+    async storeChunk(userId: string, workspaceId: string, recordingId: string, seq: number, data: Buffer): Promise<boolean> {
+      const r = await pool.query(
         `insert into public.live_chunks (recording_id, seq, user_id, workspace_id, data) values ($1, $2, $3, $4, $5) on conflict (recording_id, seq) do nothing`,
         [recordingId, seq, userId, workspaceId, data],
       );
+      return r.rowCount === 1;
     },
 
     async firstChunk(userId: string, recordingId: string): Promise<Buffer | null> {

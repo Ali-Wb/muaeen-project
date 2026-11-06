@@ -23,6 +23,8 @@ const HELLO_TIMEOUT_MS = 10_000;
 const MAX_FRAME_BYTES = 1024 * 1024;
 /** Chunks waiting for an earlier one before the live decoder gives up waiting and skips ahead. */
 const MAX_OUT_OF_ORDER = 5;
+/** The browser sends its chunks in order from the last one stored; a number far beyond that is a broken client. */
+const MAX_SEQ_AHEAD = 100;
 
 export interface LiveSocketDeps {
   verifier: TokenVerifier;
@@ -50,7 +52,7 @@ export function liveSocketRoute(deps: LiveSocketDeps): WebSocketRoute {
       socket.close(1000);
     };
 
-    let session: { userId: string; workspaceId: string; recordingId: string; mime: LiveMime; bytes: number } | null = null;
+    let session: { userId: string; workspaceId: string; recordingId: string; mime: LiveMime; bytes: number; highSeq: number } | null = null;
     let decoder: PcmDecoder | null = null;
     let stt: LiveSession | null = null;
     let nextFeed = 0;
@@ -96,7 +98,7 @@ export function liveSocketRoute(deps: LiveSocketDeps): WebSocketRoute {
       const r = await deps.live.open(user.id, h.data);
       if (r.status !== 'ok') return fail(r.status);
       clearTimeout(helloTimer);
-      session = { userId: user.id, workspaceId: r.workspaceId, recordingId: r.recordingId, mime: r.mime, bytes: r.storedBytes };
+      session = { userId: user.id, workspaceId: r.workspaceId, recordingId: r.recordingId, mime: r.mime, bytes: r.storedBytes, highSeq: r.maxSeq };
       nextFeed = r.maxSeq + 1;
       // Resuming: the decoder needs the container header from the first chunk to read later ones.
       const first = r.maxSeq >= 0 ? await deps.live.firstChunk(user.id, r.recordingId) : null;
@@ -108,9 +110,11 @@ export function liveSocketRoute(deps: LiveSocketDeps): WebSocketRoute {
       if (!session || stopping || frame.length < 5 || frame.length > MAX_FRAME_BYTES) return;
       const seq = frame.readUInt32BE(0);
       const data = frame.subarray(4);
+      if (seq > session.highSeq + MAX_SEQ_AHEAD) return fail('bad_format');
       if (session.bytes + data.length > deps.maxBytes) return fail('too_long');
-      await deps.live.storeChunk(session.userId, session.workspaceId, session.recordingId, seq, data);
-      session.bytes += data.length;
+      // Only new chunks count toward the size limit; a resent one is acknowledged again.
+      if (await deps.live.storeChunk(session.userId, session.workspaceId, session.recordingId, seq, data)) session.bytes += data.length;
+      session.highSeq = Math.max(session.highSeq, seq);
       send({ type: 'ack', seq });
       feed(seq, data);
     };

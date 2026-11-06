@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import PDFDocument from 'pdfkit';
+import { addDays } from '../planning/planningService';
 import { EXPORT_TEXT, type ExportLang } from './exportText';
 
 /**
@@ -316,11 +317,6 @@ export function fold(line: string): string {
 }
 
 const compactDate = (iso: string) => iso.slice(0, 10).replace(/-/gu, '');
-const nextDay = (iso: string) => {
-  const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + 1);
-  return d.toISOString().slice(0, 10);
-};
 
 /**
  * FR-78: one all-day event per session (the plan has dates and minutes, not
@@ -347,7 +343,7 @@ export function planIcs(data: ExportPlanData, lang: ExportLang, now = new Date()
       `UID:${s.id}@muaeen`,
       `DTSTAMP:${stamp}`,
       `DTSTART;VALUE=DATE:${compactDate(s.date)}`,
-      `DTEND;VALUE=DATE:${compactDate(nextDay(s.date))}`,
+      `DTEND;VALUE=DATE:${compactDate(addDays(s.date, 1))}`,
       `SUMMARY:${escapeText(T.eventSummary(duration(lang, s.minutes), data.courseTitle))}`,
       `DESCRIPTION:${escapeText(description)}`,
       'TRANSP:TRANSPARENT',

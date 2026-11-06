@@ -7,7 +7,7 @@ import { placeLabel } from '../../components/text/location';
 import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
 import { useToast } from '../../components/ui/Toast';
-import { api } from '../../services/apiClient';
+import { openOriginal } from '../../lib/openFile';
 
 const isArabic = (s: string) => {
   const ar = (s.match(/[؀-ۿ]/gu) ?? []).length;
@@ -102,15 +102,10 @@ function OpenOriginal({ workspaceId, source }: { workspaceId: string; source: To
       loading={busy}
       icon={<Icon name="external" size={14} />}
       onClick={async () => {
-        // Open the tab first (pop-up blockers allow it only in the click), then point it at the link.
-        const win = window.open('', '_blank');
         setBusy(true);
         try {
-          const link = await api.fileLink(workspaceId, kind, id);
-          if (win) win.location.href = link.url;
-          else window.location.href = link.url;
+          await openOriginal(workspaceId, kind, id);
         } catch {
-          win?.close();
           toast.show(t('source.openFailed'), 'error');
         } finally {
           setBusy(false);

@@ -7,9 +7,9 @@ import { JobFailure, type JobHandler } from '../../jobs/runner';
 import { repairLine, unusableReason } from './arabicText';
 import { chunkUnits } from './chunker';
 import { extractDocx, extractPdf, extractPptx, type Extracted } from './extractors';
+import { embedPendingChunks } from './embedChunks';
 
 const OCR_PROMPT_VERSION = 1;
-const EMBED_BATCH = 64;
 
 export interface IngestionDeps {
   pool: Pool;
@@ -96,21 +96,7 @@ export function createIngestionHandler(deps: IngestionDeps): JobHandler {
         }
       });
 
-      await ctx.step('embed', async () => {
-        for (;;) {
-          const pending = await pool.query<{ id: string; content: string }>(
-            `select id, content from public.chunks where document_id = $1 and embedding is null order by position limit $2`,
-            [docId, EMBED_BATCH],
-          );
-          if (pending.rows.length === 0) break;
-          const vectors = await llm.embed(pending.rows.map((r) => r.content), models.embedding);
-          await pool.query(
-            `update public.chunks c set embedding = v.e::extensions.vector
-             from unnest($1::uuid[], $2::text[]) as v(id, e) where c.id = v.id`,
-            [pending.rows.map((r) => r.id), vectors.map((v) => `[${v.join(',')}]`)],
-          );
-        }
-      });
+      await ctx.step('embed', () => embedPendingChunks(pool, llm, models.embedding, { documentId: docId }));
 
       await ctx.step('finish', async () => {
         await pool.query(`update public.documents set extraction_status = 'completed', extraction_error = null where id = $1`, [docId]);

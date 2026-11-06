@@ -64,13 +64,14 @@ describe.skipIf(!hasLocalTestDatabase)('live lecture socket (local PostgreSQL)',
   let server: Server;
   let url: string;
   let ws: string;
+  let liveService: ReturnType<typeof createLiveService>;
   const stored = new Map<string, Buffer>();
   const jobs: string[] = [];
   const chunks = webmChunks();
 
   /** A connection that records every server message. */
-  async function connect() {
-    const socket = new WebSocket(url);
+  async function connect(to = url) {
+    const socket = new WebSocket(to);
     const messages: LiveServerMessage[] = [];
     const waiters: Array<() => void> = [];
     socket.on('message', (raw) => {
@@ -117,14 +118,14 @@ describe.skipIf(!hasLocalTestDatabase)('live lecture socket (local PostgreSQL)',
     await users.ensure(A.id, A.email);
     await users.ensure(B.id, B.email);
     ws = (await pool.query<{ id: string }>(`insert into public.workspaces (user_id, course_title) values ($1, 'Fiqh') returning id`, [A.id])).rows[0]!.id;
-    const live = createLiveService({
+    const live = (liveService = createLiveService({
       pool,
       storage: { upload: async (p, d) => void stored.set(p, d), remove: async (ps) => ps.forEach((p) => stored.delete(p)) },
       enqueue: async (input) => {
         jobs.push(input.subjectId);
         return '00000000-0000-4000-8000-00000000j0b1'.replace('j0b1', '0001');
       },
-    });
+    }));
     server = createServer();
     attachStreamingGateway(server, { '/api/live': liveSocketRoute({ verifier, users, live, stt, maxBytes: 50 * 1024 * 1024 }) });
     await new Promise<void>((r) => server.listen(0, r));
@@ -204,6 +205,36 @@ describe.skipIf(!hasLocalTestDatabase)('live lecture socket (local PostgreSQL)',
     await c.until((m) => m.some((x) => x.type === 'error'));
     expect(c.messages.at(-1)).toEqual({ type: 'error', code: 'empty' });
     expect((await pool.query(`select count(*)::int as n from public.recordings`)).rows[0].n).toBe(1);
+  });
+
+  it('refuses a chunk number far beyond the last one received (audit B-13)', async () => {
+    const c = await connect();
+    c.json(hello());
+    await c.until((m) => m.some((x) => x.type === 'ready'));
+    c.chunk(0);
+    await c.until((m) => m.some((x) => x.type === 'ack'));
+    const head = Buffer.alloc(4);
+    head.writeUInt32BE(2_000_000_000);
+    c.socket.send(Buffer.concat([head, chunks[1]!]));
+    await c.until((m) => m.some((x) => x.type === 'error'));
+    expect(c.messages.at(-1)).toEqual({ type: 'error', code: 'bad_format' });
+    expect((await pool.query(`select max(seq)::int as s from public.live_chunks`)).rows[0].s).toBe(0);
+  });
+
+  it('counts a resent chunk once toward the size limit (audit B-13)', async () => {
+    const limited = createServer();
+    const small = chunks[0]!.length + chunks[1]!.length + 8;
+    attachStreamingGateway(limited, { '/api/live': liveSocketRoute({ verifier, users: createUserService(pool), live: liveService, stt, maxBytes: small }) });
+    await new Promise<void>((r) => limited.listen(0, r));
+    const c = await connect(`ws://localhost:${(limited.address() as AddressInfo).port}/api/live`);
+    c.json(hello());
+    await c.until((m) => m.some((x) => x.type === 'ready'));
+    for (let i = 0; i < 4; i++) c.chunk(0); // resent after lost acknowledgements
+    c.chunk(1);
+    await c.until((m) => m.filter((x) => x.type === 'ack').length === 5);
+    expect(c.messages.some((x) => x.type === 'error')).toBe(false);
+    c.socket.close();
+    limited.close();
   });
 
   it('a gap in the chunks is reported, not saved', async () => {

@@ -1,7 +1,9 @@
 import type { Pool } from 'pg';
 import type { JobKind, JobState, JobStatus } from '@muaeen/shared';
 
-const AGENT_ORDER = `array['structure_extractor','summariser','terminology','study_planner','resource_finder','quiz_generator','writing_coach']`;
+/** The run's agents in the order shown (FR-58): RUN_AGENTS of the orchestrator; a test keeps the two equal. */
+export const AGENT_DISPLAY_ORDER = ['structure_extractor', 'summariser', 'terminology', 'study_planner', 'resource_finder', 'quiz_generator', 'writing_coach'] as const;
+const AGENT_ORDER = `array[${AGENT_DISPLAY_ORDER.map((a) => `'${a}'`).join(',')}]`;
 const COLUMNS = `id, workspace_id as "workspaceId", kind, subject_id as "subjectId", status, steps, attempts,
   error_code as "errorCode", created_at as "createdAt", updated_at as "updatedAt",
   case when kind in ('process_workspace', 'plan_workspace') then (

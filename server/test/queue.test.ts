@@ -23,3 +23,11 @@ describe('enqueueJob', () => {
     expect(failed).toEqual([['job-1', 'internal']]);
   });
 });
+
+describe('agent display order', () => {
+  it('is the order the orchestrator runs them in (FR-58)', async () => {
+    const { AGENT_DISPLAY_ORDER } = await import('../src/jobs/jobStore');
+    const { RUN_AGENTS } = await import('../src/services/orchestrator/orchestrator');
+    expect([...AGENT_DISPLAY_ORDER]).toEqual([...RUN_AGENTS]);
+  });
+});

@@ -184,6 +184,8 @@
     "deletedToast": "The course was deleted.",
     "archivedToast": "The course was archived. You can find it under Archived.",
     "restoredToast": "The course is back in your list.",
+    "archiveFailed": "The course could not be archived. Try again.",
+    "restoreFailed": "The course could not be restored. Try again.",
     "archivedBadge": "Archived",
     "noDetails": "No faculty or course code"
   },

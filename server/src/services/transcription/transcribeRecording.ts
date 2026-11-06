@@ -5,6 +5,7 @@ import type { Agent } from '../../agents/agent';
 import type { Transcript, TranscriptSegment, TranscriberInput } from '../../agents/transcriber';
 import { JobFailure, type JobHandler } from '../../jobs/runner';
 import { CHUNKING } from '../ingestion/chunker';
+import { embedPendingChunks } from '../ingestion/embedChunks';
 import { AudioUnreadable, toFlac } from '../audio/ffmpeg';
 
 /**
@@ -18,7 +19,6 @@ import { AudioUnreadable, toFlac } from '../audio/ffmpeg';
  *  - finish: the recording is ready, and a processing run starts (G6).
  * Each step's results are stored, so a job retried after a crash resumes.
  */
-const EMBED_BATCH = 64;
 
 /** Groups segments into chunks of about CHUNKING.targetChars, never splitting a segment. */
 export function chunkSegments(segments: Array<Pick<TranscriptSegment, 'start' | 'end' | 'text'>>): Array<{ start: number; end: number; content: string }> {
@@ -134,20 +134,7 @@ export function createTranscriptionHandler(deps: TranscriptionDeps): JobHandler 
         }
       });
 
-      await ctx.step('embed', async () => {
-        for (;;) {
-          const pending = await pool.query<{ id: string; content: string }>(
-            `select id, content from public.chunks where recording_id = $1 and embedding is null order by position limit $2`,
-            [recordingId, EMBED_BATCH],
-          );
-          if (!pending.rows.length) break;
-          const vectors = await deps.llm.embed(pending.rows.map((r) => r.content), deps.embeddingModel);
-          await pool.query(`update public.chunks c set embedding = v.e::extensions.vector from unnest($1::uuid[], $2::text[]) as v(id, e) where c.id = v.id`, [
-            pending.rows.map((r) => r.id),
-            vectors.map((v) => `[${v.join(',')}]`),
-          ]);
-        }
-      });
+      await ctx.step('embed', () => embedPendingChunks(pool, deps.llm, deps.embeddingModel, { recordingId }));
 
       await ctx.step('finish', async () => {
         await pool.query(`update public.recordings set transcription_status = 'completed', transcription_error = null where id = $1`, [recordingId]);

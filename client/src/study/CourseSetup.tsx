@@ -63,7 +63,10 @@ export function CourseSetup({ workspace: w, firstRun }: { workspace: WorkspaceSu
             onClick={() =>
               update.mutate(
                 { archived: !w.archived },
-                { onSuccess: (x) => toast.show(t(x.archived ? 'workspace.archivedToast' : 'workspace.restoredToast')) },
+                {
+                  onSuccess: (x) => toast.show(t(x.archived ? 'workspace.archivedToast' : 'workspace.restoredToast')),
+                  onError: () => toast.show(t(w.archived ? 'workspace.restoreFailed' : 'workspace.archiveFailed'), 'error'),
+                },
               )
             }
           >
