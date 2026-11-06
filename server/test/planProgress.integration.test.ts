@@ -102,6 +102,14 @@ describe.skipIf(!hasLocalTestDatabase)('plan progress (local PostgreSQL, injecte
     expect((await workspaces.list(A.id, TODAY))[0]!.completion).toBe(33);
   });
 
+  it('a plan with no sessions (no study time set) is not "on schedule" (audit D-6)', async () => {
+    const ws2 = (await pool.query<{ id: string }>(`insert into public.workspaces (user_id, course_title) values ($1, 'Empty plan') returning id`, [A.id])).rows[0]!.id;
+    await pool.query(`insert into public.topics (user_id, workspace_id, title, position, content_hash) values ($1, $2, 't', 0, 'h')`, [A.id, ws2]);
+    await pool.query(`insert into public.study_plans (user_id, workspace_id, version, is_current, generated_at) values ($1, $2, 1, true, now())`, [A.id, ws2]);
+    expect((await study.environment(A.id, ws2, TODAY))!.progress.schedule).toBe('none');
+    expect((await workspaces.list(A.id, TODAY)).find((w) => w.id === ws2)?.schedule).toBe('none');
+  });
+
   it('priority and excluded can be set (a chapter sets its topics) and mark the plan for regeneration (FR-55, FR-56)', async () => {
     await new Promise((r) => setTimeout(r, 20));
     await as('token-a').patch(`/api/topics/${ids.t3}`).send({ priority: 'excluded' }).expect(200);

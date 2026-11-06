@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { focusFirstInvalid } from '../lib/focus';
 import { authErrorKey } from '../auth/authErrors';
 import { emailError, passwordError } from '../auth/validation';
 import { GoogleButton } from '../auth/GoogleButton';
@@ -24,7 +25,7 @@ export function SignInPage() {
     setErrorKey(null);
     const errors = { email: emailError(t, email), password: passwordError(t, password) };
     setFieldErrors(errors);
-    if (errors.email || errors.password) return;
+    if (errors.email || errors.password) return focusFirstInvalid(e.currentTarget as HTMLFormElement);
     setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);

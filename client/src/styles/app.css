@@ -245,6 +245,10 @@ h2 {
   text-align: start;
 }
 
+:root[dir='rtl'] .icon-directional {
+  transform: scaleX(-1);
+}
+
 :root[dir='rtl'] .field input[dir='ltr'] {
   text-align: right;
 }
@@ -1422,7 +1426,8 @@ h2 {
   }
 }
 
-@media (max-width: 640px) {
+/* Below ~1000px the exam and progress columns leave the title too little room: it takes its own line. */
+@media (max-width: 1000px) {
   .course-row {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 8px 16px;
@@ -1430,6 +1435,9 @@ h2 {
   .course-title {
     grid-column: 1 / -1;
   }
+}
+
+@media (max-width: 640px) {
   .material-row {
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -1545,4 +1553,9 @@ h2 {
   :root[lang='ar'] {
     --fs-title: 24px;
   }
+}
+
+/* A heading focused by the page itself (to announce a new state) shows no focus ring. */
+[tabindex='-1']:focus {
+  outline: none;
 }

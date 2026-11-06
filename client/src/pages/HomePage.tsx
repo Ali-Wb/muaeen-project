@@ -51,14 +51,14 @@ export function HomePage() {
         </Notice>
       ) : active.length === 0 ? (
         <EmptyState
-          title={t('courses.emptyTitle')}
+          title={t(archived.length ? 'courses.noActiveTitle' : 'courses.emptyTitle')}
           action={
             <Button variant="secondary" onClick={() => setCreating(true)}>
-              {t('workspace.createFirst')}
+              {t(archived.length ? 'workspace.create' : 'workspace.createFirst')}
             </Button>
           }
         >
-          {t('courses.emptyText')}
+          {t(archived.length ? 'courses.noActiveText' : 'courses.emptyText')}
         </EmptyState>
       ) : (
         <CourseList items={active} />

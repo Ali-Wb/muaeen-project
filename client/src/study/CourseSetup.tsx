@@ -79,7 +79,8 @@ export function CourseSetup({ workspace: w, firstRun }: { workspace: WorkspaceSu
       </div>
 
       {firstRun && <SetupSteps workspace={w} />}
-      <BuildPanel workspace={w} />
+      {/* Before the first build the panels follow the steps: material, study time, then Build. */}
+      {!firstRun && <BuildPanel workspace={w} />}
 
       <div className="workspace-grid">
         <section className="panel" aria-labelledby="materials-title">
@@ -102,6 +103,7 @@ export function CourseSetup({ workspace: w, firstRun }: { workspace: WorkspaceSu
           )}
         </section>
       </div>
+      {firstRun && <BuildPanel workspace={w} />}
 
       <BackgroundWork workspaceId={id} />
 

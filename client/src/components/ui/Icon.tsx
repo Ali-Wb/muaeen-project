@@ -12,6 +12,7 @@ const PATHS = {
   chevron: 'M4 6l4 4 4-4',
   back: 'M10 3.5L5.5 8l4.5 4.5',
   external: 'M9.5 2.5h4v4M13.5 2.5l-6 6M12 9.5v4H2.5V4h4',
+  download: 'M8 2.5v8M4.5 7L8 10.5 11.5 7M2.5 13.5h11',
   play: 'M5 3.5v9l7.5-4.5L5 3.5z',
   search: 'M7 12.5a5.5 5.5 0 100-11 5.5 5.5 0 000 11zM14.5 14.5l-3.6-3.6',
   plus: 'M8 3v10M3 8h10',
@@ -32,10 +33,13 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
+/** Icons that point along the reading direction; they are mirrored in Arabic (FR-7, NFR-19). */
+const DIRECTIONAL = new Set<IconName>(['back', 'send', 'logout']);
+
 export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
   return (
     <svg
-      className="icon"
+      className={DIRECTIONAL.has(name) ? 'icon icon-directional' : 'icon'}
       width={size}
       height={size}
       viewBox="0 0 16 16"

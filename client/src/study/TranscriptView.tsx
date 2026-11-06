@@ -249,7 +249,7 @@ function Segment({
     }
   }
 
-  const cls = ['segment', playing && 'segment-playing', match && 'segment-match', currentMatch && 'segment-match-current', s.lowConfidence && 'segment-uncertain'].filter(Boolean).join(' ');
+  const cls = ['transcript-row', playing && 'segment-playing', match && 'segment-match', currentMatch && 'segment-match-current', s.lowConfidence && 'segment-uncertain'].filter(Boolean).join(' ');
   return (
     <li id={`seg-${s.id}`} className={cls} data-chunk-id={s.chunkId ?? undefined}>
       <button type="button" className="segment-time num" onClick={onPlay} aria-label={t('transcript.playFrom', { time: clock(s.start) })}>

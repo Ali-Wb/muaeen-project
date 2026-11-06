@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { focusFirstInvalid } from '../lib/focus';
 import { authErrorKey } from '../auth/authErrors';
 import { emailError, MIN_PASSWORD_LENGTH, passwordError } from '../auth/validation';
 import { GoogleButton } from '../auth/GoogleButton';
@@ -23,13 +24,21 @@ export function SignUpPage() {
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const sentHeading = useRef<HTMLHeadingElement>(null);
+
+  // After signing up the page shows what to do next from its top (the form was scrolled on a phone).
+  useEffect(() => {
+    if (!sentTo) return;
+    window.scrollTo(0, 0);
+    sentHeading.current?.focus();
+  }, [sentTo]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setErrorKey(null);
     const errors = { email: emailError(t, email), password: passwordError(t, password, { newPassword: true }) };
     setFieldErrors(errors);
-    if (errors.email || errors.password) return;
+    if (errors.email || errors.password) return focusFirstInvalid(e.currentTarget as HTMLFormElement);
     setBusy(true);
     const address = email.trim();
     const { error } = await supabase.auth.signUp({ email: address, password, options: { emailRedirectTo: redirectTo('/') } });
@@ -41,7 +50,9 @@ export function SignUpPage() {
   if (sentTo) {
     return (
       <AuthLayout>
-        <h1>{t('signUp.checkEmailTitle')}</h1>
+        <h1 ref={sentHeading} tabIndex={-1}>
+          {t('signUp.checkEmailTitle')}
+        </h1>
         <p className="lead">
           {t('signUp.checkEmailBefore')} <bdi dir="ltr">{sentTo}</bdi>. {t('signUp.checkEmailAfter')}
         </p>

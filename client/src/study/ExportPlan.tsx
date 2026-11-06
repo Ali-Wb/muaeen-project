@@ -38,7 +38,7 @@ export function ExportPlan({ workspaceId }: { workspaceId: string }) {
       </h3>
       <p className="field-hint">{t('export.hint')}</p>
       <div className="export-actions">
-        <Button variant="secondary" icon={<Icon name="external" />} loading={busy === 'pdf'} onClick={() => void get('pdf')}>
+        <Button variant="secondary" icon={<Icon name="download" />} loading={busy === 'pdf'} onClick={() => void get('pdf')}>
           {t('export.pdf')}
         </Button>
         <Button variant="secondary" icon={<Icon name="calendar" />} loading={busy === 'ics'} onClick={() => void get('ics')}>

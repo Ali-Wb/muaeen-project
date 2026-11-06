@@ -609,12 +609,15 @@
 }
 
 /* A verse the material quotes, inside its own text: the words untouched, set in the Quran face with its reference. */
+/* A quoted verse or hadith is one box: kept on one line when it fits, otherwise a full-width box
+   that wraps inside itself, never split into pieces across lines (FR-46). */
 .sacred-inline {
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-  padding: 0.1em 0.3em;
+  display: inline-block;
+  max-inline-size: 100%;
+  padding: 0.05em 0.4em;
   border-radius: 4px;
   background: var(--ground);
+  vertical-align: baseline;
 }
 
 .sacred-inline-text {
@@ -626,7 +629,7 @@
   margin-inline-start: 0.5em;
   color: var(--muted);
   font-family: var(--font);
-  font-size: 13px;
+  font-size: 14px;
   white-space: nowrap;
 }
 
@@ -950,6 +953,15 @@
   gap: 6px 24px;
 }
 
+/* Rows that mix Arabic and English keep each text's own direction but line up with the
+   interface's start edge, so a row never has three alignments (NFR-19). */
+:root[dir='ltr'] :is(.glossary-side, .resource-text, .writing-item-text) * {
+  text-align: left;
+}
+:root[dir='rtl'] :is(.glossary-side, .resource-text, .writing-item-text) * {
+  text-align: right;
+}
+
 .glossary-place {
   margin: 0;
   color: var(--muted);
@@ -987,6 +999,13 @@
   color: var(--text);
   font: inherit;
   resize: vertical;
+}
+
+/* Arabic typed into a form field is set like the Arabic around it (NFR-20). */
+.field textarea.arabic-text {
+  font-family: 'Noto Naskh Arabic Variable', 'Noto Naskh Arabic', serif;
+  font-size: 18px;
+  line-height: 1.8;
 }
 
 .field textarea:focus-visible {
@@ -1427,10 +1446,6 @@
   justify-content: center;
 }
 
-:root[dir='rtl'] .tutor-send .icon {
-  transform: scaleX(-1);
-}
-
 /* ---------------------------------------------------------------- writing practice (FR-38..FR-44) */
 
 .writing-list {
@@ -1505,9 +1520,6 @@
   color: var(--muted);
 }
 
-:root[dir='rtl'] .writing-back .icon {
-  transform: scaleX(-1);
-}
 
 .writing-prompt {
   display: grid;
@@ -1755,9 +1767,6 @@
   .study-main-inner {
     padding: 20px 16px 48px;
   }
-  .topic-done {
-    inline-size: 100%;
-  }
   .side-by-side,
   .glossary-sides,
   .bilingual {
@@ -1820,8 +1829,14 @@
   .status-aid-label {
     display: none;
   }
+  /* More tabs than fit: the row scrolls, and its end fades so the hidden tabs are noticed. */
   .tabs {
     gap: 18px;
+    padding-inline-end: 32px;
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+  :root[dir='rtl'] .tabs {
+    mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent);
   }
 }
 
@@ -1960,7 +1975,7 @@
   list-style: none;
 }
 
-.segment {
+.transcript-row {
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr) 32px;
   align-items: start;
@@ -1972,7 +1987,7 @@
   transition: background-color 200ms ease;
 }
 
-.segment + .segment {
+.transcript-row + .transcript-row {
   border-top: 1px solid var(--rule);
 }
 
@@ -2035,7 +2050,7 @@
   opacity: 0;
 }
 
-.segment:hover .segment-correct,
+.transcript-row:hover .segment-correct,
 .segment-correct:focus-visible {
   opacity: 1;
 }
@@ -2370,7 +2385,7 @@
     inline-size: 40px;
     justify-content: center;
   }
-  .segment {
+  .transcript-row {
     grid-template-columns: minmax(0, 1fr) 32px;
   }
   .segment-time {
@@ -3475,4 +3490,51 @@
 
 .study {
   overflow: hidden;
+}
+
+/* ---------------------------------------------------------------- touch targets (NFR-21) */
+/* On a touch screen every control is at least 44px high; small text links get the height
+   from padding, so the layout around them keeps its look. */
+@media (pointer: coarse) {
+  .button,
+  .study-actions .button,
+  .source-file-head .button,
+  .segment span,
+  .segmented-small .segment span,
+  .attempt-chip,
+  .agent-retry,
+  .settings-form input[type='date'],
+  .hours-cell input,
+  .row-actions .button,
+  .chip,
+  .priority-picker .chip,
+  .segment-time,
+  .back-link,
+  .link-button,
+  .status-schedule {
+    min-block-size: 44px;
+  }
+  .study-record-link,
+  .study-plan-link,
+  .study-setup-link {
+    min-inline-size: 44px;
+  }
+  .tree-priority {
+    inline-size: 44px;
+    block-size: 44px;
+    top: 0;
+    inset-inline-end: 0;
+  }
+  .player-range {
+    block-size: 44px;
+  }
+  /* The status bar stays slim: its icon button gets a 44px hit area around the visible icon. */
+  .status-aid {
+    position: relative;
+  }
+  .status-aid::after {
+    content: '';
+    position: absolute;
+    inset: -8px -6px;
+  }
 }

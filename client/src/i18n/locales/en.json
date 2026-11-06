@@ -123,6 +123,8 @@
     "loadFailed": "Your courses could not be loaded",
     "emptyTitle": "No courses yet",
     "emptyText": "Each course you study gets its own workspace here, with its material, plan and glossary.",
+    "noActiveTitle": "No active courses",
+    "noActiveText": "Your archived courses are below. Restore one to study it again, or create a new course.",
     "archived_one": "Archived ({{count}})",
     "archived_other": "Archived ({{count}})",
     "exam": "Exam",
@@ -470,7 +472,7 @@
     "behind_other": "Behind schedule · {{count}} sessions missed",
     "ahead": "Ahead of schedule",
     "on": "On schedule",
-    "none": "No study plan yet",
+    "none": "No study sessions planned",
     "studyAid": "A study aid, not a religious authority"
   },
   "tutor": {
