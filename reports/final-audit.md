@@ -43,3 +43,20 @@ Environment of the audit: a cloud container without the real service keys and wi
 | D-12 | MINOR | Quiz | Arabic typed in the short-answer box was ~13 px (`.field textarea { font: inherit }` won). | UI review | Arabic textareas in fields use the Naskh face at 18 px. | browser | yes |
 | D-13 | MINOR | Arabic text | Status bar "دُرس 0 من 5 · 0٪" read as "0·5"; "رجوع ١٠ ثوانٍ" used Arabic-Indic digits (the app uses Latin digits). | UI review | RLM before the separator; Latin digits. | browser | yes |
 | D-14 | MINOR | Plan export | "Download PDF" used the external-link icon. | UI review | Download icon. | browser | yes |
+| D-15 | MINOR | Upload / account | A finished upload appeared twice (upload list and material list); the account page's language button named only the other language. | UI review | Finished uploads leave the upload list; the current language is named beside the switch. | `D15-account-language-*` | yes |
+
+### MINOR UI findings left as they are
+
+Each is cosmetic, and the change would be riskier than the problem or would alter behaviour the documents fix:
+
+- Toasts can briefly cover the bottom of a card (they disappear on their own and can be closed).
+- The "Explain this passage" pill can overlap the line next to the selection; on phones it sits near the system's own selection menu.
+- The term popover at 360 px is a few pixels off-centre.
+- Explanation layout: Arabic at 19 px beside English at 15 px; a summary verse spans only the Arabic column. The sizes are deliberate (NFR-20).
+- The back of a flashcard shows the term small at the top.
+- The date field follows the browser's own date format, a native control.
+- The transcript scrubber runs left to right in Arabic, like audio players generally do.
+- The seven hour fields leave Friday alone on the last row.
+- A file-derived Latin topic title can wrap at its hyphen at 360 px.
+- The topic tree's priority picker shows on hover/focus on desktop (always on touch screens; also set in the Plan view).
+- An archived course shows disabled buttons. Archived read-only behaviour is itself on the list of additions to confirm with the owner.

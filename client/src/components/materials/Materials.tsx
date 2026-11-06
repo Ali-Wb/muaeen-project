@@ -138,9 +138,10 @@ export function Materials({ workspaceId }: { workspaceId: string }) {
 
       <UnsavedRecordings workspaceId={workspaceId} />
 
-      {tasks.length > 0 && (
+      {/* A finished upload is shown once, in the material list below; only running and failed ones stay here. */}
+      {tasks.some((x) => x.state !== 'done') && (
         <ul className="upload-list" aria-live="polite">
-          {tasks.map((task) => (
+          {tasks.filter((x) => x.state !== 'done').map((task) => (
             <li key={task.id} className={`upload-item upload-${task.state}`}>
               <div className="upload-row">
                 <span className="upload-name" dir="auto">

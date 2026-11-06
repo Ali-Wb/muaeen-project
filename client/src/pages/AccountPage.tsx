@@ -44,7 +44,9 @@ export function AccountPage() {
           </div>
           <div>
             <dt>{t('accountPage.language')}</dt>
-            <dd>
+            {/* The current language is named; the button names the other one (FR-7). */}
+            <dd className="account-language">
+              <span>{t('language.current')}</span>
               <LanguageSwitch />
             </dd>
           </div>

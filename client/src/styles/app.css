@@ -1559,3 +1559,10 @@ h2 {
 [tabindex='-1']:focus {
   outline: none;
 }
+
+.account-language {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}

@@ -6,7 +6,8 @@
   "language": {
     "switchLabel": "Switch the interface to Arabic",
     "switchTo": "العربية",
-    "saveFailed": "The language changed on this device, but we could not save it to your account. It will be saved next time you open Mu'een."
+    "saveFailed": "The language changed on this device, but we could not save it to your account. It will be saved next time you open Mu'een.",
+    "current": "English"
   },
   "common": {
     "loading": "Loading…",
