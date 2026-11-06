@@ -55,5 +55,3 @@ export type RichBlock = TextBlock | VerseBlock | QuoteBlock;
 /** What is stored and shown. */
 export type RichText = RichBlock[];
 
-export const AGENT_BLOCK_TYPES = ['text', 'verse_ref', 'source_quote'] as const;
-export const GUARD_BLOCK_TYPES = ['verse', 'quote'] as const;

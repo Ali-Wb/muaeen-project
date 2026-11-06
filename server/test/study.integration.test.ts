@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { normaliseArabic, type StudyEnvironment, type TopicDetail } from '@muaeen/shared';
 import type { TokenVerifier } from '../src/adapters/supabaseAuth';
 import { createTestDatabase, hasLocalTestDatabase, type TestDatabase } from '../src/db/testDatabase';
-import { MemoryQuranRepository } from '../src/guard/quran/memoryQuranRepository';
+import { MemoryQuranRepository } from './helpers/memoryQuranRepository';
 import { loadSourceVerses } from '../src/guard/quran/tanzil';
 import { createApp } from '../src/interface/http/app';
 import { createStudyService } from '../src/services/studyService';

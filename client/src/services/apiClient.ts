@@ -31,6 +31,8 @@ import type {
   QuizAnswer,
   QuizAttemptResult,
   TranscriptSegmentItem,
+  JobAccepted,
+  SubmitQuizAttempt,
 } from '@muaeen/shared';
 import { supabase } from '../lib/supabase';
 
@@ -167,7 +169,7 @@ export const api = {
   recordings: (id: string) => request<RecordingItem[]>('GET', `/workspaces/${id}/recordings`),
   practice: (topicId: string) => request<TopicPractice>('GET', `/topics/${topicId}/practice`),
   quiz: (quizId: string) => request<QuizDetail>('GET', `/quizzes/${quizId}`),
-  submitQuiz: (quizId: string, answers: QuizAnswer[]) => request<QuizAttemptResult>('POST', `/quizzes/${quizId}/attempts`, { answers }),
+  submitQuiz: (quizId: string, answers: QuizAnswer[]) => request<QuizAttemptResult>('POST', `/quizzes/${quizId}/attempts`, { answers } satisfies SubmitQuizAttempt),
   transcript: (recordingId: string) => request<RecordingTranscript>('GET', `/recordings/${recordingId}/transcript`),
   correctSegment: (recordingId: string, segmentId: string, text: string) =>
     request<TranscriptSegmentItem>('PATCH', `/recordings/${recordingId}/segments/${segmentId}`, { text }),
@@ -177,10 +179,10 @@ export const api = {
   workspaceJobs: (id: string) => request<JobState[]>('GET', `/workspaces/${id}/jobs`),
   job: (jobId: string) => request<JobState>('GET', `/jobs/${jobId}`),
   /** FR-57: "Build study environment". */
-  processWorkspace: (id: string) => request<{ jobId: string }>('POST', `/workspaces/${id}/process`),
+  processWorkspace: (id: string) => request<JobAccepted>('POST', `/workspaces/${id}/process`),
   /** FR-62: retry one failed agent; the id is the agent's job. */
   /** FR-56, FR-76: regenerate only the study plan. */
-  regeneratePlan: (id: string) => request<{ jobId: string }>('POST', `/workspaces/${id}/plan`),
+  regeneratePlan: (id: string) => request<JobAccepted>('POST', `/workspaces/${id}/plan`),
   /** The current plan's summary and fit check (FR-77); null before the first plan. */
   plan: (id: string) => request<PlanSummary | null>('GET', `/workspaces/${id}/plan`),
   /** The study environment: topic tree, glossary, progress (Arch §4.2). */

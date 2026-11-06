@@ -4,7 +4,7 @@ import type { FileStorage } from '../../adapters/storage';
 import type { RunnableKind } from '../../jobs/definitions';
 import { UploadRejected, type MaterialService } from '../../services/materials/materialService';
 import { currentUser } from '../middleware/auth';
-import { notFound, uuidParam } from '../http/validation';
+import { badRequest, notFound, uuidParam } from '../http/validation';
 import { wrap } from '../http/wrap';
 
 export interface MaterialRoutesDeps {
@@ -46,6 +46,8 @@ export function materialRoutes(deps: MaterialRoutesDeps): Router {
         res.status(413).json({ error: { code: 'file_too_large', message: `Larger than ${limitMb} MB`, limitMb } });
         return;
       }
+      // Any other refusal by the multipart parser (a second file, an extra field) is the request's fault.
+      if (err instanceof multer.MulterError) return badRequest(res, err.message);
       if (err) throw err;
       if (!req.file) {
         res.status(400).json({ error: { code: 'empty_file', message: 'No file in the request' } });

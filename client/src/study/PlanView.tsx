@@ -9,19 +9,9 @@ import { Icon } from '../components/ui/Icon';
 import { Notice } from '../components/ui/Notice';
 import { useToast } from '../components/ui/Toast';
 import { useJobProgress } from '../hooks/useJobProgress';
-import { daysUntil, formatDate, formatDay, todayIso } from '../lib/format';
+import { daysUntil, formatDate, formatDay, formatMinutes, todayIso } from '../lib/format';
 import { ApiError, api } from '../services/apiClient';
 import { ExportPlan } from './ExportPlan';
-
-/** Minutes as "3 h 20 min". */
-export function useDuration() {
-  const { t } = useTranslation();
-  return (minutes: number) => {
-    const h = Math.floor(minutes / 60);
-    const m = minutes % 60;
-    return h && m ? t('plan.hours', { h, m }) : h ? t('plan.hoursOnly', { h }) : t('plan.minutesOnly', { m });
-  };
-}
 
 /**
  * Plan & settings (Arch §4.2; FR-51..FR-56, FR-60, FR-74..FR-78): the dated
@@ -36,7 +26,6 @@ export function PlanView({ workspace, topics, progress }: { workspace: Workspace
   const id = workspace.id;
   const queryClient = useQueryClient();
   const toast = useToast();
-  const duration = useDuration();
   const today = todayIso();
   const plan = useQuery({ queryKey: ['plan', id], queryFn: () => api.plan(id) });
   const jobs = useQuery({ queryKey: ['jobs', id], queryFn: () => api.workspaceJobs(id) });
@@ -109,10 +98,10 @@ export function PlanView({ workspace, topics, progress }: { workspace: Workspace
           <span className="skeleton-bar" style={{ inlineSize: '100%', blockSize: 120 }} />
         </div>
       ) : (
-        <PlanAlerts plan={p ?? null} workspace={workspace} busy={busy} starting={regenerate.isPending} onRegenerate={() => regenerate.mutate()} duration={duration} />
+        <PlanAlerts plan={p ?? null} workspace={workspace} busy={busy} starting={regenerate.isPending} onRegenerate={() => regenerate.mutate()} />
       )}
 
-      {p && <Sessions plan={p} today={today} workspaceId={id} archived={workspace.archived} onChanged={refresh} duration={duration} />}
+      {p && <Sessions plan={p} today={today} workspaceId={id} archived={workspace.archived} onChanged={refresh} />}
 
       <section className="panel" aria-labelledby="priorities-title">
         <h3 id="priorities-title" className="panel-title">
@@ -140,14 +129,12 @@ function PlanAlerts({
   busy,
   starting,
   onRegenerate,
-  duration,
 }: {
   plan: PlanSummary | null;
   workspace: WorkspaceSummary;
   busy: boolean;
   starting: boolean;
   onRegenerate(): void;
-  duration(m: number): string;
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -199,8 +186,8 @@ function PlanAlerts({
         <Notice tone="warning" title={t(p.availableMinutes === 0 ? 'plan.noHoursTitle' : 'plan.notFitTitle')}>
           <p>
             {p.availableMinutes === 0
-              ? t('plan.noHours', { needed: duration(p.requiredMinutes) })
-              : t('plan.notFitText', { needed: duration(p.requiredMinutes), available: duration(p.availableMinutes) })}
+              ? t('plan.noHours', { needed: formatMinutes(p.requiredMinutes) })
+              : t('plan.notFitText', { needed: formatMinutes(p.requiredMinutes), available: formatMinutes(p.availableMinutes) })}
           </p>
           <ul className="plan-left-out">
             {p.unscheduledTopics.map((topic) => (
@@ -221,7 +208,7 @@ function PlanAlerts({
         </Notice>
       )}
       <p className="plan-meta-line">
-        {t('plan.summary', { version: p.version, count: p.sessionCount, hours: duration(p.totalMinutes) })}
+        {t('plan.summary', { version: p.version, count: p.sessionCount, hours: formatMinutes(p.totalMinutes) })}
         {!busy && !p.missedSessions && !p.settingsChanged && (
           <button type="button" className="link-button" disabled={workspace.archived || starting} onClick={onRegenerate}>
             {t('plan.regenerate')}
@@ -238,14 +225,12 @@ function Sessions({
   workspaceId,
   archived,
   onChanged,
-  duration,
 }: {
   plan: PlanSummary;
   today: string;
   workspaceId: string;
   archived: boolean;
   onChanged(): void;
-  duration(m: number): string;
 }) {
   const { t } = useTranslation();
   const past = plan.sessions.filter((s) => s.date < today);
@@ -263,7 +248,7 @@ function Sessions({
           <summary>{t('planView.earlier', { count: past.length })}</summary>
           <ol className="session-list">
             {past.map((s) => (
-              <SessionRow key={s.id} session={s} today={today} workspaceId={workspaceId} archived={archived} onChanged={onChanged} duration={duration} />
+              <SessionRow key={s.id} session={s} today={today} workspaceId={workspaceId} archived={archived} onChanged={onChanged} />
             ))}
           </ol>
         </details>
@@ -271,7 +256,7 @@ function Sessions({
       {coming.length > 0 ? (
         <ol className="session-list">
           {coming.map((s) => (
-            <SessionRow key={s.id} session={s} today={today} workspaceId={workspaceId} archived={archived} onChanged={onChanged} duration={duration} />
+            <SessionRow key={s.id} session={s} today={today} workspaceId={workspaceId} archived={archived} onChanged={onChanged} />
           ))}
         </ol>
       ) : (
@@ -303,14 +288,12 @@ function SessionRow({
   workspaceId,
   archived,
   onChanged,
-  duration,
 }: {
   session: PlanSessionItem;
   today: string;
   workspaceId: string;
   archived: boolean;
   onChanged(): void;
-  duration(m: number): string;
 }) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -342,11 +325,11 @@ function SessionRow({
       </div>
       <div className="session-body">
         <div className="session-line">
-          <span className="session-minutes">{duration(s.minutes)}</span>
+          <span className="session-minutes">{formatMinutes(s.minutes)}</span>
           {isToday && <span className="pill pill-neutral session-today-pill">{t('planView.today')}</span>}
           {missed && <span className="pill pill-warning">{t('planView.missed')}</span>}
         </div>
-        <ActivityBar activities={s.activities} total={s.minutes} duration={duration} />
+        <ActivityBar activities={s.activities} total={s.minutes} />
         <ul className="session-topics">
           {s.topics.map((topic) => (
             <li key={topic.id}>
@@ -375,10 +358,10 @@ function SessionRow({
   );
 }
 
-function ActivityBar({ activities, total, duration }: { activities: PlanSessionItem['activities']; total: number; duration(m: number): string }) {
+function ActivityBar({ activities, total }: { activities: PlanSessionItem['activities']; total: number }) {
   const { t } = useTranslation();
   const label = ACTIVITIES.filter((a) => activities[a] > 0)
-    .map((a) => `${t(`planView.activity.${a}`)} ${duration(activities[a])}`)
+    .map((a) => `${t(`planView.activity.${a}`)} ${formatMinutes(activities[a])}`)
     .join(' · ');
   return (
     <div className="activity">

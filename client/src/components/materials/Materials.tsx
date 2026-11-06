@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { DocumentItem, RecordingItem } from '@muaeen/shared';
 import { useJobProgress } from '../../hooks/useJobProgress';
-import { formatSize } from '../../lib/format';
+import { clock, formatSize } from '../../lib/format';
 import { ApiError, api, uploadFile } from '../../services/apiClient';
 import { liveStore } from '../../lib/liveStore';
 import { Icon } from '../ui/Icon';
@@ -52,8 +52,8 @@ export function Materials({ workspaceId }: { workspaceId: string }) {
   function rejection(file: File, err: unknown): string {
     const isWav = extOf(file.name) === 'wav';
     const code = err instanceof ApiError ? err.code : 'internal';
-    const limitMb = (err instanceof ApiError && typeof err.details.limitMb === 'number' && err.details.limitMb) || limits.data?.maxUploadMb || 50;
-    if (code === 'file_too_large') return t(isWav ? 'upload.tooLargeWav' : 'upload.tooLarge', { limit: limitMb });
+    // The server and the pre-check below both state the limit with a file_too_large refusal.
+    if (code === 'file_too_large') return t(isWav ? 'upload.tooLargeWav' : 'upload.tooLarge', { limit: (err as ApiError).details.limitMb });
     if (['unsupported_type', 'wrong_kind', 'duplicate_file', 'empty_file', 'network'].includes(code)) return t(`upload.${code}`);
     return t('errors.internal');
   }
@@ -63,7 +63,8 @@ export function Materials({ workspaceId }: { workspaceId: string }) {
   }
 
   async function uploadAll(files: FileList | File[]) {
-    const max = (limits.data?.maxUploadMb ?? 50) * 1024 * 1024;
+    // Checked here only once the limit is known; the server always checks (G10).
+    const maxMb = limits.data?.maxUploadMb;
     const batch = [...files].map((file) => ({ file, id: nextId.current++ }));
     setTasks((list) => [...list.filter((x) => x.state !== 'done'), ...batch.map(({ file, id }) => ({ id, name: file.name, progress: 0, state: 'uploading' as const }))]);
     // Two at a time keeps a phone connection responsive.
@@ -74,7 +75,7 @@ export function Materials({ workspaceId }: { workspaceId: string }) {
         const ext = extOf(file.name);
         try {
           if (![...DOC_EXT, ...AUDIO_EXT].includes(ext)) throw new ApiError('unsupported_type', 415, 'extension');
-          if (file.size > max) throw new ApiError('file_too_large', 413, 'size', { limitMb: limits.data?.maxUploadMb });
+          if (maxMb !== undefined && file.size > maxMb * 1024 * 1024) throw new ApiError('file_too_large', 413, 'size', { limitMb: maxMb });
           await uploadFile(workspaceId, AUDIO_EXT.includes(ext) ? 'recordings' : 'documents', file, (p) => update(id, { progress: p }));
           update(id, { progress: 1, state: 'done' });
           refresh();
@@ -108,7 +109,7 @@ export function Materials({ workspaceId }: { workspaceId: string }) {
         <div>
           <p className="dropzone-title">{t('upload.title')}</p>
           <p className="field-hint" id="upload-rules">
-            {t('upload.rules', { limit: limits.data?.maxUploadMb ?? 50 })}
+            {limits.data ? t('upload.rules', { limit: limits.data.maxUploadMb }) : t('upload.rulesTypes')}
           </p>
         </div>
         <div className="dropzone-actions">
@@ -246,7 +247,7 @@ function DocumentRow({ workspaceId, doc, onChanged }: { workspaceId: string; doc
           {doc.fileName}
         </span>
         <span className="material-meta num">
-          <bdi dir="ltr">{formatSize(doc.sizeBytes)}</bdi>
+          <bdi>{formatSize(doc.sizeBytes)}</bdi>
           {doc.pageCount ? ` · ${t(doc.fileType === 'pptx' ? 'materials.slides' : 'materials.pages', { count: doc.pageCount })}` : ''}
         </span>
       </div>
@@ -275,9 +276,9 @@ function RecordingRow({ workspaceId, rec, onChanged }: { workspaceId: string; re
           {rec.transcriptionStatus === 'completed' ? <Link to={`/workspaces/${workspaceId}/recordings/${rec.id}`}>{rec.fileName}</Link> : rec.fileName}
         </span>
         <span className="material-meta num">
-          {rec.durationSec !== null && <bdi dir="ltr">{formatDuration(rec.durationSec)}</bdi>}
+          {rec.durationSec !== null && <bdi dir="ltr">{clock(rec.durationSec)}</bdi>}
           {rec.durationSec !== null && rec.sizeBytes !== null && ' · '}
-          {rec.sizeBytes !== null && <bdi dir="ltr">{formatSize(rec.sizeBytes)}</bdi>}
+          {rec.sizeBytes !== null && <bdi>{formatSize(rec.sizeBytes)}</bdi>}
         </span>
       </div>
       <span className={`pill pill-${tone}`}>{t(unfinished ? 'materials.transcription.recording' : `materials.transcription.${rec.transcriptionStatus}`)}</span>
@@ -304,13 +305,6 @@ function RecordingRow({ workspaceId, rec, onChanged }: { workspaceId: string; re
 
 const RECORDING_PROBLEMS = ['unreadable_audio', 'no_speech', 'no_audio', 'service_unavailable', 'internal'];
 
-/** "1:02:05" for a recording's length. */
-function formatDuration(sec: number): string {
-  const s = Math.round(sec);
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  return h ? `${h}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`;
-}
 
 /** NFR-26: a live recording still on this device (the page was closed before it was saved). */
 function UnsavedRecordings({ workspaceId }: { workspaceId: string }) {

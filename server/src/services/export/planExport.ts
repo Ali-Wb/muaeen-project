@@ -99,9 +99,7 @@ class Writer {
 
   /** Draws a segment so that every font sits on the same baseline, `size` below the line's top. */
   private draw(seg: Seg, bold: boolean, size: number, x: number, y: number) {
-    const doc = this.font(seg, bold, size);
-    const ascent = ((doc as unknown as { _font: { ascender: number } })._font.ascender / 1000) * (seg.arabicFont ? size * 1.08 : size);
-    doc.text(seg.text, x, y + size * 1.1 - ascent, { lineBreak: false });
+    this.font(seg, bold, size).text(seg.text, x, y + size * 1.1, { lineBreak: false, baseline: 'alphabetic' });
   }
 
   private font(seg: Seg, bold: boolean, size: number) {

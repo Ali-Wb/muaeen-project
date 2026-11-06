@@ -18,6 +18,7 @@ import { ffmpegVersion, setFfmpegPath } from './services/audio/ffmpeg';
 import { createProcessingService } from './services/orchestrator/processingService';
 import { createTranscriptionHandler } from './services/transcription/transcribeRecording';
 import { createAgents, createOrchestrator, createPlanHandler, createProcessingHandler, registerAgentRetryWorker } from './services/orchestrator/processing';
+import { stubClassifier } from './agents/stubs';
 
 /**
  * Worker process (background jobs): takes jobs from the PostgreSQL queue and
@@ -33,7 +34,7 @@ const llm = createOpenRouterAdapter(config.openRouter);
 const jobs = createJobStore(pool);
 
 // Every agent's output passes the Content Integrity Guard (NFR-9..NFR-12).
-const guard = new ContentIntegrityGuard(new PgQuranRepository(pool), { llm, model: config.models.rulingClassifier });
+const guard = new ContentIntegrityGuard(new PgQuranRepository(pool), { llm: config.useStubAgents ? stubClassifier : llm, model: config.models.rulingClassifier });
 const search = { youtube: createYouTubeAdapter(config.youtube), web: createTavilyAdapter(config.tavily) };
 const agents = createAgents(guard, config.models, llm, search, config.useStubAgents ? { failing: config.stubAgentsFail } : undefined);
 if (config.useStubAgents) console.warn('[worker] USE_STUB_AGENTS=true: batch agents answer with stub test data, not the models');

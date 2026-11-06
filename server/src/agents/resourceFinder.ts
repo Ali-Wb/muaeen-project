@@ -14,8 +14,6 @@ import { AgentFailed, BaseAgent, type Agent, type AgentInput, type AgentResult, 
  */
 export interface ResourceInput {
   title: string;
-  /** Key concepts already known for the topic (from its summary), if any. */
-  keyConcepts: string[];
   /** The beginning of the topic's material, to write precise queries. */
   excerpt: string;
 }
@@ -52,10 +50,11 @@ const queriesSchema = z.strictObject({
 class ResourceQueryWriter extends BaseAgent<ResourceInput, z.infer<typeof queriesSchema>> {
   protected readonly name = 'resource_finder' as const;
   protected readonly mode = 'batch' as const;
-  protected readonly template = { name: 'resource_finder/queries', version: 1 };
+  protected readonly template = { name: 'resource_finder/queries', version: 2 };
   protected readonly schema = queriesSchema;
   protected promptVariables({ data }: AgentInput<ResourceInput>) {
-    return { topic: data.title, keyConcepts: data.keyConcepts.join('، ') || '(not known yet)', excerpt: data.excerpt };
+    // v2: from the topic and its material only; the Summariser runs at the same time (Arch Figure 4).
+    return { topic: data.title, excerpt: data.excerpt };
   }
   protected override validate(raw: string, input: AgentInput<ResourceInput>) {
     const out = super.validate(raw, input);

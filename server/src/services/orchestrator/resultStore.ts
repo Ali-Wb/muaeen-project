@@ -12,10 +12,10 @@ import type { TreeTopic } from './structure';
  * (FR-5). Completion marks and quiz / writing attempts are never deleted (G5).
  */
 
-type Summary = z.infer<typeof summarySchema>;
-type Terms = z.infer<typeof terminologySchema>;
-type Quiz = z.infer<typeof quizSchema>;
-type Writing = z.infer<typeof writingQuestionsSchema>;
+export type Summary = z.infer<typeof summarySchema>;
+export type Terms = z.infer<typeof terminologySchema>;
+export type Quiz = z.infer<typeof quizSchema>;
+export type Writing = z.infer<typeof writingQuestionsSchema>;
 
 export type PerTopicAgent = 'summariser' | 'terminology' | 'resource_finder' | 'quiz_generator' | 'writing_coach';
 

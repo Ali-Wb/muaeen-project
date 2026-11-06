@@ -9,16 +9,8 @@ import { Icon } from '../components/ui/Icon';
 import { Notice } from '../components/ui/Notice';
 import { useToast } from '../components/ui/Toast';
 import { ApiError, api } from '../services/apiClient';
+import { clock } from '../lib/format';
 import { PassageExplanations, type ExplainRequestState } from './tabs/PassageExplanations';
-
-/** 75 → "1:15", 3725 → "1:02:05" (always left to right). */
-export function clock(sec: number): string {
-  const s = Math.max(0, Math.floor(sec));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const ss = String(s % 60).padStart(2, '0');
-  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
-}
 
 /** Search ignores tashkeel, hamza forms and punctuation, as students type without them. */
 const norm = (s: string) => normaliseArabic(s) || s.toLowerCase().trim();

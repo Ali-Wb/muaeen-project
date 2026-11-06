@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { RichBlock } from '@muaeen/shared';
 import { ContentIntegrityGuard } from '../../src/guard/contentIntegrityGuard';
 import { GuardStream } from '../../src/guard/guardStream';
-import { MemoryQuranRepository } from '../../src/guard/quran/memoryQuranRepository';
+import { MemoryQuranRepository } from '../helpers/memoryQuranRepository';
 import { loadSourceVerses } from '../../src/guard/quran/tanzil';
 
 /** Streaming mode (Arch §9.4): every segment is checked before it is released. */

@@ -4,7 +4,7 @@ import { AgentFailed } from '../src/agents/agent';
 import { WritingCoachEvaluator } from '../src/agents/onDemandAgents';
 import { ContentIntegrityGuard } from '../src/guard/contentIntegrityGuard';
 import { GuardStream } from '../src/guard/guardStream';
-import { MemoryQuranRepository } from '../src/guard/quran/memoryQuranRepository';
+import { MemoryQuranRepository } from './helpers/memoryQuranRepository';
 import { loadSourceVerses } from '../src/guard/quran/tanzil';
 
 const verses = loadSourceVerses();

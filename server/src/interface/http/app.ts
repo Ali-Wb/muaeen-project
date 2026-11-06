@@ -88,19 +88,18 @@ export function createApp(deps: AppDependencies, options: AppOptions = {}): Expr
   if (deps.accountAdmin && deps.storage) {
     api.delete('/me', deleteMeHandler(deps.users, { admin: deps.accountAdmin, storage: deps.storage, cleanupLater: deps.cleanupLater ?? (async () => undefined) }));
   }
-  api.get('/limits', (_req, res) => {
-    res.json({ maxUploadMb: Math.round((deps.maxUploadBytes ?? 50 * 1024 * 1024) / (1024 * 1024)) });
-  });
 
   const cleanupLater = deps.cleanupLater ?? (async () => undefined);
   if (deps.workspaces && deps.storage) {
     api.use('/workspaces', workspaceRoutes({ workspaces: deps.workspaces, storage: deps.storage, cleanupLater }));
   }
-  if (deps.materials && deps.storage && deps.enqueue) {
-    api.use(
-      '/workspaces/:id',
-      materialRoutes({ materials: deps.materials, storage: deps.storage, maxUploadBytes: deps.maxUploadBytes ?? 50 * 1024 * 1024, enqueue: deps.enqueue, cleanupLater }),
-    );
+  if (deps.materials && deps.storage && deps.enqueue && deps.maxUploadBytes !== undefined) {
+    const maxUploadBytes = deps.maxUploadBytes;
+    // G10: the configured upload limit (MAX_UPLOAD_MB), shown before uploading.
+    api.get('/limits', (_req, res) => {
+      res.json({ maxUploadMb: Math.round(maxUploadBytes / (1024 * 1024)) });
+    });
+    api.use('/workspaces/:id', materialRoutes({ materials: deps.materials, storage: deps.storage, maxUploadBytes, enqueue: deps.enqueue, cleanupLater }));
   }
   if (deps.jobs && deps.materials) {
     api.use('/workspaces/:id', workspaceJobsRoute(deps.jobs, deps.materials.ownsWorkspace));

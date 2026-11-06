@@ -4,7 +4,7 @@ import type { RichBlock } from '@muaeen/shared';
 import { agentRichText } from '../../src/agents/schemas';
 import { ContentIntegrityGuard } from '../../src/guard/contentIntegrityGuard';
 import { normaliseArabic } from '../../src/guard/arabicNormalise';
-import { MemoryQuranRepository } from '../../src/guard/quran/memoryQuranRepository';
+import { MemoryQuranRepository } from '../helpers/memoryQuranRepository';
 import { loadSourceVerses } from '../../src/guard/quran/tanzil';
 
 /** NFR-9, NFR-10, FR-45, FR-46: verse text shown to a student is always the verified text. Inputs come from the file. */

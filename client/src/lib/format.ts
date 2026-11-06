@@ -9,11 +9,28 @@ export function formatDate(iso: string): string {
   return new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(Date.UTC(y!, m! - 1, d!));
 }
 
+/** "4.2 MB" / "380 KB", in the interface language. */
 export function formatSize(bytes: number | null): string {
   if (bytes === null) return '—';
   const mb = bytes / (1024 * 1024);
   const fmt = new Intl.NumberFormat(locale(), { maximumFractionDigits: mb < 10 ? 1 : 0 });
-  return mb >= 1 ? `${fmt.format(mb)} MB` : `${fmt.format(Math.max(1, Math.round(bytes / 1024)))} KB`;
+  return mb >= 1 ? i18n.t('units.mb', { n: fmt.format(mb) }) : i18n.t('units.kb', { n: fmt.format(Math.max(1, Math.round(bytes / 1024))) });
+}
+
+/** Seconds as a clock: 75 → "1:15", 4500 → "1:15:00" (shown left to right). */
+export function clock(sec: number): string {
+  const s = Math.max(0, Math.floor(sec));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+}
+
+/** Minutes as hours and minutes ("3 h 20 min"), in the interface language. */
+export function formatMinutes(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return h && m ? i18n.t('plan.hours', { h, m }) : h ? i18n.t('plan.hoursOnly', { h }) : i18n.t('plan.minutesOnly', { m });
 }
 
 /** Days from the student's today to an ISO date (negative when past). */

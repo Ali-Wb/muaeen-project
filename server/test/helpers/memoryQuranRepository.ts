@@ -1,9 +1,9 @@
-import { normaliseArabic } from '../arabicNormalise';
-import { QuranIndex, type QuranMatch } from './quranIndex';
-import type { QuranRepository, QuranVerse } from './quranRepository';
-import type { SourceVerse } from './tanzil';
+import { normaliseArabic } from '../../src/guard/arabicNormalise';
+import { QuranIndex, type QuranMatch } from '../../src/guard/quran/quranIndex';
+import type { QuranRepository, QuranVerse } from '../../src/guard/quran/quranRepository';
+import type { SourceVerse } from '../../src/guard/quran/tanzil';
 
-/** The repository over the verified source file in memory (tests and scripts; the app uses PgQuranRepository). */
+/** The repository over the verified source file in memory (tests only; the app uses PgQuranRepository). */
 export class MemoryQuranRepository implements QuranRepository {
   private readonly byKey = new Map<string, QuranVerse>();
   private readonly index: QuranIndex;

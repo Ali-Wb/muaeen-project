@@ -69,8 +69,6 @@ const envSchema = z.object({
   EMBEDDING_MODEL: required('embedding model, DECISIONS.md D5'),
 });
 
-export type Env = z.infer<typeof envSchema>;
-
 export interface Config {
   port: number;
   maxUploadBytes: number;

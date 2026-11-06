@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { LLMAdapter } from '../../src/adapters/openrouter';
 import { ContentIntegrityGuard } from '../../src/guard/contentIntegrityGuard';
-import { MemoryQuranRepository } from '../../src/guard/quran/memoryQuranRepository';
+import { MemoryQuranRepository } from '../helpers/memoryQuranRepository';
 import { loadSourceVerses } from '../../src/guard/quran/tanzil';
 import { RULING_REPLY, rulingSignal } from '../../src/guard/rulings';
 import set from './rulings.json';

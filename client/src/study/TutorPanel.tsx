@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { appendBlocks, CHAT_QUESTION_MAX, type ChatEnd, type ChatMessage, type Citation, type MaterialLocation, type RichBlock, type StreamPart } from '@muaeen/shared';
+import { appendBlocks, CHAT_QUESTION_MAX, type ChatEnd, type ChatMessage, type ChatRequest, type Citation, type MaterialLocation, type RichBlock, type StreamPart } from '@muaeen/shared';
 import { locationLabel } from '../components/text/location';
 import { RichTextView } from '../components/text/RichTextView';
 import { Button } from '../components/ui/Button';
@@ -55,7 +55,7 @@ export function TutorPanel({ workspaceId, topic, onOpenLocation }: { workspaceId
     try {
       await postEventStream(
         `/workspaces/${workspaceId}/chat`,
-        { question: q, topicId: onlyTopic && topic ? topic.id : null },
+        { question: q, topicId: onlyTopic && topic ? topic.id : null } satisfies ChatRequest,
         (event, data) => {
           if (event === 'part') {
             const p = data as StreamPart;

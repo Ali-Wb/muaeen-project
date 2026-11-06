@@ -8,7 +8,7 @@ import { ResourceFinder } from '../src/agents/resourceFinder';
 import { stubLlm } from '../src/agents/stubs';
 import { packPlan } from '../src/agents/stubPlan';
 import { ContentIntegrityGuard } from '../src/guard/contentIntegrityGuard';
-import { MemoryQuranRepository } from '../src/guard/quran/memoryQuranRepository';
+import { MemoryQuranRepository } from './helpers/memoryQuranRepository';
 import { loadSourceVerses } from '../src/guard/quran/tanzil';
 import { addDays, planFrame } from '../src/services/planning/planningService';
 import { extractStructure } from '../src/services/orchestrator/structure';
@@ -194,7 +194,7 @@ describe('Resource Finder (FR-64, FR-65)', () => {
     };
     return { a, calls };
   };
-  const input = { data: { title: 'شروط الصلاة', keyConcepts: ['الطهارة'], excerpt: 'من شروط الصلاة الطهارة' }, context: ctx };
+  const input = { data: { title: 'شروط الصلاة', excerpt: 'من شروط الصلاة الطهارة' }, context: ctx };
 
   it('searches once per language per service, ranks by number and keeps links from the search only', async () => {
     const yt = adapter((_q, lang) => [r('video', lang, 1), r('video', lang, 2), r('video', lang, 3), r('video', lang, 4)]);
@@ -206,6 +206,9 @@ describe('Resource Finder (FR-64, FR-65)', () => {
       { ranked: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => ({ number: n, relevance: n === 9 ? 0.1 : 1 - n * 0.01 })) },
     );
     const out = ok(await new ResourceFinder({ ...deps(llm), youtube: yt.a, web: web.a }).run(input));
+    // Queries come from the topic and its material alone; the Summariser runs at the same time (audit B-11).
+    expect(prompts[0]).toContain('من شروط الصلاة الطهارة');
+    expect(prompts[0]).not.toContain('Key concepts');
     expect(prompts[1]).toContain('must be written in Arabic');
     expect(yt.calls).toEqual([['شروط الصلاة الفقه', 'ar'], ['conditions of prayer fiqh', 'en']]);
     expect(web.calls).toEqual([['شروط الصلاة الفقه', 'ar'], ['conditions of prayer fiqh', 'en']]);

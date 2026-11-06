@@ -22,17 +22,14 @@ export interface RetrievedChunk extends SourceChunk {
   similarity: number;
 }
 
-/**
- * G19: below this cosine similarity a chunk is not "relevant" to a question
- * (FR-68). Chosen for text-embedding-3-small; to be re-checked on samples/
- * (DECISIONS.md D29).
- */
-export const MIN_SIMILARITY = 0.3;
-
 const ROW = `c.id, c.content, c.document_id as "documentId", c.recording_id as "recordingId", c.topic_id as "topicId", c.location,
              coalesce(d.file_name, r.file_name) as "fileName"`;
 
-export function createRetrievalService(pool: Pool, llm: LLMAdapter, embeddingModel: string, minSimilarity = MIN_SIMILARITY) {
+/**
+ * `minSimilarity` (RETRIEVAL_MIN_SIMILARITY, G19, DECISIONS.md D29): below this
+ * cosine similarity a chunk is not "relevant" to a question (FR-68).
+ */
+export function createRetrievalService(pool: Pool, llm: LLMAdapter, embeddingModel: string, minSimilarity: number) {
   return {
     async findRelevant(scope: Scope, query: string, options: { limit?: number; minSimilarity?: number } = {}): Promise<RetrievedChunk[]> {
       const [embedding] = await llm.embed([query], embeddingModel);

@@ -92,7 +92,15 @@ export async function runAgentRetry(pool: Pool, jobs: JobStore, orchestrator: Ag
   try {
     await orchestrator.retry({ userId: row.userId, workspaceId: row.workspaceId }, row.runId, row.agent);
   } catch (err) {
+    // Agent failures are recorded by the orchestrator itself; this is an unexpected error
+    // (e.g. the database). The rows it left waiting are marked failed so the run settles
+    // and the student can retry again (FR-62); a Structure Extractor retry had set the whole run waiting.
     console.error('[worker] agent retry failed:', err instanceof Error ? err.message : err);
+    await pool.query(
+      `update public.agent_jobs set status = 'failed', error = 'internal', finished_at = now()
+        where run_id = $1 and status in ('queued', 'running') and ($2 or id = $3)`,
+      [row.runId, row.agent === 'structure_extractor', agentJobId],
+    );
   }
   // Settle the run once no retry of it is still going. Its job is completed when
   // the topic tree exists (agents that failed again show as failed, FR-62);

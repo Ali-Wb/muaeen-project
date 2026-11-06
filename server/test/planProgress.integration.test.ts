@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { PlanSummary } from '@muaeen/shared';
 import type { TokenVerifier } from '../src/adapters/supabaseAuth';
 import { createTestDatabase, hasLocalTestDatabase, type TestDatabase } from '../src/db/testDatabase';
-import { MemoryQuranRepository } from '../src/guard/quran/memoryQuranRepository';
+import { MemoryQuranRepository } from './helpers/memoryQuranRepository';
 import { createApp } from '../src/interface/http/app';
 import { createJobStore } from '../src/jobs/jobStore';
 import { createProcessingService } from '../src/services/orchestrator/processingService';

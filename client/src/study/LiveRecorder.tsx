@@ -11,7 +11,7 @@ import { TextField } from '../components/ui/TextField';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { LiveController, pickMimeType, type LiveSnapshot } from '../lib/liveRecorder';
 import { liveStore } from '../lib/liveStore';
-import { clock } from './TranscriptView';
+import { clock } from '../lib/format';
 
 /**
  * Recording lives outside the page component: a student who leaves the page

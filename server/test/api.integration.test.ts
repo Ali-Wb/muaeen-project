@@ -157,6 +157,11 @@ describe.skipIf(!hasLocalTestDatabase)('API (local PostgreSQL)', () => {
     expect(audioAsDoc.body.error.code).toBe('wrong_kind');
     const big = await as('token-a').post(`/api/workspaces/${wsId}/documents`).attach('file', Buffer.alloc(70 * 1024, 1), 'big.pdf');
     expect([big.status, big.body.error.code, big.body.error.limitMb]).toEqual([413, 'file_too_large', 0]);
+    // A malformed request (two files, an extra field) is refused as such, not answered with a server error (audit B-9).
+    const two = await as('token-a').post(`/api/workspaces/${wsId}/documents`).attach('file', txt, 'a.pdf').attach('file', txt, 'b.pdf');
+    expect([two.status, two.body.error.code]).toEqual([400, 'bad_request']);
+    const field = await as('token-a').post(`/api/workspaces/${wsId}/documents`).field('note', 'x').attach('file', txt, 'a.pdf');
+    expect([field.status, field.body.error.code]).toEqual([400, 'bad_request']);
   });
 
   it('keeps no file when its processing cannot be queued, so the same file can be uploaded again (audit B-2)', async () => {

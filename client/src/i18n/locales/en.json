@@ -213,6 +213,7 @@
   "upload": {
     "title": "Add course material",
     "rules": "PDF, PowerPoint (PPTX), Word (DOCX), photos (PNG, JPEG) and lecture recordings (MP3, M4A, WAV). Up to {{limit}} MB each; several at once.",
+    "rulesTypes": "PDF, PowerPoint (PPTX), Word (DOCX), photos (PNG, JPEG) and lecture recordings (MP3, M4A, WAV); several at once.",
     "choose": "Choose files",
     "tooLarge": "This file is larger than {{limit}} MB. Split it or reduce its size, then upload it again.",
     "tooLargeWav": "This recording is larger than {{limit}} MB. WAV files are very large: save the recording as MP3 or M4A and upload that instead.",
@@ -852,5 +853,9 @@
     "typeEmail": "To confirm, type your email address: {{email}}",
     "confirmButton": "Delete everything",
     "deleted": "Your account and everything in it have been deleted."
+  },
+  "units": {
+    "mb": "{{n}} MB",
+    "kb": "{{n}} KB"
   }
 }

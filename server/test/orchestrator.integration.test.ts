@@ -2,7 +2,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestDatabase, hasLocalTestDatabase, type TestDatabase } from '../src/db/testDatabase';
 import { ContentIntegrityGuard } from '../src/guard/contentIntegrityGuard';
-import { MemoryQuranRepository } from '../src/guard/quran/memoryQuranRepository';
+import { MemoryQuranRepository } from './helpers/memoryQuranRepository';
 import { loadSourceVerses } from '../src/guard/quran/tanzil';
 import { createJobStore } from '../src/jobs/jobStore';
 import { runJob } from '../src/jobs/runner';
@@ -217,6 +217,19 @@ describe.skipIf(!hasLocalTestDatabase)('AgentOrchestrator (local PostgreSQL, stu
     expect(await count('glossary_terms', ws)).toBe(termsBefore); // the retry did not touch the glossary
     const attempts = (await pool.query<{ attempts: number }>(`select attempts from public.agent_jobs where id = $1`, [quizJob.id])).rows[0]!.attempts;
     expect(attempts).toBe(quizJob.attempts + 1);
+  });
+
+  it('settles the run when a retry stops on an unexpected error, so the agent can be retried again (audit B-10)', async () => {
+    const ws = await newWorkspace(1);
+    const runId = await run(ws, ['quiz_generator']);
+    const quizJob = (await pool.query<{ id: string }>(`select id from public.agent_jobs where run_id = $1 and agent = 'quiz_generator'`, [runId])).rows[0]!;
+    expect((await service().retryAgent(A.id, quizJob.id)).status).toBe('queued');
+    const broken = Object.assign(Object.create(orchestrator()), { retry: async () => Promise.reject(new Error('connection terminated')) });
+    await runAgentRetry(pool, jobs(), broken, quizJob.id);
+    expect((await agentStatus(runId)).quiz_generator).toBe('failed');
+    expect((await jobs().getForUser(A.id, runId))?.status).toBe('completed');
+    expect(await workspaceStatus(ws)).toBe('ready');
+    expect((await service().retryAgent(A.id, quizJob.id)).status).toBe('queued');
   });
 
   it('stops after a failed Structure Extractor and the workspace is failed; retrying it runs the rest', async () => {

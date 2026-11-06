@@ -13,8 +13,3 @@ export const verseRefBlock = z
 export const sourceQuoteBlock = z.strictObject({ type: z.literal('source_quote'), chunkId: z.string().min(1), start: z.int().min(0), end: z.int().min(1) });
 
 export const agentRichText = z.array(z.union([textBlock, verseRefBlock, sourceQuoteBlock])).min(1);
-
-/** Text in simplified Arabic (blocks in 'ar', verse refs and quotes allowed). */
-export const arabicRichText = agentRichText;
-/** Text in English. */
-export const englishRichText = agentRichText;

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { RichBlock } from '@muaeen/shared';
 import { agentRichText } from '../../src/agents/schemas';
 import { ContentIntegrityGuard, type SourceChunk } from '../../src/guard/contentIntegrityGuard';
-import { MemoryQuranRepository } from '../../src/guard/quran/memoryQuranRepository';
+import { MemoryQuranRepository } from '../helpers/memoryQuranRepository';
 import { loadSourceVerses } from '../../src/guard/quran/tanzil';
 import { REMOVED_QUOTE_NOTE } from '../../src/guard/rulings';
 import { FIXTURE_LINES } from '../fixtures/expected';

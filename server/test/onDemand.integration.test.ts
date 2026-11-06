@@ -9,7 +9,7 @@ import { stubLlm } from '../src/agents/stubs';
 import type { TokenVerifier } from '../src/adapters/supabaseAuth';
 import { createTestDatabase, hasLocalTestDatabase, type TestDatabase } from '../src/db/testDatabase';
 import { ContentIntegrityGuard } from '../src/guard/contentIntegrityGuard';
-import { MemoryQuranRepository } from '../src/guard/quran/memoryQuranRepository';
+import { MemoryQuranRepository } from './helpers/memoryQuranRepository';
 import { loadSourceVerses } from '../src/guard/quran/tanzil';
 import { NOT_COVERED_REPLY, RULING_REPLY } from '../src/guard/rulings';
 import { createApp } from '../src/interface/http/app';

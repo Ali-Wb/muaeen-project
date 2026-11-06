@@ -46,11 +46,6 @@ export interface RecordingItem {
 /** 201 from POST /api/workspaces/:id/documents | /recordings */
 export type UploadResponse = { kind: 'document'; item: DocumentItem } | { kind: 'recording'; item: RecordingItem };
 
-/** 4xx body of a refused upload: code is UploadRejection. */
-export interface UploadErrorBody {
-  error: { code: UploadRejection; message: string; limitMb?: number };
-}
-
 /** GET .../file — a time-limited link to the original (FR-19, NFR-16). */
 export interface SignedFileLink {
   url: string;

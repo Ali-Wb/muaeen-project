@@ -849,34 +849,6 @@
   gap: 16px;
 }
 
-.practice-counts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-}
-
-.practice-count {
-  display: grid;
-  gap: 4px;
-  padding: 16px 20px;
-}
-
-.practice-count + .practice-count {
-  border-inline-start: 1px solid var(--border);
-}
-
-.practice-count dt {
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.practice-count dd {
-  margin: 0;
-  font-size: 24px;
-}
-
 /* ---------------------------------------------------------------- glossary (FR-34, FR-35, FR-37) */
 
 .glossary {
@@ -1072,34 +1044,6 @@
   margin: 0;
   padding-inline-start: 18px;
   color: var(--muted);
-}
-
-.tutor-passage {
-  display: grid;
-  gap: 8px;
-  margin: 4px 0 0;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-}
-
-.tutor-passage-label {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.tutor-passage blockquote {
-  margin: 0;
-  font-size: 18px;
-  line-height: 1.9;
-}
-
-.tutor-passage .button {
-  justify-self: start;
-  min-height: 32px;
-  padding-inline: 8px;
 }
 
 .tutor-composer {
@@ -1708,10 +1652,6 @@
 .answer-text {
   font-size: 18px;
   line-height: 1.95;
-}
-
-.practice-counts {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .english-text {

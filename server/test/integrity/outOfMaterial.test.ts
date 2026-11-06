@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { agentRichText } from '../../src/agents/schemas';
 import { ContentIntegrityGuard, type SourceChunk } from '../../src/guard/contentIntegrityGuard';
-import { MemoryQuranRepository } from '../../src/guard/quran/memoryQuranRepository';
+import { MemoryQuranRepository } from '../helpers/memoryQuranRepository';
 import { NOT_COVERED_REPLY } from '../../src/guard/rulings';
 import set from './out-of-material.json';
 

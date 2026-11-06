@@ -9,6 +9,7 @@ import { Button } from '../ui/Button';
 import { Notice } from '../ui/Notice';
 import { Spinner } from '../ui/Spinner';
 import { useToast } from '../ui/Toast';
+import { formatMinutes } from '../../lib/format';
 
 const KNOWN_RUN_ERRORS = ['structure_failed', 'plan_failed', 'no_material', 'service_unavailable', 'internal'];
 const KNOWN_AGENT_ERRORS = ['invalid_output', 'service_unavailable', 'quota_exceeded', 'internal', 'not_started'];
@@ -93,16 +94,6 @@ export function BuildPanel({ workspace }: { workspace: WorkspaceSummary }) {
   );
 }
 
-/** Minutes as hours and minutes ("3 h 20 min"). */
-function useDuration() {
-  const { t } = useTranslation();
-  return (minutes: number) => {
-    const h = Math.floor(minutes / 60);
-    const m = minutes % 60;
-    return h && m ? t('plan.hours', { h, m }) : h ? t('plan.hoursOnly', { h }) : t('plan.minutesOnly', { m });
-  };
-}
-
 /**
  * The current study plan: its size, and the warnings the Planning service
  * raises — the material does not fit (FR-77), settings changed (FR-56),
@@ -111,7 +102,6 @@ function useDuration() {
 function PlanStatus({ workspace, busy, onStarted, onError }: { workspace: WorkspaceSummary; busy: boolean; onStarted(): void; onError(err: unknown): void }) {
   const { t } = useTranslation();
   const toast = useToast();
-  const duration = useDuration();
   const plan = useQuery({ queryKey: ['plan', workspace.id], queryFn: () => api.plan(workspace.id) });
   const regenerate = useMutation({
     mutationFn: () => api.regeneratePlan(workspace.id),
@@ -131,7 +121,7 @@ function PlanStatus({ workspace, busy, onStarted, onError }: { workspace: Worksp
         <div className="plan-text">
           <span className="plan-title">{t('plan.title')}</span>
           <span className="plan-meta">
-            <bdi>{t('plan.summary', { version: p.version, count: p.sessionCount, hours: duration(p.totalMinutes) })}</bdi>
+            <bdi>{t('plan.summary', { version: p.version, count: p.sessionCount, hours: formatMinutes(p.totalMinutes) })}</bdi>
           </span>
         </div>
         <Button variant={nudge ? 'primary' : 'secondary'} loading={regenerate.isPending} disabled={busy || workspace.archived} onClick={() => regenerate.mutate()}>
@@ -145,8 +135,8 @@ function PlanStatus({ workspace, busy, onStarted, onError }: { workspace: Worksp
         <Notice tone="warning" title={t(p.availableMinutes === 0 ? 'plan.noHoursTitle' : 'plan.notFitTitle')}>
           <p>
             {p.availableMinutes === 0
-              ? t('plan.noHours', { needed: duration(p.requiredMinutes) })
-              : t('plan.notFitText', { needed: duration(p.requiredMinutes), available: duration(p.availableMinutes) })}
+              ? t('plan.noHours', { needed: formatMinutes(p.requiredMinutes) })
+              : t('plan.notFitText', { needed: formatMinutes(p.requiredMinutes), available: formatMinutes(p.availableMinutes) })}
           </p>
           <ul className="plan-left-out">
             {p.unscheduledTopics.map((topic) => (

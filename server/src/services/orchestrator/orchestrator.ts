@@ -15,7 +15,7 @@ import type { FoundResource, ResourceInput } from '../../agents/resourceFinder';
 import type { SourceChunk } from '../../guard/contentIntegrityGuard';
 import { JobFailure } from '../../jobs/runner';
 import { addDays, planFrame, type PlanTopic } from '../planning/planningService';
-import type { Owner, PerTopicAgent, ResultStore } from './resultStore';
+import type { Owner, PerTopicAgent, Quiz, ResultStore, Summary, Terms, Writing } from './resultStore';
 import { extractStructure } from './structure';
 
 /**
@@ -31,12 +31,12 @@ export type ParallelAgent = (typeof PARALLEL_AGENTS)[number];
 
 export interface OrchestratorAgents {
   structure: Agent<StructureInput, StructureOutput>;
-  summariser: Agent<DepthMaterial, unknown>;
-  terminology: Agent<TermsInput, unknown>;
+  summariser: Agent<DepthMaterial, Summary>;
+  terminology: Agent<TermsInput, Terms>;
   planner: Agent<PlannerInput, PlanOutput>;
   resources: Agent<ResourceInput, { resources: FoundResource[] }>;
-  quiz: Agent<DepthMaterial, unknown>;
-  writing: Agent<DepthMaterial, unknown>;
+  quiz: Agent<DepthMaterial, Quiz>;
+  writing: Agent<DepthMaterial, Writing>;
 }
 
 export interface OrchestratorOptions {
@@ -203,21 +203,20 @@ export class AgentOrchestrator {
       const context = { chunks: t.chunks.map((c) => locations.get(c.id)!).filter(Boolean) };
       const material: TopicMaterial = { topicId: t.id, title: t.title, chunks: t.chunks };
       try {
-        if (perTopic === 'summariser') await this.store.saveSummary(o, t.id, this.checked(await this.agents.summariser.run({ data: { ...material, depth }, context })) as never, t.contentHash, runId);
+        if (perTopic === 'summariser') await this.store.saveSummary(o, t.id, this.checked(await this.agents.summariser.run({ data: { ...material, depth }, context })), t.contentHash, runId);
         if (perTopic === 'terminology') {
           const knownTerms = await this.termsOfOtherTopics(o, t.id);
           const out = this.checked(await this.agents.terminology.run({ data: { ...material, knownTerms }, context }));
-          await this.store.saveTerms(o, t.id, out as never, t.contentHash, runId, (id) => {
+          await this.store.saveTerms(o, t.id, out, t.contentHash, runId, (id) => {
             const c = locations.get(id);
             return c ? { documentId: c.documentId, recordingId: c.recordingId, ...c.location } : null;
           });
         }
-        if (perTopic === 'quiz_generator') await this.store.saveQuiz(o, t.id, depth, this.checked(await this.agents.quiz.run({ data: { ...material, depth }, context })) as never, t.contentHash, runId);
-        if (perTopic === 'writing_coach') await this.store.saveWritingQuestions(o, t.id, this.checked(await this.agents.writing.run({ data: { ...material, depth }, context })) as never, t.contentHash, runId);
+        if (perTopic === 'quiz_generator') await this.store.saveQuiz(o, t.id, depth, this.checked(await this.agents.quiz.run({ data: { ...material, depth }, context })), t.contentHash, runId);
+        if (perTopic === 'writing_coach') await this.store.saveWritingQuestions(o, t.id, this.checked(await this.agents.writing.run({ data: { ...material, depth }, context })), t.contentHash, runId);
         if (perTopic === 'resource_finder') {
-          const keyConcepts = await this.keyConceptsOf(t.id);
           const excerpt = t.chunks.map((c) => c.content).join('\n').slice(0, EXCERPT_CHARS);
-          const out = this.checked(await this.agents.resources.run({ data: { title: t.title, keyConcepts, excerpt }, context }));
+          const out = this.checked(await this.agents.resources.run({ data: { title: t.title, excerpt }, context }));
           await this.store.saveResources(o, t.id, out.resources, t.contentHash, runId);
         }
       } catch (err) {
@@ -305,14 +304,6 @@ export class AgentOrchestrator {
       [o.workspaceId, o.userId, topicId],
     );
     return r.rows.map((x) => x.term);
-  }
-
-  private async keyConceptsOf(topicId: string): Promise<string[]> {
-    const r = await this.pool.query<{ terms: string[] | null }>(
-      `select array(select k ->> 'term' from jsonb_array_elements(coalesce(key_concepts, '[]'::jsonb)) k) as terms from public.topics where id = $1`,
-      [topicId],
-    );
-    return r.rows[0]?.terms ?? [];
   }
 
   /** The student's date when the run was requested (stored with the planner's job), else today in UTC. */

@@ -57,7 +57,7 @@ export function jobRoutes(jobs: JobStore): Router {
           }
           emit(job);
         })
-        .catch(() => undefined); // a failed poll is retried on the next tick
+        .catch((err: unknown) => console.error('[api] job progress poll failed (retried on the next tick):', err instanceof Error ? err.message : err));
     }, POLL_MS);
     const deadline = setTimeout(() => stop(), MAX_STREAM_MS);
     function stop() {

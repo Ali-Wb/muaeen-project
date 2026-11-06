@@ -4,7 +4,7 @@ import type { LLMAdapter } from '../src/adapters/openrouter';
 import { AgentFailed, BaseAgent, type AgentInput } from '../src/agents/agent';
 import { agentRichText } from '../src/agents/schemas';
 import { ContentIntegrityGuard } from '../src/guard/contentIntegrityGuard';
-import { MemoryQuranRepository } from '../src/guard/quran/memoryQuranRepository';
+import { MemoryQuranRepository } from './helpers/memoryQuranRepository';
 import { loadSourceVerses } from '../src/guard/quran/tanzil';
 
 /** BaseAgent's template method with a scripted model (no network). */
