@@ -142,8 +142,12 @@ function PlanStatus({ workspace, busy, onStarted, onError }: { workspace: Worksp
       {!busy && p.settingsChanged && <Notice tone="info">{t('plan.settingsChanged')}</Notice>}
       {!busy && p.missedSessions > 0 && <Notice tone="info">{t('plan.missed', { count: p.missedSessions })}</Notice>}
       {notFit && (
-        <Notice tone="warning" title={t('plan.notFitTitle')}>
-          <p>{t('plan.notFitText', { needed: duration(p.requiredMinutes), available: duration(p.availableMinutes) })}</p>
+        <Notice tone="warning" title={t(p.availableMinutes === 0 ? 'plan.noHoursTitle' : 'plan.notFitTitle')}>
+          <p>
+            {p.availableMinutes === 0
+              ? t('plan.noHours', { needed: duration(p.requiredMinutes) })
+              : t('plan.notFitText', { needed: duration(p.requiredMinutes), available: duration(p.availableMinutes) })}
+          </p>
           <ul className="plan-left-out">
             {p.unscheduledTopics.map((topic) => (
               <li key={topic.id}>

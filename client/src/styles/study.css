@@ -3524,3 +3524,15 @@
   font-family: 'Noto Naskh Arabic Variable', 'Noto Naskh Arabic', serif;
   font-weight: 600;
 }
+
+/* The panes scroll on their own: absolutely positioned helpers inside them (visually hidden labels, the
+   tree's priority picker) belong to their pane, so the page itself never scrolls past the frame. */
+.study-tree,
+.study-main,
+.study-tutor {
+  position: relative;
+}
+
+.study {
+  overflow: hidden;
+}

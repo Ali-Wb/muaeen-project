@@ -199,6 +199,16 @@ Verified: 273 tests pass. New: account deletion on a real database (4: the email
 
 Left for 9.2: NFR-19, NFR-23, NFR-24, NFR-25 (full screen-by-screen review). NFR-29 stays partly verified: only Chromium is available here (Safari, Firefox and Edge not tried).
 
+### 14. Phase 9.2 — UI polish pass (2026-11-06)
+
+Reviewed every screen — sign-in, sign-up, course list, course setup and material, the study environment's five tabs, tutor, writing practice, lecture recorder, transcript, quiz and flashcards, plan & settings, account, about, not found — in English and Arabic, at 1440 px and 360 px, with their empty, loading and error states (88 screen states, automated walkthrough), plus the taste skill's lint and its inspector on self-contained snapshots of the signed-in screens.
+
+Measured: WCAG 2.1 AA contrast of every visible text element on all 88 states — no failures (NFR-25); no horizontal scroll on any state; no page errors; taste lint 0 FAIL; inspector 0 FAIL on the main screens after the fixes (remaining warnings: web fonts do not load inside the inspector's sandbox; the yellow ground of warning notices; whitespace on screens with little content). NFR-23: a fresh account went sign up → confirm email → Create your first course → upload a file → Build study environment → select a passage → Explain this passage, guided only by the screens, first explanation 7 s after starting.
+
+Fixed: on phones the page itself could scroll past the app frame into blank space (absolutely positioned helpers inside the scrolling panes escaped them) — the panes now contain them; page titles on phones were 30 px in Arabic — now 24 px for app screens; the account email in the Arabic sidebar sat 12 px from the edge; a course built before any study hours were set said "you have 0 min until the exam" — it now says no study time is set and where to set it (plan view and setup).
+
+Covers (ticked): NFR-19, NFR-23, NFR-24, NFR-25. NFR-29 stays open: only Chromium is available here.
+
 ## Functional requirements
 
 ### 3.2 Accounts and Interface
@@ -445,16 +455,20 @@ Left for 9.2: NFR-19, NFR-23, NFR-24, NFR-25 (full screen-by-screen review). NFR
 
 ### 4.4 Usability
 
-- [ ] **NFR-19** — The interface shall be fully usable in English and in Arabic, with correct right-to-left layout in Arabic.
+- [x] **NFR-19** — The interface shall be fully usable in English and in Arabic, with correct right-to-left layout in Arabic.
+  _Implemented in:_ client/src/i18n/locales/en.json, ar.json, client/src/i18n/index.ts (dir=rtl), logical CSS properties in client/src/styles; every screen reviewed in both languages
 - [x] **NFR-20** — Arabic text shall be rendered with a font that displays diacritics clearly, at a size readable on a phone.
   _Implemented in:_ client/src/styles (Noto Naskh Arabic, sizes)
 - [x] **NFR-21** — Live transcription and reading shall be comfortable on a phone screen of 360 pixels width or more.
   _Implemented in:_ client/src/styles (360 px layouts)
 - [x] **NFR-22** — Simplified Arabic explanations shall use short sentences and common vocabulary, suitable for a student who is still learning Arabic.
   _Implemented in:_ server/prompts/simplifier, summariser, tutor (short sentences, common vocabulary) — _end to end with stand-in models/services; wording quality to confirm with real keys_
-- [ ] **NFR-23** — A new student shall be able to upload material and receive a first explanation without reading instructions.
-- [ ] **NFR-24** — Error messages shall be shown in the interface language and shall say what went wrong and what the student can do.
-- [ ] **NFR-25** — The interface shall meet WCAG 2.1 level AA colour contrast.
+- [x] **NFR-23** — A new student shall be able to upload material and receive a first explanation without reading instructions.
+  _Implemented in:_ client/src/study/SetupSteps.tsx, CourseSetup.tsx, SelectionExplain.tsx; a fresh account reached its first explanation in 7 steps, without instructions
+- [x] **NFR-24** — Error messages shall be shown in the interface language and shall say what went wrong and what the student can do.
+  _Implemented in:_ server error codes (shared/src/api.ts) mapped to messages in client/src/i18n/locales (errors.*, upload.*, record.failed.*, materials.problem.*)
+- [x] **NFR-25** — The interface shall meet WCAG 2.1 level AA colour contrast.
+  _Implemented in:_ client/src/styles/tokens.css; contrast measured on 88 screen states, all pass AA
 
 ### 4.5 Reliability
 
@@ -468,6 +482,7 @@ Left for 9.2: NFR-19, NFR-23, NFR-24, NFR-25 (full screen-by-screen review). NFR
 ### 4.6 Compatibility
 
 - [ ] **NFR-29** — The system shall work in current versions of Chrome, Safari (including on iPhone), Firefox and Edge, on desktop and mobile, without any installation.
+  _Implemented in:_ standard web APIs only (MediaRecorder with WebM/Opus or MP4/AAC, IndexedDB, WebSocket) — _verified in Chromium only; Safari, Firefox and Edge not available in this environment_
 - [x] **NFR-30** — Microphone access for live transcription shall use standard browser capabilities only.
   _Implemented in:_ client/src/lib/liveRecorder.ts (getUserMedia, MediaRecorder)
 

@@ -273,3 +273,10 @@ All IDs verified on https://openrouter.ai/api/v1/models on 2026-11-04; all suppo
 - **HTTPS (NFR-13).** With `NODE_ENV=production` the API redirects plain-HTTP requests (as reported by the hosting proxy) to HTTPS with 308 and sends `Strict-Transport-Security`; local development stays on http://localhost.
 - **One module per agent (NFR-31).** `server/src/agents/` has a file per agent (structureExtractor, summariser, terminology, resourceFinder, quizGenerator, writingCoachQuestions and writingCoachEvaluator — the Writing Coach's two modes —, studyPlanner, simplifier, tutor, transcriber), all behind `Agent`/`BaseAgent`; `batchAgents.ts` and `onDemandAgents.ts` only re-export them.
 - **Use cases (UML Figure 1)** were each walked in the UI: sign in or register, manage course workspaces, configure study preferences, follow plan and track progress (replan schedule), take quizzes and flashcards, look up a term, export study plan, upload course material, record a live lecture (confirm lecturer permission), upload a lecture recording, generate study environment, explain a passage, practise exam writing, ask the tutor.
+
+## D34 — UI polish pass (Phase 9.2)
+
+- **How screens were reviewed.** An automated walkthrough visits every screen and state in both languages at 1440 px and 360 px, measures WCAG AA contrast for every visible text element against its effective background, checks for horizontal scroll and page errors, and saves screenshots; the taste inspector runs on self-contained snapshots (CSS inlined, as it cannot sign in).
+- **Phone frame.** The three panes are positioned containers, so nothing inside a scrolling pane can extend the page; the page never scrolls behind the fixed frame.
+- **Titles** of app screens are 24 px on phones in both languages (30 px Arabic on wider screens for the marks).
+- **No study time.** When the plan has no available minutes at all, the warning says that no study hours are set and points to the settings, instead of the generic "does not fit" wording.

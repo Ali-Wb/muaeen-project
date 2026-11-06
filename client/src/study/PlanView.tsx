@@ -196,8 +196,12 @@ function PlanAlerts({
       )}
       {notFit && (
         // FR-77: what did not fit, and the two ways to make it fit.
-        <Notice tone="warning" title={t('plan.notFitTitle')}>
-          <p>{t('plan.notFitText', { needed: duration(p.requiredMinutes), available: duration(p.availableMinutes) })}</p>
+        <Notice tone="warning" title={t(p.availableMinutes === 0 ? 'plan.noHoursTitle' : 'plan.notFitTitle')}>
+          <p>
+            {p.availableMinutes === 0
+              ? t('plan.noHours', { needed: duration(p.requiredMinutes) })
+              : t('plan.notFitText', { needed: duration(p.requiredMinutes), available: duration(p.availableMinutes) })}
+          </p>
           <ul className="plan-left-out">
             {p.unscheduledTopics.map((topic) => (
               <li key={topic.id}>

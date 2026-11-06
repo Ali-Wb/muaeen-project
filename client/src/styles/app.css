@@ -636,7 +636,8 @@ h2 {
 .account-email {
   color: var(--muted);
   font-size: var(--fs-small);
-  padding-inline: 10px;
+  padding-inline: 12px;
+  margin-inline: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1535,5 +1536,13 @@ h2 {
   .account-facts > div {
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;
+  }
+}
+
+/* App screens keep their titles modest on a phone (20–24px), Arabic included. */
+@media (max-width: 640px) {
+  :root,
+  :root[lang='ar'] {
+    --fs-title: 24px;
   }
 }

@@ -392,7 +392,9 @@
     "notFitAdvice": "To fit more, choose a lighter depth in Study settings, add study hours, or exclude low-priority topics, then regenerate the plan.",
     "hours": "{{h}} h {{m}} min",
     "hoursOnly": "{{h}} h",
-    "minutesOnly": "{{m}} min"
+    "minutesOnly": "{{m}} min",
+    "noHoursTitle": "No study time is set",
+    "noHours": "The material needs {{needed}}, but no study hours are set for any day before the exam. Set your hours in Study settings, then regenerate the plan. These topics are waiting:"
   },
   "setup": {
     "title": "Course setup",
