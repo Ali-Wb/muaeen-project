@@ -25,7 +25,88 @@ describe('GuardStream sections (FR-27, FR-67)', () => {
     expect(ar.some((b) => b.type === 'verse' && b.text === verses.find((v) => v.surah === 1 && v.ayah === 2)!.text)).toBe(true);
     // English text that contains an Arabic word stays in the English part.
     expect(enBlocks.filter((b) => b.type === 'text').every((b) => b.type === 'text' && b.lang === 'en')).toBe(true);
-    expect(end.result).toEqual({ covered: true, citations: ['c1'], ungrounded: false });
+    expect(end.result).toEqual({ covered: true, citations: ['c1'], ungrounded: false, formatBroken: false });
+  });
+});
+
+describe('GuardStream grounding and verse safety (UML Figure 3, check 4b; FR-45, FR-61)', () => {
+  const ctx = { chunks: [{ id: 'c1', content: 'نص', documentId: 'd', recordingId: null, location: { kind: 'page' as const, value: 1 } }] };
+  const run = async (pieces: string[]) => {
+    const s = new GuardStream(guard, ctx);
+    const released: Array<{ after: number; text: string }> = [];
+    for (const [i, p] of pieces.entries()) for (const part of await s.pushParts(p)) for (const b of part.blocks) released.push({ after: i, text: b.type === 'text' || b.type === 'verse' ? b.text : b.type });
+    const end = await s.endParts();
+    for (const part of end.parts) for (const b of part.blocks) released.push({ after: pieces.length, text: b.type === 'text' || b.type === 'verse' ? b.text : b.type });
+    return { released, result: end.result };
+  };
+
+  it('shows nothing of an answer that never cites the material', async () => {
+    const { released, result } = await run(['[[covered:yes]][[lang:ar]]جملة أولى. ', 'جملة ثانية. ', '[[lang:en]]An answer from nowhere. ']);
+    expect(released).toEqual([]);
+    expect(result.ungrounded).toBe(true);
+  });
+
+  it('holds checked text until the first citation, then releases it in order', async () => {
+    const { released } = await run(['[[covered:yes]][[lang:ar]]الجملة الأولى. ', 'الجملة الثانية. ', 'من المادة [[cite:c1]]. ', 'بعدها. ']);
+    // Nothing before the piece with the citation; then everything held, in order; then the rest as it comes.
+    expect(Math.min(...released.map((r) => r.after))).toBe(2);
+    const text = released.map((r) => r.text).join('');
+    expect(text.indexOf('الجملة الأولى')).toBeLessThan(text.indexOf('الجملة الثانية'));
+    expect(released.at(-1)).toMatchObject({ after: 3 });
+  });
+
+  it('catches a verse the model writes itself even when it arrives split across two pieces', async () => {
+    const v = verses.find((x) => x.surah === 2 && x.ayah === 255)!.text;
+    const half = Math.floor(v.length / 2);
+    const { released } = await run([`[[covered:yes]][[lang:ar]]قال تعالى: ${v.slice(0, half)}`, `${v.slice(half)}. [[cite:c1]]`]);
+    const texts = released.map((r) => r.text).join(' ');
+    // The model's own copy never reaches the screen as text; what is shown is the verified verse.
+    expect(released.some((r) => r.text === v)).toBe(true);
+    expect(released.filter((r) => r.text !== v).some((r) => r.text.includes(v.slice(10, 40)))).toBe(false);
+    expect(texts.length).toBeGreaterThan(0);
+  });
+
+  it('a verse with one word changed is not shown as a verse, and the altered words do not pass as Quran', async () => {
+    const v = verses.find((x) => x.surah === 2 && x.ayah === 255)!.text;
+    const words = v.split(' ');
+    words[6] = 'الناس';
+    const altered = words.join(' ');
+    const { released } = await run([`[[covered:yes]][[lang:ar]]${altered}. [[cite:c1]]`]);
+    expect(released.some((r) => r.text === v)).toBe(true); // the verified verse replaces the near-copy
+    expect(released.some((r) => r.text.includes(altered))).toBe(false);
+  });
+
+  it('a reference to a verse that does not exist is removed (surah 115, ayah 0)', async () => {
+    const { released } = await run(['[[covered:yes]][[lang:ar]]انظر [[verse:115:1]] و[[verse:2:0]]. [[cite:c1]]']);
+    expect(released.some((r) => r.text === 'verse')).toBe(false);
+  });
+
+  it('a verse range (2:255–257) is resolved from the verified source', async () => {
+    const { released } = await run(['[[covered:yes]][[lang:ar]][[verse:2:255-257]] [[cite:c1]]. ']);
+    const expected = verses.filter((x) => x.surah === 2 && x.ayah >= 255 && x.ayah <= 257).map((x) => x.text);
+    const shown = released.find((r) => expected.every((e) => r.text.includes(e)));
+    expect(shown).toBeDefined();
+  });
+});
+
+describe('streamed format retries (FR-61)', () => {
+  it('asks again when the model does not start with the covered marker, without showing the broken attempt', async () => {
+    const { Tutor } = await import('../src/agents/onDemandAgents');
+    const answers = ['Sure! Here is a long answer that ignores the required marker format entirely.', '[[covered:yes]][[lang:ar]]الجواب من المادة [[cite:c1]].\n[[lang:en]]The answer [[cite:c1]].'];
+    let calls = 0;
+    const llm: LLMAdapter = { complete: async () => '', embed: async () => [], async *stream() { calls++; yield answers.shift() ?? ''; } };
+    const tutor = new Tutor({ llm, guard, model: 'm' });
+    const chunks = [{ id: 'c1', content: 'نص', documentId: 'd', recordingId: null, location: { kind: 'page' as const, value: 1 } }];
+    const out: string[] = [];
+    let end: unknown;
+    for await (const x of tutor.runStreamParts({ data: { question: 'سؤال', chunks: chunks.map((c) => ({ id: c.id, label: 'p1', content: c.content })), history: [] }, context: { chunks } })) {
+      if ('parts' in x) {
+        for (const p of x.parts) for (const b of p.blocks) if (b.type === 'text') out.push(b.text);
+      } else end = x.end;
+    }
+    expect(calls).toBe(2);
+    expect(out.join(' ')).not.toContain('Sure!');
+    expect(end).toMatchObject({ covered: true, formatBroken: false });
   });
 });
 

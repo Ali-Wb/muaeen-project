@@ -14,8 +14,11 @@ import type { ContentIntegrityGuard, GuardContext, GuardReport } from './content
  *                                       bilingual answer (FR-27, FR-67) begins
  *
  * Text is held back until a sentence ends (and never inside an open marker or
- * an open quotation), then the segment goes through checks 2 and 3 before it
- * is released. Nothing reaches the student unchecked.
+ * an open quotation), then the segment goes through checks 2 and 3. Checked
+ * segments are released only once the answer has cited the material (check
+ * 4b, UML Figure 3: nothing reaches the student before the Guard has passed
+ * it); an answer that never cites the material is never shown. Nothing reaches
+ * the student unchecked.
  */
 const SENTENCE_END = /[.!?؟\n]/gu;
 const MAX_HOLD = 1500; // characters; a very long sentence is checked and released at a space
@@ -25,11 +28,15 @@ export interface StreamEnd {
   citations: string[];
   /** True when the answer said it was covered but cited none of the material (check 4b). */
   ungrounded: boolean;
+  /** True when the model did not start with the [[covered:…]] marker (FR-61: the response is retried). */
+  formatBroken: boolean;
 }
 
 export class GuardStream {
   private buffer = '';
-  private header: 'pending' | 'yes' | 'no' = 'pending';
+  private header: 'pending' | 'yes' | 'no' | 'broken' = 'pending';
+  /** Checked parts waiting for the answer's first citation (check 4b). */
+  private held: StreamPart[] = [];
   private readonly citations = new Set<string>();
   /** The section the text belongs to, once a [[lang:…]] marker has been seen; until then it is detected. */
   private section: Section | null = null;
@@ -40,9 +47,14 @@ export class GuardStream {
     private readonly ctx: GuardContext,
   ) {}
 
-  /** True once the model has said the material does not cover the question. */
+  /** True once the model has said the material does not cover the question, or broke the format. */
   get notCovered(): boolean {
-    return this.header === 'no';
+    return this.header === 'no' || this.header === 'broken';
+  }
+
+  /** True when the model did not begin with the [[covered:…]] marker. Nothing has been released then. */
+  get formatBroken(): boolean {
+    return this.header === 'broken';
   }
 
   /** Adds streamed text; returns the checked blocks that may now be shown. */
@@ -56,18 +68,27 @@ export class GuardStream {
     if (this.header === 'pending') {
       const m = /^\s*\[\[covered:(yes|no)\]\]/u.exec(this.buffer);
       if (!m) {
-        if (this.buffer.length > 40 && !/^\s*\[\[/u.test(this.buffer)) this.header = 'no'; // the model broke the format
+        if (this.buffer.length > 40 && !/^\s*\[\[/u.test(this.buffer)) this.header = 'broken';
         return [];
       }
       this.header = m[1] as 'yes' | 'no';
       this.buffer = this.buffer.slice(m[0].length);
     }
-    if (this.header === 'no') return [];
+    if (this.header !== 'yes') return [];
     const cut = this.safeCut();
     if (cut <= 0) return [];
     const segment = this.buffer.slice(0, cut);
     this.buffer = this.buffer.slice(cut);
-    return this.checkSegment(segment);
+    return this.release(await this.checkSegment(segment));
+  }
+
+  /** Holds checked parts until the answer has cited the material, then releases everything held. */
+  private release(parts: StreamPart[]): StreamPart[] {
+    this.held = merge([...this.held, ...parts]);
+    if (!this.citations.size) return [];
+    const out = this.held;
+    this.held = [];
+    return out;
   }
 
   /** Flushes what is left and reports grounding. */
@@ -77,10 +98,13 @@ export class GuardStream {
   }
 
   async endParts(): Promise<{ parts: StreamPart[]; result: StreamEnd }> {
-    const parts = this.header === 'yes' && this.buffer.trim() ? await this.checkSegment(this.buffer) : [];
+    const last = this.header === 'yes' && this.buffer.trim() ? await this.checkSegment(this.buffer) : [];
     this.buffer = '';
     const covered = this.header === 'yes';
-    return { parts, result: { covered, citations: [...this.citations], ungrounded: covered && this.citations.size === 0 } };
+    // An answer that never cited the material is dropped whole (check 4b).
+    const parts = this.release(last);
+    this.held = [];
+    return { parts, result: { covered, citations: [...this.citations], ungrounded: covered && this.citations.size === 0, formatBroken: this.header === 'broken' } };
   }
 
   /** The last position where the text can be cut: after a sentence end, outside markers and quotations. */
@@ -145,6 +169,17 @@ export class GuardStream {
     const resolved = await this.guard.resolveReferences(blocks, this.ctx, this.report);
     return this.guard.detectVerseText(resolved, this.ctx, this.report);
   }
+}
+
+/** Joins consecutive parts of the same section. */
+function merge(parts: StreamPart[]): StreamPart[] {
+  const out: StreamPart[] = [];
+  for (const p of parts) {
+    const last = out.at(-1);
+    if (last && last.section === p.section) last.blocks = [...last.blocks, ...p.blocks];
+    else out.push({ section: p.section, blocks: [...p.blocks] });
+  }
+  return out;
 }
 
 /** True when the text ends inside an unfinished [[marker]] or an unclosed quotation. */

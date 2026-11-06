@@ -1,0 +1,16 @@
+# Final audit — Mu'een
+
+Adversarial audit of the finished build against the Requirements, Architecture and UML documents and CLAUDE.md (G1–G19). Severity: **CRITICAL** = wrong or AI-written Quran/hadith shown, data loss, one student seeing another's data, crash/blank screen, main flow broken; **MAJOR** = a requirement not met, wrong result, broken in Arabic/RTL or on phone, ugly or confusing screen; **MINOR** = polish.
+
+Environment of the audit: a cloud container without the real service keys and without `samples/`. The app runs with the local Supabase stack (Postgres + pgvector, GoTrue, Storage), the production client build, and stand-ins for OpenRouter (stub agents and a word-overlap embedder), YouTube/Tavily and Deepgram. Only Chromium is available (no WebKit/Firefox). Whatever depends on real model output, real recognition accuracy or other browsers is marked as not verifiable here.
+
+## Findings
+
+| ID | Severity | Area | What was wrong | How found | Fix | Test | Re-verified |
+|---|---|---|---|---|---|---|---|
+| A-1 | MINOR | Build | A clean `npm ci` warned about two deprecated packages (`crypto-js`, `jpeg-exif`), both pulled in by pdfkit 0.17. | Fresh install | pdfkit upgraded to 0.20.2, which no longer uses them. | Export tests (PDF) | yes — clean install has no warnings; PDFs re-rendered |
+| C-1 | MAJOR | Sacred text / grounding (UML Fig. 3, Arch §5.4 check 4b) | The tutor streamed checked segments before knowing whether the answer cited any of the material; an uncited answer was visible and then swapped for "not covered". Figure 3: nothing reaches the student before the Guard has passed it. | Requirements review (subagent), confirmed in `guardStream.ts` | `GuardStream` now holds checked segments until the first valid citation and drops an answer that never cites the material. Applies to the tutor and to explanations. | `onDemandAgents.test.ts` (uncited answer never released; held text released in order) | yes |
+| C-2 | MAJOR | Explanations (FR-30, FR-49) | `explain()` stored and showed an explanation that cited none of the material (`ungrounded` ignored). | Requirements review, confirmed in `onDemandService.ts` | Ungrounded explanations are refused like "not covered" and not stored. | covered by C-1 tests + `onDemand.integration.test.ts` | yes |
+| C-3 | MAJOR | FR-61 (streamed agents) | A streamed answer that broke the marker format was silently treated as "not covered"; no retry. | Requirements review | A broken format is now reported (`formatBroken`) and asked for again, up to 3 attempts (nothing of the broken attempt was shown). Unused `runStream` removed. | `onDemandAgents.test.ts` "asks again…" | yes |
+| C-4 | — | Sacred text (FR-45, C1 edge cases) | Checked: a verse written by the model split across two streamed pieces, a verse with one word changed (long verse), a range 2:255–257, references 115:1 and 2:0. | Audit brief | No fix needed: all handled. New tests keep it that way. A 4-word verse with one word changed is below the detection threshold (G19, D-decisions) and is shown as plain text, never as Quran. | `onDemandAgents.test.ts` | yes |
+| R-1 | — | NFR-11 | Reviewer claimed the out-of-material set never runs through the real tutor path. | Requirements review | Not a bug: `onDemand.integration.test.ts` runs every out-of-material question through `/chat`. | existing | yes |

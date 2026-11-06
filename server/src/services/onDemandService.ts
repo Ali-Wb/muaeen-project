@@ -1,3 +1,4 @@
+import type { StreamEnd } from '../guard/guardStream';
 import { createHash } from 'node:crypto';
 import type { Pool } from 'pg';
 import {
@@ -126,7 +127,9 @@ export function createOnDemandService(pool: Pool, retrieval: RetrievalService, a
         send,
       );
       if (signal?.aborted) return;
-      const ok = end && typeof end === 'object' && (end as { covered: boolean }).covered && answer.ar.length > 0 && answer.en.length > 0;
+      // Not covered, or an explanation that cites none of the material (Guard check 4b, FR-30): nothing is stored.
+      const e = end && typeof end === 'object' ? (end as StreamEnd) : null;
+      const ok = !!e && e.covered && !e.ungrounded && answer.ar.length > 0 && answer.en.length > 0;
       if (!ok) {
         send('error', { code: 'not_explained' });
         return;
@@ -183,7 +186,7 @@ export function createOnDemandService(pool: Pool, retrieval: RetrievalService, a
           // 5–8: the tutor answers from the chunks; every streamed segment is checked by the Guard.
           const streamed = await relay(agents.tutor.runStreamParts({ data: { question, chunks: chunks.map(toContext), history }, context: { chunks }, signal }), send);
           if (signal?.aborted) return;
-          const end = streamed.end as { covered: boolean; ungrounded: boolean; citations: string[] } | null;
+          const end = streamed.end && typeof streamed.end === 'object' ? (streamed.end as StreamEnd) : null;
           if (!end || !end.covered || end.ungrounded || !streamed.answer.ar.length) {
             // Not covered, or an answer that cites none of the material (Guard check 4b): the fixed reply replaces it.
             answer = split(NOT_COVERED_REPLY);
@@ -192,7 +195,10 @@ export function createOnDemandService(pool: Pool, retrieval: RetrievalService, a
             answer = streamed.answer;
             kind = 'answer';
             const byId = new Map(chunks.map((c) => [c.id, c]));
-            citations = end.citations.map((id) => byId.get(id)!).filter(Boolean).map((c) => ({ chunkId: c.id, topicId: c.topicId, location: locationOf(c) }));
+            citations = end.citations.flatMap((id) => {
+              const c = byId.get(id);
+              return c ? [{ chunkId: c.id, topicId: c.topicId, location: locationOf(c) }] : [];
+            });
           }
         }
       }

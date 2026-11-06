@@ -140,44 +140,31 @@ export abstract class BaseAgent<D, T> implements Agent<D, T> {
   }
 
   /**
-   * As runStream, with each piece's section (simplified Arabic or English), for
-   * bilingual answers shown side by side (FR-27, FR-67).
+   * On-demand agents (Simplifier, Tutor) stream their answer: the model writes
+   * text with inline markers and every segment is checked by the Guard before
+   * it is yielded, with its section (simplified Arabic or English) for answers
+   * shown side by side (Arch §9.4; FR-27, FR-67, FR-69). A personal ruling
+   * request is answered with the fixed reply without calling the model (FR-48).
    */
   async *runStreamParts(input: AgentInput<D>): AsyncGenerator<{ parts: StreamPart[] } | { end: StreamEnd | 'ruling' }> {
     if (input.context.question && (await this.deps.guard.isRulingRequest(input.context.question))) {
       yield { end: 'ruling' };
       return;
     }
-    const stream = new GuardStream(this.deps.guard, input.context);
-    for await (const delta of this.deps.llm.stream(this.buildPrompt(input), this.model, { signal: input.signal })) {
-      const parts = await stream.pushParts(delta);
-      if (parts.length) yield { parts };
-      if (stream.notCovered) break;
+    let result: StreamEnd = { covered: false, citations: [], ungrounded: false, formatBroken: true };
+    // FR-61: a response that breaks the marker format is asked for again; nothing of it has been shown.
+    for (let attempt = 1; attempt <= BaseAgent.maxRetries; attempt++) {
+      const stream = new GuardStream(this.deps.guard, input.context);
+      for await (const delta of this.deps.llm.stream(this.buildPrompt(input), this.model, { signal: input.signal })) {
+        const parts = await stream.pushParts(delta);
+        if (parts.length) yield { parts };
+        if (stream.notCovered) break;
+      }
+      const end = await stream.endParts();
+      if (end.parts.length) yield { parts: end.parts };
+      result = end.result;
+      if (!result.formatBroken || input.signal?.aborted) break;
     }
-    const { parts, result } = await stream.endParts();
-    if (parts.length) yield { parts };
-    yield { end: result };
-  }
-
-  /**
-   * On-demand agents (Simplifier, Tutor) stream their answer: the model writes
-   * text with inline markers and every segment is checked before it is yielded
-   * (Arch §9.4, FR-69). A personal ruling request is answered with the fixed
-   * reply without calling the model (FR-48).
-   */
-  async *runStream(input: AgentInput<D>): AsyncGenerator<{ blocks: RichBlock[] } | { end: StreamEnd | 'ruling' }> {
-    if (input.context.question && (await this.deps.guard.isRulingRequest(input.context.question))) {
-      yield { end: 'ruling' };
-      return;
-    }
-    const stream = new GuardStream(this.deps.guard, input.context);
-    for await (const delta of this.deps.llm.stream(this.buildPrompt(input), this.model)) {
-      const blocks = await stream.push(delta);
-      if (blocks.length) yield { blocks };
-      if (stream.notCovered) break;
-    }
-    const { blocks, result } = await stream.end();
-    if (blocks.length) yield { blocks };
     yield { end: result };
   }
 }
