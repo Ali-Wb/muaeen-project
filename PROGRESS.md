@@ -241,6 +241,10 @@ Uploads stayed "Waiting" on the owner's host because only the API ran: hosts bui
 
 Then `APP_ROLE=all` (owner's choice: one app on Dokploy): both processes in one container, started with node directly so stop signals reach them. Verified against a local PostgreSQL 16 (the Supabase database is not reachable from this sandbox): `/api/health` ok and `[worker] started; waiting for jobs`; SIGTERM stops both; killing the worker stops the API too (exit, so the host restarts the app); unset and `worker` still start only the API / only the worker. The first version ran them through npm and a stop signal left both running; fixed before release.
 
+### 18. Database connections within the Session pooler limit (2026-11-10)
+
+On the owner's deployment the API and worker failed with `EMAXCONNSESSION max clients reached in session mode - pool_size: 15`. Each process opened an app pool of 10 and a pg-boss pool of 10 (its default): up to 40 against Supabase's 15. Now fixed sizes in `server/src/db/pool.ts` (`DB_CONNECTIONS`): API 4 + 2, worker 5 + 2 = 13, leaving 2 for migrations and the dashboard; a query beyond the limit waits. Verified: typecheck, lint, tests; `APP_ROLE=all` against a local PostgreSQL role limited to 15 connections: both started, `/api/health` ok, no connection errors, 3 connections in use while idle. Not verified under real load on Supabase (not reachable from this sandbox). Any other process using the same database (another deployment of the app, an old container) counts against the same 15.
+
 ## Functional requirements
 
 ### 3.2 Accounts and Interface

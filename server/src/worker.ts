@@ -27,7 +27,7 @@ import { stubClassifier } from './agents/stubs';
  * in the jobs table and unfinished jobs are retried (NFR-8, NFR-28).
  */
 const config = loadConfigOrExit('worker');
-const pool = createPool(config.databaseUrl);
+const pool = createPool(config.databaseUrl, 'worker');
 const storage = createSupabaseStorage(config.supabase.url, config.supabase.serviceRoleKey, STORAGE_BUCKET);
 const llm = createOpenRouterAdapter(config.openRouter);
 const jobs = createJobStore(pool);

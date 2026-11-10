@@ -22,7 +22,7 @@ if (!workspaceId || !url) {
   console.error('usage: npm run verify:generated -- <workspace id> [today]');
   process.exit(1);
 }
-const pool = createPool(url);
+const pool = createPool(url, 'script');
 const problems: string[] = [];
 const q = async <T extends object>(sql: string, params: unknown[] = []) => (await pool.query<T>(sql, params)).rows;
 

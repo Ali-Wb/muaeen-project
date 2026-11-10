@@ -26,7 +26,7 @@ if (!workspaceId || modes.some((m) => m !== 'parallel' && m !== 'sequential')) {
   console.error('usage: npm run measure:processing -- <workspace id> [parallel|sequential|both]');
   process.exit(1);
 }
-const pool = createPool(config.databaseUrl);
+const pool = createPool(config.databaseUrl, 'script');
 const jobs = createJobStore(pool);
 const ws = await pool.query<{ userId: string; title: string }>(`select user_id as "userId", course_title as title from public.workspaces where id = $1`, [workspaceId]);
 if (!ws.rows[0]) {

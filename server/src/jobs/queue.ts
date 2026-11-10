@@ -1,4 +1,5 @@
 import { PgBoss } from 'pg-boss';
+import { DB_CONNECTIONS } from '../db/pool';
 import { AGENT_RETRY_QUEUE, HEARTBEAT_SECONDS, JOBS, STORAGE_CLEANUP_QUEUE, type RunnableKind } from './definitions';
 import type { JobStore } from './jobStore';
 
@@ -9,6 +10,7 @@ import type { JobStore } from './jobStore';
 export async function startQueue(databaseUrl: string, role: 'api' | 'worker'): Promise<PgBoss> {
   const boss = new PgBoss({
     connectionString: databaseUrl,
+    max: DB_CONNECTIONS[role].queue,
     schema: 'pgboss',
     // Only the worker runs pg-boss's maintenance (expiry, retries of dead jobs, archiving).
     supervise: role === 'worker',

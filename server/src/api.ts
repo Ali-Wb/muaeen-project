@@ -37,7 +37,7 @@ import { createLiveTextService } from './services/live/liveText';
  * through the job queue (NFR-8).
  */
 const config = loadConfigOrExit('api');
-const pool = createPool(config.databaseUrl);
+const pool = createPool(config.databaseUrl, 'api');
 const storage = createSupabaseStorage(config.supabase.url, config.supabase.serviceRoleKey, STORAGE_BUCKET);
 const jobs = createJobStore(pool);
 const boss = await startQueue(config.databaseUrl, 'api');
