@@ -239,6 +239,8 @@ Open: Study Planner and Resource Finder not tried on a free model (the day's 50 
 
 Uploads stayed "Waiting" on the owner's host because only the API ran: hosts built with Nixpacks (Dokploy, Railway) run `npm start`, which always started the API. `npm start` now runs `scripts/start.mjs`, which starts the worker when `APP_ROLE=worker` and the API otherwise; SETUP.md §1.8 step 4 explains the second app. Verified: lint, typecheck, tests, build; `npm start` started `dist/api.js` and `APP_ROLE=worker npm start` started `dist/worker.js` (found ffmpeg). Not verified on Dokploy itself (no access from here).
 
+Then `APP_ROLE=all` (owner's choice: one app on Dokploy): both processes in one container, started with node directly so stop signals reach them. Verified against a local PostgreSQL 16 (the Supabase database is not reachable from this sandbox): `/api/health` ok and `[worker] started; waiting for jobs`; SIGTERM stops both; killing the worker stops the API too (exit, so the host restarts the app); unset and `worker` still start only the API / only the worker. The first version ran them through npm and a stop signal left both running; fixed before release.
+
 ## Functional requirements
 
 ### 3.2 Accounts and Interface
