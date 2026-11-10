@@ -245,6 +245,10 @@ Then `APP_ROLE=all` (owner's choice: one app on Dokploy): both processes in one 
 
 On the owner's deployment the API and worker failed with `EMAXCONNSESSION max clients reached in session mode - pool_size: 15`. Each process opened an app pool of 10 and a pg-boss pool of 10 (its default): up to 40 against Supabase's 15. Now fixed sizes in `server/src/db/pool.ts` (`DB_CONNECTIONS`): API 4 + 2, worker 5 + 2 = 13, leaving 2 for migrations and the dashboard; a query beyond the limit waits. Verified: typecheck, lint, tests; `APP_ROLE=all` against a local PostgreSQL role limited to 15 connections: both started, `/api/health` ok, no connection errors, 3 connections in use while idle. Not verified under real load on Supabase (not reachable from this sandbox). Any other process using the same database (another deployment of the app, an old container) counts against the same 15.
 
+### 19. Quran text on the real Supabase project (2026-11-10)
+
+`db:import-quran` had never been run on the owner's project, so the Guard failed with "quran_verses is empty". Loaded through Supabase's REST API with the secret key (this sandbox cannot open a database connection): the same verified file (SHA-256 checked by `loadSourceVerses`) and the same `normaliseArabic` key as `importQuran`. Read back: 6,236 rows, all 6,236 identical to the source in both columns (NFR-9).
+
 ## Functional requirements
 
 ### 3.2 Accounts and Interface
