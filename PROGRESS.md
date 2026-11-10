@@ -227,6 +227,14 @@ Open:
 - "Sunna and serah.pdf" has a damaged text layer (`املقرر` for `المقرر`, `سرية` for `سيرة`; `pdftotext` reads the same), and the FR-17 garbled-text check does not catch it. Re-export the file from Word, or upload the DOCX.
 - The free chat models on OpenRouter were tried and are not usable for the agents as they are: the NVIDIA ones spent the whole 4096-token budget reasoning and returned no text, and the Gemma ones were rate-limited upstream. The tutor, simplifier, writing feedback, OCR and real (non-stub) agents need OpenRouter credit.
 
+### 16. Free OpenRouter models (2026-11-10)
+
+Built: chat requests send `reasoning: { enabled: false }` (free NVIDIA models otherwise return no text); the daily free-model limit (429 `free-models-per-day`) is reported as `quota_exceeded`, not retried. Free model per agent chosen and tried on the owner's lecture: DECISIONS.md "D4 update".
+
+Verified: typecheck, lint, 223 tests pass (88 database tests skipped here). Live: Structure Extractor, Summariser, Terminology, Writing Coach questions, Quiz Generator, Tutor, Simplifier and the ruling check all gave valid output through BaseAgent and the Guard.
+
+Open: Study Planner and Resource Finder not tried on a free model (the day's 50 free requests ran out). OCR of photos is poor on every free model. A full course build needs more than 50 requests a day.
+
 ## Functional requirements
 
 ### 3.2 Accounts and Interface

@@ -46,6 +46,7 @@ describe('OpenRouter adapter', () => {
     script = [() => ({ status: 200, json: { choices: [{ message: { content: '{}' } }] } })];
     await adapter().complete('p', 'm', { json: true });
     expect((seen[0]!.body as { response_format?: unknown }).response_format).toEqual({ type: 'json_object' });
+    expect((seen[0]!.body as { reasoning?: unknown }).reasoning).toEqual({ enabled: false });
   });
 
   it('embeds in batches of 64, in order, sending the key only to the server', async () => {
@@ -60,6 +61,14 @@ describe('OpenRouter adapter', () => {
     expect((seen[0]!.body as { model: string }).model).toBe('openai/text-embedding-3-small');
     // Models that return several sizes are asked for the size the database stores.
     expect((seen[0]!.body as { dimensions: number }).dimensions).toBe(EMBEDDING_DIMENSIONS);
+  });
+
+  it('reports the daily free-model limit (429 free-models-per-day) as a quota error, without retrying', async () => {
+    seen.length = 0;
+    script = [() => ({ status: 429, json: { error: { message: 'Rate limit exceeded: free-models-per-day', code: 429 } } })];
+    const err = await adapter().complete('p', 'm').catch((e) => e);
+    expect(err).toBeInstanceOf(QuotaExceededError);
+    expect(seen).toHaveLength(1);
   });
 
   it('reports a used-up credit (402) as a quota error, without retrying', async () => {

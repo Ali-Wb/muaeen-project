@@ -45,6 +45,31 @@ All IDs verified on https://openrouter.ai/api/v1/models on 2026-11-04; all suppo
 - The Transcriber agent uses the speech-to-text provider (D1), not an OpenRouter model.
 - Arabic quality is not benchmarked by these providers; models are re-checked on samples/ (G19) and can be swapped in .env without code changes.
 
+### D4 update (2026-11-10): free models for an account without credit
+
+Every chat request now sends `reasoning: { enabled: false }`: the agents want a direct answer, and the free NVIDIA models otherwise spend the whole 4096-token budget thinking and return no text. A daily free-model limit reply (429 `free-models-per-day`) is a `QuotaExceededError`, like 402.
+
+Tried live on the owner's "First Lecture.pdf" through the real agents, Guard and adapters:
+
+| Agent | Free model | Result |
+|---|---|---|
+| Structure Extractor | `nvidia/nemotron-3-ultra-550b-a55b:free` | valid on attempt 1, 8.5 s, sensible Arabic topic tree |
+| Summariser | same | valid on attempt 2, 39 s |
+| Terminology | same | valid on attempt 1, 23 s |
+| Writing Coach (questions) | same | valid on attempt 2, 27 s |
+| Tutor (stream) | same | first words 1.8 s, cited c1, grounded |
+| Simplifier (stream) | same | first words 3.9 s, grounded |
+| Quiz Generator | same | failed twice (too few options; a string instead of an array) |
+| Quiz Generator | `nvidia/nemotron-3.5-super-vl:free` | valid on attempt 2, 27 s |
+| Ruling classifier | `nvidia/nemotron-3.5-lightning:free` | a personal ruling question got the FR-48 reply |
+| OCR | `nvidia/nemotron-3.5-super-vl:free` | poor: one of three lines, words changed, no tashkeel |
+| OCR | `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free` | invented text |
+| Study Planner, Resource Finder | — | not tried: the daily limit of 50 free requests was reached |
+
+Unusable: `google/gemma-4-*:free` and `xingchen-agi/xing4.0-29b-a4b:free` (rate-limited upstream), `thinkingmachines/inkling-2-small:free` (refused outside coding tools), `dots-studio/dots-3-note-preview:free` (no text within 4096 tokens).
+
+Limits: OpenRouter allows an account that never bought credit **50 free-model requests a day** (embeddings included) and 20 a minute; after buying 10 credits, 1000 a day. A course build makes several requests per topic, so free models suit a demonstration only. OCR of photos needs a paid model (`google/gemini-3.8-flash`).
+
 ## D5 — Embedding model: `openai/text-embedding-3-small`
 
 - **Choice:** `openai/text-embedding-3-small` via OpenRouter's embeddings endpoint (listed on https://openrouter.ai/api/v1/embeddings/models, $0.02 per 1M tokens), 1536 dimensions to match `Chunk.embedding: Vector(1536)`.

@@ -41,6 +41,20 @@ interface Options {
 
 const EMBED_BATCH = 64;
 
+/**
+ * Every agent asks for a direct answer (JSON or streamed text), so models that
+ * think before answering are told not to (DECISIONS.md D4). Without this, the
+ * free NVIDIA models spend the whole token budget thinking and return no text.
+ */
+const NO_REASONING = { enabled: false } as const;
+
+/**
+ * 402: the account has no credit. 429 "free-models-per-day": an account without
+ * credit may make 50 requests a day to free models. Neither gets better by
+ * retrying now (NFR-27), unlike an ordinary 429.
+ */
+const isQuotaExhausted = (status: number, body: string) => status === 402 || (status === 429 && body.includes('free-models-per-day'));
+
 export function createOpenRouterAdapter({ apiKey, baseUrl, requestsPerMinute, timeoutMs = 60_000 }: Options): LLMAdapter {
   const limiter = createRateLimiter(requestsPerMinute);
   async function post<T>(path: string, body: unknown): Promise<T> {
@@ -62,7 +76,7 @@ export function createOpenRouterAdapter({ apiKey, baseUrl, requestsPerMinute, ti
     const text = await res.text();
     // 402: the OpenRouter account has no credit left. Retrying cannot help, and the
     // student must not be told to "try again in a few minutes" (NFR-27).
-    if (res.status === 402) throw new QuotaExceededError('openrouter', `the AI credit is used up: ${text.slice(0, 200)}`);
+    if (isQuotaExhausted(res.status, text)) throw new QuotaExceededError('openrouter', `the AI credit or daily free-model limit is used up: ${text.slice(0, 200)}`);
     if (!res.ok) {
       // 408/429/5xx are temporary; 400/401/402/403/404 will not get better by retrying.
       const retryable = res.status === 408 || res.status === 429 || res.status >= 500;
@@ -107,6 +121,7 @@ export function createOpenRouterAdapter({ apiKey, baseUrl, requestsPerMinute, ti
           model,
           max_tokens: maxTokens,
           temperature: 0,
+          reasoning: NO_REASONING,
           messages: [{ role: 'user', content }],
           ...(json ? { response_format: { type: 'json_object' } } : {}),
         }),
@@ -123,17 +138,18 @@ export function createOpenRouterAdapter({ apiKey, baseUrl, requestsPerMinute, ti
           fetch(`${baseUrl}/chat/completions`, {
             method: 'POST',
             headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'X-Title': "Mu'een" },
-            body: JSON.stringify({ model, max_tokens: maxTokens, temperature: 0, stream: true, messages: [{ role: 'user', content: prompt }] }),
+            body: JSON.stringify({ model, max_tokens: maxTokens, temperature: 0, reasoning: NO_REASONING, stream: true, messages: [{ role: 'user', content: prompt }] }),
             signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
           }),
         );
       } catch (err) {
         throw new ServiceUnavailableError('openrouter', `request failed: ${(err as Error).message}`, true, { cause: err });
       }
-      if (res.status === 402) throw new QuotaExceededError('openrouter', `the AI credit is used up: ${(await res.text()).slice(0, 200)}`);
       if (!res.ok || !res.body) {
+        const text = await res.text();
+        if (isQuotaExhausted(res.status, text)) throw new QuotaExceededError('openrouter', `the AI credit or daily free-model limit is used up: ${text.slice(0, 200)}`);
         const retryable = res.status === 408 || res.status === 429 || res.status >= 500;
-        throw new ServiceUnavailableError('openrouter', `HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`, retryable);
+        throw new ServiceUnavailableError('openrouter', `HTTP ${res.status}: ${text.slice(0, 300)}`, retryable);
       }
       // OpenRouter streams Server-Sent Events: "data: {json}" lines, ending with "data: [DONE]".
       const decoder = new TextDecoder();
