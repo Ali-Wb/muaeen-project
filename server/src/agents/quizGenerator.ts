@@ -13,7 +13,7 @@ const QUIZ_SIZE: Record<Depth, { mcq: number; short: number; cards: number; leve
   deep: { mcq: 8, short: 4, cards: 6, level: 'understanding, comparison and application, including the evidence and the differences of opinion the material gives' },
 };
 
-export const quizSchema = z.strictObject({
+export const quizSchema = z.object({
   questions: z
     .array(
       z

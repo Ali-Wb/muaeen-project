@@ -14,20 +14,20 @@ export interface EvaluationInput {
   previous: { answer: string; languageSummary: string; contentSummary: string } | null;
 }
 
-const correction = z.strictObject({
+const correction = z.object({
   kind: z.enum(['grammar', 'spelling', 'style']),
   original: z.string().trim().min(1).max(300),
   suggestion: agentRichText,
   explanationAr: agentRichText,
   explanationEn: agentRichText,
 });
-const point = z.strictObject({ verdict: z.enum(['correct', 'missing', 'incorrect']), point: agentRichText, explanationAr: agentRichText, explanationEn: agentRichText });
+const point = z.object({ verdict: z.enum(['correct', 'missing', 'incorrect']), point: agentRichText, explanationAr: agentRichText, explanationEn: agentRichText });
 const twoSummaries = { summaryAr: agentRichText, summaryEn: agentRichText };
 
-export const evaluationSchema = z.strictObject({
-  language: z.strictObject({ ...twoSummaries, corrections: z.array(correction).max(12) }),
-  content: z.strictObject({ ...twoSummaries, points: z.array(point).min(1).max(12) }),
-  improvement: z.strictObject(twoSummaries).nullable(),
+export const evaluationSchema = z.object({
+  language: z.object({ ...twoSummaries, corrections: z.array(correction).max(12) }),
+  content: z.object({ ...twoSummaries, points: z.array(point).min(1).max(12) }),
+  improvement: z.object(twoSummaries).nullable(),
 });
 export type Evaluation = z.infer<typeof evaluationSchema>;
 

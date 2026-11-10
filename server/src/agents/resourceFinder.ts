@@ -27,9 +27,9 @@ export interface FoundResource {
   provider: 'youtube' | 'tavily';
 }
 
-export const resourcesSchema = z.strictObject({
+export const resourcesSchema = z.object({
   resources: z.array(
-    z.strictObject({
+    z.object({
       kind: z.enum(['video', 'article']),
       title: z.string().min(1),
       url: z.url(),
@@ -42,7 +42,7 @@ export const resourcesSchema = z.strictObject({
 
 // ---- step 1: the queries
 
-const queriesSchema = z.strictObject({
+const queriesSchema = z.object({
   arabic: z.string().trim().min(2).max(120),
   english: z.string().trim().min(2).max(120),
 });
@@ -71,8 +71,8 @@ interface RankInput {
   results: SearchResult[];
 }
 
-const rankingSchema = z.strictObject({
-  ranked: z.array(z.strictObject({ number: z.int().min(1), relevance: z.number().min(0).max(1) })),
+const rankingSchema = z.object({
+  ranked: z.array(z.object({ number: z.int().min(1), relevance: z.number().min(0).max(1) })),
 });
 
 class ResourceRanker extends BaseAgent<RankInput, z.infer<typeof rankingSchema>> {

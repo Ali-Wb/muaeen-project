@@ -7,10 +7,10 @@ import { type DepthMaterial, material, DEPTH_WORDS, hasText } from './batchShare
 
 // ---------------------------------------------------------------- Summariser (FR-29, FR-30, FR-53)
 
-export const summarySchema = z.strictObject({
+export const summarySchema = z.object({
   summarySimplifiedAr: agentRichText,
   summaryEn: agentRichText,
-  keyConcepts: z.array(z.strictObject({ term: z.string().trim().min(1).max(120), simplifiedAr: agentRichText, en: agentRichText })).min(1).max(15),
+  keyConcepts: z.array(z.object({ term: z.string().trim().min(1).max(120), simplifiedAr: agentRichText, en: agentRichText })).min(1).max(15),
 });
 
 const SUMMARY_LENGTH: Record<Depth, string> = {

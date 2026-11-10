@@ -1,7 +1,7 @@
 import { z, type ZodType } from 'zod';
 import type { AgentBlock, BlockLang, QuoteBlock, RichBlock, RichText, VerseBlock } from '@muaeen/shared';
 import type { LLMAdapter } from '../adapters/openrouter';
-import { loadPrompt } from '../agents/prompts';
+import { loadPrompt, SYSTEM_PROMPT_VERSION } from '../agents/prompts';
 import type { QuranRepository } from './quran/quranRepository';
 import { findQuotations, locateInChunk } from './quotes';
 import { NOT_COVERED_REPLY, REMOVED_QUOTE_NOTE, RULING_REPLY, rulingSignal } from './rulings';
@@ -196,7 +196,7 @@ export class ContentIntegrityGuard {
     if (!this.classifier) return false;
     try {
       const raw = await this.classifier.llm.complete(
-        loadPrompt('ruling-classifier', 1, { system: loadPrompt('_system', 1), question }),
+        loadPrompt('ruling-classifier', 1, { system: loadPrompt('_system', SYSTEM_PROMPT_VERSION), question }),
         this.classifier.model,
         { json: true, maxTokens: 20 },
       );

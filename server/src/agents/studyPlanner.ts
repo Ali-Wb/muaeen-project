@@ -17,13 +17,13 @@ export interface PlannerInput {
   topics: PlanTopic[];
 }
 
-export const planSchema = z.strictObject({
+export const planSchema = z.object({
   sessions: z.array(
-    z.strictObject({
+    z.object({
       date: z.iso.date(),
       minutes: z.int().min(1),
       topicIds: z.array(z.string()).min(1),
-      activities: z.strictObject({ reading: z.int().min(0), video: z.int().min(0), practice: z.int().min(0) }),
+      activities: z.object({ reading: z.int().min(0), video: z.int().min(0), practice: z.int().min(0) }),
     }),
   ),
 });

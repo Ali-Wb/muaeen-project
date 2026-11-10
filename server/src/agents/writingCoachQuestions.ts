@@ -9,8 +9,8 @@ import { type DepthMaterial, material, hasText } from './batchShared';
 
 const WRITING_COUNT: Record<Depth, string> = { quick_review: '1 or 2', standard: '2 or 3', deep: '3 to 5' };
 
-export const writingQuestionsSchema = z.strictObject({
-  questions: z.array(z.strictObject({ prompt: agentRichText, modelAnswer: agentRichText })).min(1).max(6),
+export const writingQuestionsSchema = z.object({
+  questions: z.array(z.object({ prompt: agentRichText, modelAnswer: agentRichText })).min(1).max(6),
 });
 
 export class WritingCoachQuestions extends BaseAgent<DepthMaterial, z.infer<typeof writingQuestionsSchema>> {

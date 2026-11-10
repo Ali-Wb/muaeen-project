@@ -255,6 +255,14 @@ Found on the owner's deployment: a course build was running its last allowed att
 
 Also: `google/gemini-3.8-flash` refuses `reasoning: { enabled: false }` (HTTP 400 "Reasoning is mandatory"), so section 16 would have broken it. The adapter now asks such a model again without the switch and remembers it (2 new adapter tests). Verified: typecheck, lint, 225 tests, build.
 
+### 21. Free models breaking the agents' JSON (2026-11-10)
+
+From the owner's logs with real (free) models: the Writing Coach failed three times on `Unrecognized key: "source_quotes"`, and the Summariser on missing fields. Raw replies of `nvidia/nemotron-3-ultra-550b-a55b:free` on the owner's lecture showed two habits: extra fields of its own, and a `{` written inside a text value where it wanted a verse in mid-sentence, after which the JSON closed early without the remaining fields.
+- Agent output schemas no longer reject unknown fields; they are dropped, never shown. Every named field is still required, and the Guard still looks for forbidden blocks in the raw output first. Request bodies of our own API stay strict.
+- Shared rules `server/prompts/_system/v2.md` (v1 kept, NFR-33) add rule 7: blocks are separate array items, never inside a text value, with an example; `SYSTEM_PROMPT_VERSION` in `agents/prompts.ts`.
+- Measured on the owner's lecture, one call each without the app's retries: Writing Coach questions 3/3 valid; Summariser with nemotron-3-ultra 5/8 after rule 7 (it still stops after the Arabic summary), with `nvidia/nemotron-3.5-super-vl:free` 8/8. A full run of every agent with retries was stopped before it finished.
+Verified: typecheck, lint, 225 tests.
+
 ## Functional requirements
 
 ### 3.2 Accounts and Interface

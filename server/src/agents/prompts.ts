@@ -11,6 +11,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 // From src/agents (tsx) or from dist (bundled build).
 const PROMPTS_DIR = [path.resolve(here, '../../prompts'), path.resolve(here, '../prompts')].find((d) => existsSync(d)) ?? path.resolve(here, '../../prompts');
 
+/** The shared rules (server/prompts/_system) every agent prompt starts with. v2 adds rule 7: blocks never inside a text value (free models broke the JSON there). */
+export const SYSTEM_PROMPT_VERSION = 2;
+
 const cache = new Map<string, string>();
 
 export function loadPrompt(name: string, version: number, vars: Record<string, string> = {}): string {

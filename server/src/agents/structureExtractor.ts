@@ -16,9 +16,9 @@ export interface StructureInput {
   chunks: Array<{ alias: string; fileName: string; location: string; preview: string; currentTopic: string | null }>;
 }
 
-export const structureSchema = z.strictObject({
+export const structureSchema = z.object({
   topics: z.array(
-    z.strictObject({
+    z.object({
       key: z.string().min(1),
       title: z.string().trim().min(1).max(200),
       parentKey: z.string().min(1).nullable(),

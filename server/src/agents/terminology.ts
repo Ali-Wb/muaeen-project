@@ -9,8 +9,8 @@ import { type TopicMaterial, material, hasText } from './batchShared';
 
 export type TermsInput = TopicMaterial & { knownTerms: string[] };
 
-export const terminologySchema = z.strictObject({
-  terms: z.array(z.strictObject({ term: z.string().trim().min(1).max(120), simplifiedAr: agentRichText, english: agentRichText, chunkId: z.string() })),
+export const terminologySchema = z.object({
+  terms: z.array(z.object({ term: z.string().trim().min(1).max(120), simplifiedAr: agentRichText, english: agentRichText, chunkId: z.string() })),
 });
 
 /**

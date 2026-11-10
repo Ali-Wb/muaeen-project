@@ -4,7 +4,7 @@ import type { LLMAdapter } from '../adapters/openrouter';
 import type { CheckedOutput, ContentIntegrityGuard, GuardContext } from '../guard/contentIntegrityGuard';
 import { GuardStream, type StreamEnd } from '../guard/guardStream';
 import { SchemaViolation } from '../guard/contentIntegrityGuard';
-import { loadPrompt } from './prompts';
+import { loadPrompt, SYSTEM_PROMPT_VERSION } from './prompts';
 
 /**
  * The agent framework (Arch §5.3; UML Figure 6). Every agent implements Agent
@@ -96,7 +96,7 @@ export abstract class BaseAgent<D, T> implements Agent<D, T> {
 
   /** The full prompt: the shared system rules (FR-30, FR-48, FR-49, CON-4, NFR-22) and the agent's template. */
   protected buildPrompt(input: AgentInput<D>): string {
-    return loadPrompt(this.template.name, this.template.version, { system: loadPrompt('_system', 1), ...this.promptVariables(input) });
+    return loadPrompt(this.template.name, this.template.version, { system: loadPrompt('_system', SYSTEM_PROMPT_VERSION), ...this.promptVariables(input) });
   }
 
   protected callModel(prompt: string): Promise<string> {
