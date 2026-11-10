@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ServiceUnavailableError } from '../src/adapters/errors';
+import { QuotaExceededError, ServiceUnavailableError } from '../src/adapters/errors';
 import { createOpenRouterAdapter, EMBEDDING_DIMENSIONS } from '../src/adapters/openrouter';
 
 /**
@@ -58,6 +58,18 @@ describe('OpenRouter adapter', () => {
     expect(seen.map((s) => (s.body as { input: string[] }).input.length)).toEqual([64, 6]);
     expect(seen[0]!.auth).toBe('Bearer test-key');
     expect((seen[0]!.body as { model: string }).model).toBe('openai/text-embedding-3-small');
+    // Models that return several sizes are asked for the size the database stores.
+    expect((seen[0]!.body as { dimensions: number }).dimensions).toBe(EMBEDDING_DIMENSIONS);
+  });
+
+  it('reports a used-up credit (402) as a quota error, without retrying', async () => {
+    seen.length = 0;
+    script = [() => ({ status: 402, json: { error: { message: 'Insufficient credits', code: 402 } } })];
+    const err = await adapter().embed(['a'], 'm').catch((e) => e);
+    expect(err).toBeInstanceOf(QuotaExceededError);
+    expect(err.code).toBe('quota_exceeded');
+    expect(err.retryable).toBe(false);
+    expect(seen).toHaveLength(1);
   });
 
   it('retries a temporary failure (429, 503) and then succeeds', async () => {

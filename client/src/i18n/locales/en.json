@@ -261,6 +261,7 @@
       "empty_document": "This file contains no text. Check that it is the file you meant to upload.",
       "damaged_file": "This file could not be opened; it may be damaged. Save it again from the original program and upload it again.",
       "service_unavailable": "A service we rely on is unavailable right now. Your other files are safe. Remove this file and upload it again in a few minutes.",
+      "quota_exceeded": "This file could not be read because a service we rely on has reached its usage limit. Your other files are safe. Remove this file and upload it again once the limit is raised.",
       "internal": "Something went wrong while reading this file. Remove it and upload it again."
     },
     "transcript": "Transcript",
@@ -269,6 +270,7 @@
       "no_speech": "No speech was recognised in this recording. Check that it is the right file and that the lecture can be heard in it.",
       "no_audio": "This recording has no audio. Remove it and record or upload the lecture again.",
       "service_unavailable": "The transcription service is unavailable right now. Your recording is safe; remove it and upload it again later.",
+      "quota_exceeded": "This recording could not be transcribed because the transcription service has reached its usage limit. Your recording is safe; remove it and upload it again once the limit is raised.",
       "internal": "Something went wrong while transcribing this recording. Remove it and upload it again."
     }
   },
@@ -343,7 +345,7 @@
       "service_unavailable": "The AI service could not be reached. Retry this step in a few minutes.",
       "internal": "Something went wrong. Retry this step.",
       "not_started": "Did not start, because an earlier stage did not finish.",
-      "quota_exceeded": "The daily search limit is used up. Retry tomorrow."
+      "quota_exceeded": "A service we rely on has reached its usage limit. Retry this step once the limit is raised."
     },
     "runError": {
       "structure_failed": "The material could not be organised into topics, so nothing else could be made. Retry the topics.",

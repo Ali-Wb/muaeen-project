@@ -1,4 +1,4 @@
-import { ServiceUnavailableError, withRetries } from './errors';
+import { QuotaExceededError, ServiceUnavailableError, withRetries } from './errors';
 import { createRateLimiter } from './rateLimit';
 
 /**
@@ -60,6 +60,9 @@ export function createOpenRouterAdapter({ apiKey, baseUrl, requestsPerMinute, ti
       throw new ServiceUnavailableError('openrouter', `request failed: ${(err as Error).message}`, true, { cause: err });
     }
     const text = await res.text();
+    // 402: the OpenRouter account has no credit left. Retrying cannot help, and the
+    // student must not be told to "try again in a few minutes" (NFR-27).
+    if (res.status === 402) throw new QuotaExceededError('openrouter', `the AI credit is used up: ${text.slice(0, 200)}`);
     if (!res.ok) {
       // 408/429/5xx are temporary; 400/401/402/403/404 will not get better by retrying.
       const retryable = res.status === 408 || res.status === 429 || res.status >= 500;
@@ -78,7 +81,9 @@ export function createOpenRouterAdapter({ apiKey, baseUrl, requestsPerMinute, ti
       for (let i = 0; i < inputs.length; i += EMBED_BATCH) {
         const batch = inputs.slice(i, i + EMBED_BATCH);
         const body = await withRetries(() =>
-          post<{ data?: Array<{ index: number; embedding: number[] }>; error?: { message: string } }>('/embeddings', { model, input: batch }),
+          // `dimensions` asks models that can return several sizes (e.g. the free NVIDIA
+          // embedders) for exactly the size the database stores (DECISIONS.md D5).
+          post<{ data?: Array<{ index: number; embedding: number[] }>; error?: { message: string } }>('/embeddings', { model, input: batch, dimensions: EMBEDDING_DIMENSIONS }),
         );
         const data = [...(body.data ?? [])].sort((a, b) => a.index - b.index);
         if (data.length !== batch.length) throw new ServiceUnavailableError('openrouter', `expected ${batch.length} embeddings, got ${data.length}`);
@@ -125,6 +130,7 @@ export function createOpenRouterAdapter({ apiKey, baseUrl, requestsPerMinute, ti
       } catch (err) {
         throw new ServiceUnavailableError('openrouter', `request failed: ${(err as Error).message}`, true, { cause: err });
       }
+      if (res.status === 402) throw new QuotaExceededError('openrouter', `the AI credit is used up: ${(await res.text()).slice(0, 200)}`);
       if (!res.ok || !res.body) {
         const retryable = res.status === 408 || res.status === 429 || res.status >= 500;
         throw new ServiceUnavailableError('openrouter', `HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`, retryable);

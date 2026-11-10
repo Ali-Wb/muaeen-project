@@ -209,6 +209,24 @@ Fixed: on phones the page itself could scroll past the app frame into blank spac
 
 Covers (ticked): NFR-19, NFR-23, NFR-24, NFR-25. NFR-29 stays open: only Chromium is available here.
 
+### 15. Fix: uploads failing with "A service we rely on is unavailable" (2026-11-10)
+
+Cause (from the owner's `jobs` rows on the real Supabase project): every document's `embed` step failed with `openrouter: HTTP 402 Insufficient credits`. The OpenRouter account has no credit, and `openai/text-embedding-3-small` is a paid model. A recording failed separately with `spawn ffmpeg ENOENT`: ffmpeg was not installed on the machine that ran the worker.
+
+Fixed:
+- `server/src/adapters/openrouter.ts`: HTTP 402 is now a `QuotaExceededError` (not retried), for both normal and streamed requests, as Deepgram's 402 already was. Embedding requests send `dimensions: 1536`, so free embedders that return several sizes give the size the database stores (D5).
+- `server/src/jobs/runner.ts`: a failed job keeps the adapter's code (`quota_exceeded`) instead of always `service_unavailable`.
+- Documents and recordings show their own `quota_exceeded` message (EN/AR). The agents' `quota_exceeded` message no longer talks only about the daily search limit, because the AI credit now gives that code too.
+- `.env.example` names the free embedding model.
+
+Verified: typecheck, lint, 222 tests pass (88 database tests skipped here; 2 new adapter tests: `dimensions` sent, 402 becomes a quota error without a retry). Live, through the app's own extraction, chunking and adapter code: both of the owner's uploaded PDFs, downloaded from the real Storage bucket, embedded with `nvidia/llama-nemotron-embed-vl-1b-v2:free` (14 and 130 chunks, 1536 dimensions, cost 0); with the paid model and no credit the same call now ends in `QuotaExceededError`.
+
+Not verified: the full upload in a browser. The session sandbox cannot reach the Supabase database (port 5432), so the API and worker could not run against it here.
+
+Open:
+- "Sunna and serah.pdf" has a damaged text layer (`املقرر` for `المقرر`, `سرية` for `سيرة`; `pdftotext` reads the same), and the FR-17 garbled-text check does not catch it. Re-export the file from Word, or upload the DOCX.
+- The free chat models on OpenRouter were tried and are not usable for the agents as they are: the NVIDIA ones spent the whole 4096-token budget reasoning and returned no text, and the Gemma ones were rate-limited upstream. The tutor, simplifier, writing feedback, OCR and real (non-stub) agents need OpenRouter credit.
+
 ## Functional requirements
 
 ### 3.2 Accounts and Interface

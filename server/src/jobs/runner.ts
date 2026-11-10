@@ -71,7 +71,7 @@ export async function runJob(jobs: JobStore, kind: RunnableKind, handler: JobHan
     const permanent = err instanceof JobFailure || (err instanceof ServiceUnavailableError && !err.retryable);
     const lastAttempt = retryCount >= JOBS[kind].retryLimit;
     if (permanent || lastAttempt) {
-      const code = err instanceof JobFailure ? err.code : err instanceof ServiceUnavailableError ? 'service_unavailable' : 'internal';
+      const code = err instanceof JobFailure ? err.code : err instanceof ServiceUnavailableError ? err.code : 'internal';
       console.error(`[worker] ${kind} ${jobId} failed (${code}): ${detail}`);
       await jobs.fail(jobId, code, detail);
       await handler.onFailed?.(base, code);
