@@ -13,7 +13,7 @@
   "scripts": {
     "dev": "concurrently --kill-others-on-fail --names client,api,worker --prefix-colors cyan,green,magenta \"npm run dev -w client\" \"npm run dev:api -w server\" \"npm run dev:worker -w server\"",
     "build": "npm run build -w client && npm run build -w server",
-    "start": "npm run start:api -w server",
+    "start": "node scripts/start.mjs",
     "start:worker": "npm run start:worker -w server",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",

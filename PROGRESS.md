@@ -235,6 +235,10 @@ Verified: typecheck, lint, 223 tests pass (88 database tests skipped here). Live
 
 Open: Study Planner and Resource Finder not tried on a free model (the day's 50 free requests ran out). OCR of photos is poor on every free model. A full course build needs more than 50 requests a day.
 
+### 17. Deploying the worker (2026-11-10)
+
+Uploads stayed "Waiting" on the owner's host because only the API ran: hosts built with Nixpacks (Dokploy, Railway) run `npm start`, which always started the API. `npm start` now runs `scripts/start.mjs`, which starts the worker when `APP_ROLE=worker` and the API otherwise; SETUP.md §1.8 step 4 explains the second app. Verified: lint, typecheck, tests, build; `npm start` started `dist/api.js` and `APP_ROLE=worker npm start` started `dist/worker.js` (found ffmpeg). Not verified on Dokploy itself (no access from here).
+
 ## Functional requirements
 
 ### 3.2 Accounts and Interface
