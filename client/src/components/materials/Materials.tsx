@@ -298,7 +298,7 @@ function RecordingRow({ workspaceId, rec, onChanged }: { workspaceId: string; re
   );
 }
 
-const RECORDING_PROBLEMS = ['unreadable_audio', 'no_speech', 'no_audio', 'service_unavailable', 'quota_exceeded', 'internal'];
+const RECORDING_PROBLEMS = ['unreadable_audio', 'no_speech', 'no_audio', 'service_unavailable', 'quota_exceeded', 'interrupted', 'internal'];
 
 
 /** NFR-26: a live recording still on this device (the page was closed before it was saved). */

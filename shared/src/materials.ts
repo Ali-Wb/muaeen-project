@@ -16,6 +16,7 @@ export type MaterialErrorCode =
   | 'damaged_file'
   | 'service_unavailable'
   | 'quota_exceeded'
+  | 'interrupted'
   | 'internal';
 
 export interface DocumentItem {

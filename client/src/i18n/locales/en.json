@@ -262,6 +262,7 @@
       "damaged_file": "This file could not be opened; it may be damaged. Save it again from the original program and upload it again.",
       "service_unavailable": "A service we rely on is unavailable right now. Your other files are safe. Remove this file and upload it again in a few minutes.",
       "quota_exceeded": "This file could not be read because a service we rely on has reached its usage limit. Your other files are safe. Remove this file and upload it again once the limit is raised.",
+      "interrupted": "Reading this file was interrupted because the server restarted. Your other files are safe. Remove this file and upload it again.",
       "internal": "Something went wrong while reading this file. Remove it and upload it again."
     },
     "transcript": "Transcript",
@@ -271,6 +272,7 @@
       "no_audio": "This recording has no audio. Remove it and record or upload the lecture again.",
       "service_unavailable": "The transcription service is unavailable right now. Your recording is safe; remove it and upload it again later.",
       "quota_exceeded": "This recording could not be transcribed because the transcription service has reached its usage limit. Your recording is safe; remove it and upload it again once the limit is raised.",
+      "interrupted": "Transcribing this recording was interrupted because the server restarted. Your recording is safe; remove it and upload it again.",
       "internal": "Something went wrong while transcribing this recording. Remove it and upload it again."
     }
   },
@@ -352,7 +354,9 @@
       "no_material": "No readable material was found in this course.",
       "service_unavailable": "The AI service could not be reached. Try again later.",
       "internal": "Something went wrong on our side. Try again.",
-      "plan_failed": "The study plan could not be made. Retry the study plan."
+      "plan_failed": "The study plan could not be made. Retry the study plan.",
+      "quota_exceeded": "A service we rely on has reached its usage limit. Build again once the limit is raised.",
+      "interrupted": "The build was interrupted because the server restarted. Everything already made is kept; build again to finish it."
     },
     "attempt": "Attempt {{count}}",
     "retry": "Retry",

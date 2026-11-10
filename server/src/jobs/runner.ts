@@ -1,3 +1,4 @@
+import type { Pool } from 'pg';
 import type { PgBoss } from 'pg-boss';
 import { ServiceUnavailableError } from '../adapters/errors';
 import { JOBS, type RunnableKind } from './definitions';
@@ -81,4 +82,39 @@ export async function runJob(jobs: JobStore, kind: RunnableKind, handler: JobHan
     await jobs.requeue(jobId, detail);
     throw err; // pg-boss retries with backoff
   }
+}
+
+/** How long a job may exist without its queue entry before it counts as lost (covers the moment between creating and sending it). */
+const MISSING_GRACE_MINUTES = 10;
+
+/**
+ * NFR-8: a job whose last attempt was cut off (the worker was redeployed,
+ * crashed or ran out of memory) is marked failed by the queue, but its
+ * visible row would stay "running" for ever: the course would show a build
+ * that never ends and refuse to start another. The worker settles such rows
+ * when it starts and every minute after: when the queue entry has ended (or is
+ * gone) and the row is still queued or running, the row fails with
+ * `interrupted` and the handler's onFailed runs, as for any other failure.
+ */
+export async function settleAbandonedJobs(pool: Pool, jobs: JobStore, handlers: Record<RunnableKind, JobHandler>): Promise<number> {
+  const { rows } = await pool.query<{ id: string; kind: RunnableKind; user_id: string; workspace_id: string; subject_id: string | null }>(
+    `select j.id, j.kind, j.user_id, j.workspace_id, j.subject_id
+       from public.jobs j
+       left join lateral (
+         select q.state from pgboss.job q
+          where q.name = j.kind and q.singleton_key = j.id::text
+          order by q.created_on desc limit 1
+       ) q on true
+      where j.status in ('queued', 'running')
+        and j.kind = any($1)
+        and (q.state in ('completed', 'cancelled', 'failed')
+             or (q.state is null and j.created_at < now() - make_interval(mins => $2)))`,
+    [Object.keys(handlers), MISSING_GRACE_MINUTES],
+  );
+  for (const r of rows) {
+    console.warn(`[worker] ${r.kind} ${r.id} was interrupted during its last attempt; marking it failed`);
+    await jobs.fail(r.id, 'interrupted', 'the worker stopped during the last attempt');
+    await handlers[r.kind].onFailed?.({ jobId: r.id, userId: r.user_id, workspaceId: r.workspace_id, subjectId: r.subject_id }, 'interrupted');
+  }
+  return rows.length;
 }

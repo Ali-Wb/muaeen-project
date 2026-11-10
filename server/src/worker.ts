@@ -6,7 +6,7 @@ import { STORAGE_BUCKET } from './db/schema';
 import { STORAGE_CLEANUP_QUEUE } from './jobs/definitions';
 import { createJobStore } from './jobs/jobStore';
 import { enqueueAgentRetry, enqueueJob, startQueue } from './jobs/queue';
-import { registerWorkers } from './jobs/runner';
+import { registerWorkers, settleAbandonedJobs } from './jobs/runner';
 import { ContentIntegrityGuard } from './guard/contentIntegrityGuard';
 import { PgQuranRepository } from './guard/quran/quranRepository';
 import { createIngestionHandler } from './services/ingestion/ingestDocument';
@@ -56,7 +56,7 @@ const processing = createProcessingService(pool, jobs, {
   enqueueRun: (input, withJob) => enqueueJob(boss, jobs, { ...input, subjectId: null }, withJob),
   enqueueAgentRetry: (id) => enqueueAgentRetry(boss, id),
 });
-await registerWorkers(boss, jobs, {
+const handlers = {
   ingest_document: createIngestionHandler({ pool, storage, llm, models: { ocr: config.models.ocr, embedding: config.models.embedding } }),
   process_workspace: createProcessingHandler(pool, orchestrator),
   plan_workspace: createPlanHandler(orchestrator),
@@ -68,15 +68,22 @@ await registerWorkers(boss, jobs, {
     embeddingModel: config.models.embedding,
     requestProcessing: (userId, workspaceId) => processing.requestProcessing(userId, workspaceId),
   }),
-});
+};
+await registerWorkers(boss, jobs, handlers);
 await registerAgentRetryWorker(boss, pool, jobs, orchestrator);
 await boss.work<{ paths: string[] }>(STORAGE_CLEANUP_QUEUE, async ([job]) => {
   if (job) await storage.remove(job.data.paths);
 });
 console.log('[worker] started; waiting for jobs');
 
+// NFR-8: settle jobs whose last attempt was cut off by a restart (see settleAbandonedJobs).
+const settle = () => settleAbandonedJobs(pool, jobs, handlers).catch((err) => console.error('[worker] settling interrupted jobs failed', (err as Error).message));
+await settle();
+const settleTimer = setInterval(settle, 60_000);
+
 async function shutdown(signal: string): Promise<void> {
   console.log(`[worker] ${signal} received, stopping`);
+  clearInterval(settleTimer);
   // Running jobs get a short time to finish; anything unfinished is retried by the next worker.
   await boss.stop({ graceful: true, timeout: 10_000 }).catch(() => undefined);
   await pool.end().catch(() => undefined);

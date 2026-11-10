@@ -63,6 +63,32 @@ describe('OpenRouter adapter', () => {
     expect((seen[0]!.body as { dimensions: number }).dimensions).toBe(EMBEDDING_DIMENSIONS);
   });
 
+  it('asks again without the reasoning switch when a model requires reasoning, and remembers it', async () => {
+    seen.length = 0;
+    const mandatory = () => ({ status: 400, json: { error: { message: 'Reasoning is mandatory for this endpoint and cannot be disabled.', code: 400 } } });
+    const ok = () => ({ status: 200, json: { choices: [{ message: { content: 'ok' } }] } });
+    script = [mandatory, ok, ok];
+    const a = adapter();
+    expect(await a.complete('p', 'thinking-model')).toBe('ok');
+    expect(await a.complete('p', 'thinking-model')).toBe('ok');
+    const bodies = seen.map((x) => x.body as { reasoning?: unknown });
+    expect(bodies.map((b) => b.reasoning)).toEqual([{ enabled: false }, undefined, undefined]);
+  });
+
+  it('a streamed answer also asks again without the reasoning switch', async () => {
+    seen.length = 0;
+    script = [() => ({ status: 400, json: { error: { message: 'Reasoning is mandatory for this endpoint and cannot be disabled.' } } })];
+    const a = adapter();
+    const parts: string[] = [];
+    const err = await (async () => {
+      for await (const p of a.stream('p', 'thinking-model')) parts.push(p);
+    })().catch((e) => e);
+    // The stand-in server answers the second request with JSON, not a stream; what matters is that it was sent without the switch.
+    void err;
+    expect(seen).toHaveLength(2);
+    expect((seen[1]!.body as { reasoning?: unknown }).reasoning).toBeUndefined();
+  });
+
   it('reports the daily free-model limit (429 free-models-per-day) as a quota error, without retrying', async () => {
     seen.length = 0;
     script = [() => ({ status: 429, json: { error: { message: 'Rate limit exceeded: free-models-per-day', code: 429 } } })];

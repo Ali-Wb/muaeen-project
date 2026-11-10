@@ -249,6 +249,12 @@ On the owner's deployment the API and worker failed with `EMAXCONNSESSION max cl
 
 `db:import-quran` had never been run on the owner's project, so the Guard failed with "quran_verses is empty". Loaded through Supabase's REST API with the secret key (this sandbox cannot open a database connection): the same verified file (SHA-256 checked by `loadSourceVerses`) and the same `normaliseArabic` key as `importQuran`. Read back: 6,236 rows, all 6,236 identical to the source in both columns (NFR-9).
 
+### 20. Jobs cut off by a restart; models that require reasoning (2026-11-10)
+
+Found on the owner's deployment: a course build was running its last allowed attempt when the app was redeployed. The queue marked it failed, but the visible `jobs` row stayed "running" for ever, so the course showed a build that never ends and refused to start another (one run per course). The worker now settles such rows when it starts and every minute (`settleAbandonedJobs` in `server/src/jobs/runner.ts`): a queued or running row whose queue entry has ended, or is gone after 10 minutes, fails with `interrupted` and its handler's onFailed runs. New messages (EN/AR) for documents, recordings and builds; build runs also show `quota_exceeded`, which since section 15 fell back to "Something went wrong". Verified against a local PostgreSQL with pg-boss: an interrupted row and a lost row were settled, a running and a just-created row were left alone, a second pass settled nothing.
+
+Also: `google/gemini-3.8-flash` refuses `reasoning: { enabled: false }` (HTTP 400 "Reasoning is mandatory"), so section 16 would have broken it. The adapter now asks such a model again without the switch and remembers it (2 new adapter tests). Verified: typecheck, lint, 225 tests, build.
+
 ## Functional requirements
 
 ### 3.2 Accounts and Interface

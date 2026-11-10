@@ -11,7 +11,7 @@ import { Spinner } from '../ui/Spinner';
 import { useToast } from '../ui/Toast';
 import { formatMinutes } from '../../lib/format';
 
-const KNOWN_RUN_ERRORS = ['structure_failed', 'plan_failed', 'no_material', 'service_unavailable', 'internal'];
+const KNOWN_RUN_ERRORS = ['structure_failed', 'plan_failed', 'no_material', 'service_unavailable', 'quota_exceeded', 'interrupted', 'internal'];
 const KNOWN_AGENT_ERRORS = ['invalid_output', 'service_unavailable', 'quota_exceeded', 'internal', 'not_started'];
 const KNOWN_API_ERRORS = ['no_material', 'no_topics', 'not_retryable', 'network', 'rate_limited'];
 const RUN_KINDS = new Set(['process_workspace', 'plan_workspace']);

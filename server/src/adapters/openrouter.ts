@@ -48,6 +48,9 @@ const EMBED_BATCH = 64;
  */
 const NO_REASONING = { enabled: false } as const;
 
+/** Some models (e.g. google/gemini-3.8-flash) refuse to answer without reasoning: HTTP 400 "Reasoning is mandatory". */
+const isReasoningMandatory = (text: string) => /reasoning is mandatory/iu.test(text);
+
 /**
  * 402: the account has no credit. 429 "free-models-per-day": an account without
  * credit may make 50 requests a day to free models. Neither gets better by
@@ -57,6 +60,9 @@ const isQuotaExhausted = (status: number, body: string) => status === 402 || (st
 
 export function createOpenRouterAdapter({ apiKey, baseUrl, requestsPerMinute, timeoutMs = 60_000 }: Options): LLMAdapter {
   const limiter = createRateLimiter(requestsPerMinute);
+  /** Models that refused NO_REASONING; they are asked again, and from then on, without it. */
+  const mustReason = new Set<string>();
+  const reasoningFor = (model: string) => (mustReason.has(model) ? {} : { reasoning: NO_REASONING });
   async function post<T>(path: string, body: unknown): Promise<T> {
     let res: Response;
     try {
@@ -116,34 +122,51 @@ export function createOpenRouterAdapter({ apiKey, baseUrl, requestsPerMinute, ti
         { type: 'text', text: prompt },
         ...images.map((img) => ({ type: 'image_url', image_url: { url: `data:${img.mimeType};base64,${img.data.toString('base64')}` } })),
       ];
-      const body = await withRetries(() =>
-        post<{ choices?: Array<{ message?: { content?: string } }> }>('/chat/completions', {
-          model,
-          max_tokens: maxTokens,
-          temperature: 0,
-          reasoning: NO_REASONING,
-          messages: [{ role: 'user', content }],
-          ...(json ? { response_format: { type: 'json_object' } } : {}),
-        }),
-      );
+      const request = () =>
+        withRetries(() =>
+          post<{ choices?: Array<{ message?: { content?: string } }> }>('/chat/completions', {
+            model,
+            max_tokens: maxTokens,
+            temperature: 0,
+            ...reasoningFor(model),
+            messages: [{ role: 'user', content }],
+            ...(json ? { response_format: { type: 'json_object' } } : {}),
+          }),
+        );
+      let body;
+      try {
+        body = await request();
+      } catch (err) {
+        if (mustReason.has(model) || !(err instanceof ServiceUnavailableError) || !isReasoningMandatory(err.message)) throw err;
+        mustReason.add(model);
+        body = await request();
+      }
       const text = body.choices?.[0]?.message?.content;
       if (typeof text !== 'string') throw new ServiceUnavailableError('openrouter', 'completion had no text');
       return text;
     },
 
     async *stream(prompt, model, { maxTokens = 4096, signal } = {}) {
-      let res: Response;
-      try {
-        res = await limiter.run(() =>
-          fetch(`${baseUrl}/chat/completions`, {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'X-Title': "Mu'een" },
-            body: JSON.stringify({ model, max_tokens: maxTokens, temperature: 0, reasoning: NO_REASONING, stream: true, messages: [{ role: 'user', content: prompt }] }),
-            signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
-          }),
-        );
-      } catch (err) {
-        throw new ServiceUnavailableError('openrouter', `request failed: ${(err as Error).message}`, true, { cause: err });
+      const open = async () => {
+        try {
+          return await limiter.run(() =>
+            fetch(`${baseUrl}/chat/completions`, {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'X-Title': "Mu'een" },
+              body: JSON.stringify({ model, max_tokens: maxTokens, temperature: 0, ...reasoningFor(model), stream: true, messages: [{ role: 'user', content: prompt }] }),
+              signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
+            }),
+          );
+        } catch (err) {
+          throw new ServiceUnavailableError('openrouter', `request failed: ${(err as Error).message}`, true, { cause: err });
+        }
+      };
+      let res = await open();
+      if (!res.ok && res.status === 400 && !mustReason.has(model)) {
+        const text = await res.text();
+        if (!isReasoningMandatory(text)) throw new ServiceUnavailableError('openrouter', `HTTP ${res.status}: ${text.slice(0, 300)}`, false);
+        mustReason.add(model);
+        res = await open();
       }
       if (!res.ok || !res.body) {
         const text = await res.text();
