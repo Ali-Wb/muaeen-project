@@ -172,6 +172,7 @@ When Railway gives you the app's address (e.g. `https://muaeen-production.up.rai
 1. Supabase → **Authentication → URL Configuration**: set **Site URL** to that address and make sure `https://<that address>/**` is in **Redirect URLs**.
 2. Google Cloud → **Google Auth Platform → Clients → Mu'een web**: add the address to **Authorized JavaScript origins**.
 3. In Railway's **Variables** tab, add the same variables as your `.env`. Leave `VITE_API_URL` empty: the Railway web service serves the app and the API on the same address. Also set `NODE_ENV=production` (both services): the API then redirects any plain-HTTP request to HTTPS (NFR-13).
+4. **Run the worker as a second service.** The app is two processes from the same code (Arch §11): the **web** service (`npm start`, the API and the pages) and the **worker** (`npm run start:worker`), which reads uploaded files, transcribes recordings and runs the agents. Without the worker, every upload stays **Waiting**. In Railway: in the same project, **+ New → GitHub Repo** → this repository again → **Settings → Deploy → Custom Start Command**: `npm run start:worker`. Give it the same variables as the web service (in **Variables**, use **Shared Variables** or copy them). It needs no public domain. When it starts, its log shows `[worker] started; waiting for jobs` and the ffmpeg version.
 
 ---
 
