@@ -268,7 +268,9 @@ Verified: typecheck, lint, 225 tests.
 From the owner's logs: `quiz_generator … no valid response after 3 attempts: Invalid input`. A quiz is the longest agent reply, and one slip anywhere (seen: a text block with its sentence in "lang") failed it all.
 - `repairRichText` (`server/src/agents/schemas.ts`, used by every agent's RichText) fixes slips with only one meaning: plain text instead of blocks, one block outside a list, the sentence in "lang", a missing "lang" (Arabic letters → ar, else en). Anything else is still rejected and retried (FR-61).
 - The Quiz Generator leaves out a broken question instead of failing, while at least 3 good questions of every kind remain (FR-72); otherwise it asks again with each question's reason. Its question objects were still strict (missed in section 21) and now drop unknown fields too.
-Verified: typecheck, lint, 228 tests (3 new: repairs, a quiz with one broken question, extra fields dropped). Live on the owner's lecture with `nvidia/nemotron-3.5-super-vl:free`, the agent as the app runs it: 4 of 4 quizzes valid on the first attempt, 12 questions with every kind, 15–34 s.
+Verified: typecheck, lint, 228 tests (3 new: repairs, a quiz with one broken question, extra fields dropped).
+
+Then, from the owner's next log: a reply of 24 items, 12 questions without explanations followed by 12 explanation-only items. `joinSplitExplanations` joins them again in order when the two counts are equal (grouped or alternating); any other shape is left as it is. 1 new test covering both layouts. Live on the owner's lecture with `nvidia/nemotron-3.5-super-vl:free`, the agent as the app runs it: 4 of 4 quizzes valid on the first attempt, 12 questions with every kind, 15–34 s.
 
 ## Functional requirements
 

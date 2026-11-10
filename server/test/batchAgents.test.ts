@@ -171,6 +171,26 @@ describe('Free-model slips (FR-61)', () => {
     expect(out.questions.map((x) => x.kind)).toEqual(['mcq', 'short_answer', 'flashcard', 'mcq']);
   });
 
+  it('a quiz whose explanations came as separate items is joined again in order', async () => {
+    const ex = (n: number) => ({ explanationAr: ar(`لأن ${n}.`), explanationEn: en(`Because ${n}.`) });
+    const strip = ({ explanationAr: _a, explanationEn: _e, ...rest }: Record<string, unknown>) => rest;
+    const base = [
+      { kind: 'mcq', prompt: ar('سؤال؟'), options: [ar('أ'), ar('ب'), ar('ج')], correctIndex: 1 },
+      { kind: 'short_answer', prompt: ar('عرّف.'), answer: ar('إجابة.') },
+      { kind: 'flashcard', prompt: ar('الطهارة'), answer: ar('رفع الحدث') },
+    ];
+    // all the questions, then all the explanations (as in the owner's log)
+    const grouped = { questions: [...base, ex(1), ex(2), ex(3)] };
+    // alternating
+    const alternating = { questions: base.flatMap((q, i) => [q, { kind: q.kind, ...ex(i + 1) }]) };
+    for (const reply of [grouped, alternating]) {
+      const { llm } = scripted(reply);
+      const out = ok(await new QuizGenerator(deps(llm)).run({ data: { ...topicMaterial, depth: 'standard' }, context: ctx }));
+      expect(out.questions.map((x) => [x.kind, (x.explanationEn[0] as { text: string }).text])).toEqual([['mcq', 'Because 1.'], ['short_answer', 'Because 2.'], ['flashcard', 'Because 3.']]);
+      expect(out.questions.map((x) => strip(x as unknown as Record<string, unknown>))).toEqual(base);
+    }
+  });
+
   it('agent output may carry fields of its own; they are dropped', async () => {
     const { llm } = scripted({ questions: [{ prompt: ar('اشرح.'), modelAnswer: ar('الجواب.'), source_quotes: ['x'] }] });
     const out = ok(await new WritingCoachQuestions(deps(llm)).run({ data: { ...topicMaterial, depth: 'standard' }, context: ctx }));

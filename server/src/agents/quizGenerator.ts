@@ -29,6 +29,24 @@ const questionSchema = z
 
 export const quizSchema = z.object({ questions: z.array(questionSchema).min(3).max(30) });
 
+type Loose = Record<string, unknown>;
+const isObj = (v: unknown): v is Loose => !!v && typeof v === 'object' && !Array.isArray(v);
+const EXPLANATION_KEYS = ['explanationAr', 'explanationEn'] as const;
+
+/**
+ * Some models write each question's explanations as a separate item (all the
+ * questions, then all the explanations, or alternating). When the reply has
+ * exactly as many explanation-only items as questions without explanations,
+ * they are joined again in order. Any other shape is left as it is.
+ */
+export function joinSplitExplanations(questions: unknown[]): unknown[] {
+  const needs = questions.filter((q) => isObj(q) && q.prompt !== undefined && EXPLANATION_KEYS.every((k) => q[k] === undefined));
+  const parts = questions.filter((q) => isObj(q) && q.prompt === undefined && EXPLANATION_KEYS.some((k) => q[k] !== undefined));
+  if (!needs.length || needs.length !== parts.length) return questions;
+  const joined = new Map(needs.map((q, i) => [q, { ...(q as Loose), ...Object.fromEntries(EXPLANATION_KEYS.map((k) => [k, (parts[i] as Loose)[k]])) }]));
+  return questions.filter((q) => !parts.includes(q)).map((q) => joined.get(q) ?? q);
+}
+
 /** Why one question cannot be used, or null when it can. */
 function questionProblem(q: unknown): string | null {
   const r = questionSchema.safeParse(q);
@@ -65,8 +83,9 @@ export class QuizGenerator extends BaseAgent<DepthMaterial, z.infer<typeof quizS
     }
     const questions = parsed && typeof parsed === 'object' ? (parsed as { questions?: unknown }).questions : undefined;
     if (Array.isArray(questions)) {
-      const problems = questions.map(questionProblem);
-      const kept = questions.filter((_, i) => problems[i] === null);
+      const all = joinSplitExplanations(questions);
+      const problems = all.map(questionProblem);
+      const kept = all.filter((_, i) => problems[i] === null);
       const kinds = new Set(kept.map((q) => (q as { kind: string }).kind));
       if (kept.length < 3 || kinds.size < 3) {
         const reasons = problems.map((p, i) => (p ? `question ${i + 1}: ${p}` : null)).filter(Boolean);
