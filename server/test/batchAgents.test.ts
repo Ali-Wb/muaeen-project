@@ -6,6 +6,7 @@ import { AgentFailed, type AgentResult } from '../src/agents/agent';
 import { QuizGenerator, StructureExtractor, StudyPlanner, Summariser, TerminologyAgent, termInMaterial, WritingCoachQuestions, type StructureOutput } from '../src/agents/batchAgents';
 import { ResourceFinder } from '../src/agents/resourceFinder';
 import { stubLlm } from '../src/agents/stubs';
+import { agentRichText, repairRichText } from '../src/agents/schemas';
 import { packPlan } from '../src/agents/stubPlan';
 import { ContentIntegrityGuard } from '../src/guard/contentIntegrityGuard';
 import { MemoryQuranRepository } from './helpers/memoryQuranRepository';
@@ -144,6 +145,36 @@ describe('Quiz Generator (FR-72, G7)', () => {
     const bad = { questions: [{ ...q.mcq, correctIndex: 3 }, q.short, q.card] };
     const { llm } = scripted(bad, bad, bad);
     await expect(new QuizGenerator(deps(llm)).run({ data: { ...topicMaterial, depth: 'standard' }, context: ctx })).rejects.toBeInstanceOf(AgentFailed);
+  });
+});
+
+describe('Free-model slips (FR-61)', () => {
+  it('repairs plain text, a lone block and a sentence in "lang"; rejects what it cannot repair', () => {
+    expect(repairRichText('الصلاة واجبة')).toEqual([{ type: 'text', lang: 'ar', text: 'الصلاة واجبة' }]);
+    expect(repairRichText({ type: 'text', lang: 'en', text: 'Prayer' })).toEqual([{ type: 'text', lang: 'en', text: 'Prayer' }]);
+    expect(repairRichText([{ type: 'text', lang: 'الإنسان مسؤول عن أفعاله' }])).toEqual([{ type: 'text', lang: 'ar', text: 'الإنسان مسؤول عن أفعاله' }]);
+    expect(repairRichText([{ type: 'text', text: 'Prayer' }])).toEqual([{ type: 'text', lang: 'en', text: 'Prayer' }]);
+    expect(agentRichText.safeParse([{ type: 'text', lang: 'ar' }]).success).toBe(false);
+    expect(agentRichText.safeParse([{ type: 'verse_ref', surah: 2 }]).success).toBe(false);
+  });
+
+  it('a quiz leaves out one broken question instead of failing', async () => {
+    const q = {
+      mcq: { kind: 'mcq', prompt: ar('سؤال؟'), options: [ar('أ'), ar('ب'), ar('ج')], correctIndex: 1, explanationAr: ar('لأن.'), explanationEn: en('Because.') },
+      short: { kind: 'short_answer', prompt: ar('عرّف.'), answer: ar('إجابة.'), explanationAr: ar('لأن.'), explanationEn: en('Because.') },
+      card: { kind: 'flashcard', prompt: ar('الطهارة'), answer: ar('رفع الحدث'), explanationAr: ar('لأن.'), explanationEn: en('Because.') },
+    };
+    const broken = { ...q.mcq, explanationEn: undefined };
+    const { llm } = scripted({ questions: [q.mcq, broken, q.short, q.card, { ...q.mcq, prompt: ar('سؤال آخر') }] });
+    const out = ok(await new QuizGenerator(deps(llm)).run({ data: { ...topicMaterial, depth: 'standard' }, context: ctx }));
+    expect(out.questions).toHaveLength(4);
+    expect(out.questions.map((x) => x.kind)).toEqual(['mcq', 'short_answer', 'flashcard', 'mcq']);
+  });
+
+  it('agent output may carry fields of its own; they are dropped', async () => {
+    const { llm } = scripted({ questions: [{ prompt: ar('اشرح.'), modelAnswer: ar('الجواب.'), source_quotes: ['x'] }] });
+    const out = ok(await new WritingCoachQuestions(deps(llm)).run({ data: { ...topicMaterial, depth: 'standard' }, context: ctx }));
+    expect(out.questions[0]).not.toHaveProperty('source_quotes');
   });
 });
 

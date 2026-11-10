@@ -13,11 +13,8 @@ const QUIZ_SIZE: Record<Depth, { mcq: number; short: number; cards: number; leve
   deep: { mcq: 8, short: 4, cards: 6, level: 'understanding, comparison and application, including the evidence and the differences of opinion the material gives' },
 };
 
-export const quizSchema = z.object({
-  questions: z
-    .array(
-      z
-        .strictObject({
+const questionSchema = z
+        .object({
           kind: z.enum(['mcq', 'short_answer', 'flashcard']),
           prompt: agentRichText,
           options: z.array(agentRichText).min(3).max(5).optional(),
@@ -28,11 +25,21 @@ export const quizSchema = z.object({
         })
         .refine((q) => (q.kind === 'mcq' ? !!q.options && q.correctIndex !== undefined && q.correctIndex < q.options.length : !!q.answer && !q.options), {
           error: 'an mcq needs 3-5 options and a correctIndex inside them; short_answer and flashcard need an answer and no options',
-        }),
-    )
-    .min(3)
-    .max(30),
-});
+        });
+
+export const quizSchema = z.object({ questions: z.array(questionSchema).min(3).max(30) });
+
+/** Why one question cannot be used, or null when it can. */
+function questionProblem(q: unknown): string | null {
+  const r = questionSchema.safeParse(q);
+  if (!r.success) return z.prettifyError(r.error).replace(/\s+/gu, ' ');
+  if (!hasText(r.data.explanationAr, 'ar') || !hasText(r.data.explanationEn, 'en')) return 'it needs an explanation in simplified Arabic and in English';
+  if (r.data.options) {
+    const texts = r.data.options.map((o) => JSON.stringify(o));
+    if (new Set(texts).size !== texts.length) return 'it has two identical options';
+  }
+  return null;
+}
 
 export class QuizGenerator extends BaseAgent<DepthMaterial, z.infer<typeof quizSchema>> {
   protected readonly name = 'quiz_generator' as const;
@@ -43,19 +50,31 @@ export class QuizGenerator extends BaseAgent<DepthMaterial, z.infer<typeof quizS
     const n = QUIZ_SIZE[data.depth];
     return { topic: data.title, depth: DEPTH_WORDS[data.depth], level: n.level, mcq: String(n.mcq), short: String(n.short), cards: String(n.cards), material: material(data) };
   }
-  /** Every kind is present (FR-72), explanations in both languages, MCQ options distinct. */
+  /**
+   * Every kind is present (FR-72), explanations in both languages, MCQ options
+   * distinct. A long quiz often has one broken question; it is left out rather
+   * than failing the whole quiz, as long as at least 3 good questions of every
+   * kind remain. Otherwise the model is asked again with the reasons (FR-61).
+   */
   protected override validate(raw: string, input: AgentInput<DepthMaterial>) {
-    const out = super.validate(raw, input);
-    for (const kind of ['mcq', 'short_answer', 'flashcard'] as const) {
-      if (!out.questions.some((q) => q.kind === kind)) throw new SchemaViolation(`the quiz has no ${kind} question; include every kind`);
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw.trim().replace(/^```(?:json)?\s*/u, '').replace(/\s*```$/u, ''));
+    } catch {
+      return super.validate(raw, input); // reports "not valid JSON"
     }
-    for (const [i, q] of out.questions.entries()) {
-      if (!hasText(q.explanationAr, 'ar') || !hasText(q.explanationEn, 'en')) throw new SchemaViolation(`question ${i + 1} needs an explanation in simplified Arabic and in English`);
-      if (q.options) {
-        const texts = q.options.map((o) => JSON.stringify(o));
-        if (new Set(texts).size !== texts.length) throw new SchemaViolation(`question ${i + 1} has two identical options`);
+    const questions = parsed && typeof parsed === 'object' ? (parsed as { questions?: unknown }).questions : undefined;
+    if (Array.isArray(questions)) {
+      const problems = questions.map(questionProblem);
+      const kept = questions.filter((_, i) => problems[i] === null);
+      const kinds = new Set(kept.map((q) => (q as { kind: string }).kind));
+      if (kept.length < 3 || kinds.size < 3) {
+        const reasons = problems.map((p, i) => (p ? `question ${i + 1}: ${p}` : null)).filter(Boolean);
+        for (const kind of ['mcq', 'short_answer', 'flashcard']) if (!kinds.has(kind)) reasons.push(`the quiz has no ${kind} question that can be used; include every kind`);
+        throw new SchemaViolation(reasons.join('\n'));
       }
+      parsed = { ...(parsed as object), questions: kept };
     }
-    return out;
+    return this.deps.guard.validateSchema(parsed, this.schema);
   }
 }
