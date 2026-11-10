@@ -1,4 +1,4 @@
-import type { ZodType } from 'zod';
+import { z, type ZodType } from 'zod';
 import type { StreamPart } from '@muaeen/shared';
 import type { LLMAdapter } from '../adapters/openrouter';
 import type { CheckedOutput, ContentIntegrityGuard, GuardContext } from '../guard/contentIntegrityGuard';
@@ -99,8 +99,22 @@ export abstract class BaseAgent<D, T> implements Agent<D, T> {
     return loadPrompt(this.template.name, this.template.version, { system: loadPrompt('_system', SYSTEM_PROMPT_VERSION), ...this.promptVariables(input) });
   }
 
+  /**
+   * The output schema as JSON Schema, sent as the reply's required format
+   * (structured outputs): a model that supports it cannot leave a field out
+   * or split an item in two. Rules a JSON Schema cannot express (refinements,
+   * repairs) are still checked in validate().
+   */
+  private jsonSchema(): { name: string; schema: Record<string, unknown> } | undefined {
+    try {
+      return { name: this.name, schema: z.toJSONSchema(this.schema, { io: 'output', unrepresentable: 'any' }) as Record<string, unknown> };
+    } catch {
+      return undefined;
+    }
+  }
+
   protected callModel(prompt: string): Promise<string> {
-    return this.deps.llm.complete(prompt, this.model, { json: true });
+    return this.deps.llm.complete(prompt, this.model, { json: true, jsonSchema: this.jsonSchema(), maxTokens: 8192 });
   }
 
   /**

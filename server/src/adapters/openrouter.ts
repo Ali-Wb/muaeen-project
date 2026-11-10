@@ -19,6 +19,12 @@ export interface CompleteOptions {
   maxTokens?: number;
   /** Ask the model for a JSON object (structured agents). */
   json?: boolean;
+  /**
+   * The exact JSON format the reply must follow (structured outputs). Models
+   * that support it cannot leave a required field out; others ignore it and
+   * answer as with `json`. Implies `json`.
+   */
+  jsonSchema?: { name: string; schema: Record<string, unknown> };
 }
 
 /** UML Figure 6: «interface» LLMAdapter. */
@@ -63,6 +69,8 @@ export function createOpenRouterAdapter({ apiKey, baseUrl, requestsPerMinute, ti
   /** Models that refused NO_REASONING; they are asked again, and from then on, without it. */
   const mustReason = new Set<string>();
   const reasoningFor = (model: string) => (mustReason.has(model) ? {} : { reasoning: NO_REASONING });
+  /** Models whose provider refused a JSON schema; they get plain JSON mode from then on. */
+  const noSchema = new Set<string>();
   async function post<T>(path: string, body: unknown): Promise<T> {
     let res: Response;
     try {
@@ -117,7 +125,7 @@ export function createOpenRouterAdapter({ apiKey, baseUrl, requestsPerMinute, ti
       return out;
     },
 
-    async complete(prompt, model, { images = [], maxTokens = 4096, json = false } = {}) {
+    async complete(prompt, model, { images = [], maxTokens = 4096, json = false, jsonSchema } = {}) {
       const content = [
         { type: 'text', text: prompt },
         ...images.map((img) => ({ type: 'image_url', image_url: { url: `data:${img.mimeType};base64,${img.data.toString('base64')}` } })),
@@ -130,16 +138,24 @@ export function createOpenRouterAdapter({ apiKey, baseUrl, requestsPerMinute, ti
             temperature: 0,
             ...reasoningFor(model),
             messages: [{ role: 'user', content }],
-            ...(json ? { response_format: { type: 'json_object' } } : {}),
+            ...(jsonSchema && !noSchema.has(model)
+              ? { response_format: { type: 'json_schema', json_schema: { name: jsonSchema.name, strict: true, schema: jsonSchema.schema } } }
+              : json || jsonSchema
+                ? { response_format: { type: 'json_object' } }
+                : {}),
           }),
         );
       let body;
-      try {
-        body = await request();
-      } catch (err) {
-        if (mustReason.has(model) || !(err instanceof ServiceUnavailableError) || !isReasoningMandatory(err.message)) throw err;
-        mustReason.add(model);
-        body = await request();
+      for (let attempt = 0; ; attempt++) {
+        try {
+          body = await request();
+          break;
+        } catch (err) {
+          if (attempt >= 2 || !(err instanceof ServiceUnavailableError) || err.retryable) throw err;
+          if (!mustReason.has(model) && isReasoningMandatory(err.message)) mustReason.add(model);
+          else if (jsonSchema && !noSchema.has(model) && /json_schema|response_format|structured/iu.test(err.message)) noSchema.add(model);
+          else throw err;
+        }
       }
       const text = body.choices?.[0]?.message?.content;
       if (typeof text !== 'string') throw new ServiceUnavailableError('openrouter', 'completion had no text');

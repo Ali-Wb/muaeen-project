@@ -272,6 +272,10 @@ Verified: typecheck, lint, 228 tests (3 new: repairs, a quiz with one broken que
 
 Then, from the owner's next log: a reply of 24 items, 12 questions without explanations followed by 12 explanation-only items. `joinSplitExplanations` joins them again in order when the two counts are equal (grouped or alternating); any other shape is left as it is. 1 new test covering both layouts. Live on the owner's lecture with `nvidia/nemotron-3.5-super-vl:free`, the agent as the app runs it: 4 of 4 quizzes valid on the first attempt, 12 questions with every kind, 15–34 s.
 
+### 23. Structured outputs for the batch agents (2026-11-10)
+
+On the owner's course file (`4.3 (1).pdf`, statistics) the free models broke the quiz in new ways: `nvidia/nemotron-3.5-super-vl:free` wrote only the question text (no options, answers or explanations; 0 of 3 valid), `nemotron-3-ultra` sometimes dropped parts. Instead of repairing slip after slip, `BaseAgent.callModel` now sends each batch agent's output schema (`z.toJSONSchema`) as the required reply format (`response_format: json_schema`, strict) with up to 8192 tokens; models that support structured outputs cannot leave a field out. Models without support ignore it (checked: `nemotron-3-ultra` answered normally); a provider that refuses it gets plain JSON mode for that model from then on. Rules a JSON Schema cannot express are still checked in code. Verified: typecheck, lint, 229 tests; the Quiz Generator as the app runs it, on the owner's file with `super-vl`: 3 of 3 valid on the first attempt (12 questions, every kind, 12–18 s), where it was 0 of 3 without the schema.
+
 ## Functional requirements
 
 ### 3.2 Accounts and Interface
