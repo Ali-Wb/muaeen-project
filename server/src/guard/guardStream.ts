@@ -66,12 +66,12 @@ export class GuardStream {
   async pushParts(delta: string): Promise<StreamPart[]> {
     this.buffer += delta;
     if (this.header === 'pending') {
-      const m = /^\s*\[\[covered:(yes|no)\]\]/u.exec(this.buffer);
+      const m = /^\s*\[\[\s*covered\s*:\s*(yes|no)\s*\]\]/iu.exec(this.buffer);
       if (!m) {
         if (this.buffer.length > 40 && !/^\s*\[\[/u.test(this.buffer)) this.header = 'broken';
         return [];
       }
-      this.header = m[1] as 'yes' | 'no';
+      this.header = m[1]!.toLowerCase() as 'yes' | 'no';
       this.buffer = this.buffer.slice(m[0].length);
     }
     if (this.header !== 'yes') return [];
@@ -126,9 +126,9 @@ export class GuardStream {
     // Split at the section markers first; each run is checked on its own.
     const runs: Array<{ section: Section | null; text: string }> = [];
     let at = 0;
-    for (const m of segment.matchAll(/\[\[lang:(ar|en)\]\]/gu)) {
+    for (const m of segment.matchAll(/\[\[\s*lang\s*:\s*(ar|en)\s*\]\]/giu)) {
       runs.push({ section: this.section, text: segment.slice(at, m.index) });
-      this.section = m[1] as Section;
+      this.section = m[1]!.toLowerCase() as Section;
       at = m.index + m[0].length;
     }
     runs.push({ section: this.section, text: segment.slice(at) });
@@ -152,23 +152,32 @@ export class GuardStream {
       if (!s.trim() && !s.includes('\n')) return;
       if (s) blocks.push({ type: 'text', lang: section ?? (/[ء-ي]/u.test(s) ? 'ar' : 'en'), text: s });
     };
-    for (const m of segment.matchAll(/\[\[(verse|quote|cite):([^\]]*)\]\]/gu)) {
+    // Models write the markers with small variations (spaces, "chunk <id>", several ids in one citation);
+    // these are read as meant. An id still has to be one of the chunks given, or it is dropped.
+    for (const m of segment.matchAll(/\[\[\s*(verse|quote|cite)\s*:([^\]]*)\]\]/giu)) {
       text(segment.slice(rest, m.index));
       rest = m.index + m[0].length;
-      const parts = m[2]!.split(':');
-      if (m[1] === 'verse') {
+      const kind = m[1]!.toLowerCase();
+      const parts = m[2]!.split(':').map((x) => x.trim());
+      if (kind === 'verse') {
         const [from, to] = (parts[1] ?? '').split('-').map(Number);
         blocks.push({ type: 'verse_ref', surah: Number(parts[0]), ayahFrom: from!, ayahTo: to ?? from! });
-      } else if (m[1] === 'quote') {
-        blocks.push({ type: 'source_quote', chunkId: parts[0] ?? '', start: Number(parts[1]), end: Number(parts[2]) });
-      } else if (this.ctx.chunks.some((c) => c.id === parts[0])) {
-        this.citations.add(parts[0]!); // citations are kept as data; invalid ones are dropped
+      } else if (kind === 'quote') {
+        blocks.push({ type: 'source_quote', chunkId: chunkId(parts[0] ?? ''), start: Number(parts[1]), end: Number(parts[2]) });
+      } else {
+        // Citations are kept as data; invalid ones are dropped.
+        for (const id of m[2]!.split(/[,;،\s]+/u).map(chunkId)) if (this.ctx.chunks.some((c) => c.id === id)) this.citations.add(id);
       }
     }
     text(segment.slice(rest));
     const resolved = await this.guard.resolveReferences(blocks, this.ctx, this.report);
     return this.guard.detectVerseText(resolved, this.ctx, this.report);
   }
+}
+
+/** A chunk id as the model wrote it: "chunk <id>", "<id>" in brackets or upper case mean the id. */
+function chunkId(raw: string): string {
+  return raw.trim().replace(/^chunk\s*/iu, '').replace(/^[<[(]+|[>\])]+$/gu, '').toLowerCase();
 }
 
 /** Joins consecutive parts of the same section. */

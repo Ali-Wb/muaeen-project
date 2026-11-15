@@ -46,6 +46,15 @@ describe('GuardStream grounding and verse safety (UML Figure 3, check 4b; FR-45,
     expect(result.ungrounded).toBe(true);
   });
 
+  it('reads markers as real models write them: spaces, capitals, "chunk <id>", several ids; unknown ids still do not count', async () => {
+    const loose = await run(['[[ Covered: YES ]]\n[[lang: ar]] الفقه هو الفهم. [[cite: chunk C1, zzz]]\n', '[[ lang:en ]] Fiqh is understanding. [[Cite:c1]]']);
+    expect([loose.result.covered, loose.result.ungrounded, loose.result.citations]).toEqual([true, false, ['c1']]);
+    expect(loose.released.map((r) => r.text).join(' ')).toContain('Fiqh is understanding.');
+    expect(loose.released.map((r) => r.text).join(' ')).not.toContain('[[');
+    const unknown = await run(['[[covered:yes]][[lang:ar]]جملة. [[cite:chunk zzz]]\n[[lang:en]]A sentence. [[cite:other]]']);
+    expect([unknown.released, unknown.result.ungrounded]).toEqual([[], true]);
+  });
+
   it('holds checked text until the first citation, then releases it in order', async () => {
     const { released } = await run(['[[covered:yes]][[lang:ar]]الجملة الأولى. ', 'الجملة الثانية. ', 'من المادة [[cite:c1]]. ', 'بعدها. ']);
     // Nothing before the piece with the citation; then everything held, in order; then the rest as it comes.
