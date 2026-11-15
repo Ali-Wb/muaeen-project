@@ -44,7 +44,13 @@ export function createRetrievalService(pool: Pool, llm: LLMAdapter, embeddingMod
         [scope.workspaceId, scope.userId, `[${embedding!.join(',')}]`, options.limit ?? 8, scope.topicId ?? null],
       );
       const min = options.minSimilarity ?? minSimilarity;
-      return r.rows.filter((c) => c.similarity >= min);
+      const relevant = r.rows.filter((c) => c.similarity >= min);
+      // Why nothing was found is logged (numbers only, never the student's text), so a threshold that is too strict can be seen.
+      if (!relevant.length) {
+        const best = r.rows[0]?.similarity;
+        console.info(`[retrieval] nothing relevant: ${r.rows.length} chunks searched, best similarity ${best === undefined ? 'n/a' : best.toFixed(3)}, threshold ${min} (RETRIEVAL_MIN_SIMILARITY)`);
+      }
+      return relevant;
     },
 
     /** The chunk and its neighbours in the same file, in order: the passage's surroundings (Arch §9.3). */

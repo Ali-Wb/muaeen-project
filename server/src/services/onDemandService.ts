@@ -182,6 +182,8 @@ export function createOnDemandService(pool: Pool, retrieval: RetrievalService, a
           const end = streamed.end && typeof streamed.end === 'object' ? (streamed.end as StreamEnd) : null;
           if (!end || !end.covered || end.ungrounded || !streamed.answer.ar.length) {
             // Not covered, or an answer that cites none of the material (Guard check 4b): the fixed reply replaces it.
+            const why = !end ? 'no end of stream' : end.formatBroken ? 'the model did not start with [[covered:…]]' : !end.covered ? 'the model said the material does not cover it' : end.ungrounded ? 'the answer cited none of the material' : 'the answer was empty';
+            console.info(`[tutor] fixed "not covered" reply after the model's answer: ${why} (${chunks.length} chunks given)`);
             answer = split(NOT_COVERED_REPLY);
             kind = 'not_covered';
           } else {
