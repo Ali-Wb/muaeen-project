@@ -3,10 +3,12 @@ import { createBrowserRouter, Navigate, Outlet, RouterProvider } from 'react-rou
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './auth/AuthProvider';
 import { PublicOnly, RequireAuth } from './auth/guards';
+import { useAuth } from './auth/AuthProvider';
 import { AppShell } from './components/AppShell';
 import { ToastProvider } from './components/ui/Toast';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { HomePage } from './pages/HomePage';
+import { LandingPage } from './pages/LandingPage';
 import { AccountPage } from './pages/AccountPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { SignInPage } from './pages/SignInPage';
@@ -24,6 +26,18 @@ function Study() {
   );
 }
 
+/** "/" is the public landing page for a visitor and the course list for a signed-in student. */
+function Home() {
+  const { session } = useAuth();
+  if (session === undefined) return <LoadingState label="" />;
+  if (!session) return <LandingPage />;
+  return (
+    <AppShell>
+      <HomePage />
+    </AppShell>
+  );
+}
+
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false, retry: 1 } },
 });
@@ -33,6 +47,7 @@ const router = createBrowserRouter([
   { path: '/sign-up', element: <PublicOnly><SignUpPage /></PublicOnly> },
   { path: '/forgot-password', element: <PublicOnly><ForgotPasswordPage /></PublicOnly> },
   { path: '/reset-password', element: <ResetPasswordPage /> },
+  { path: '/', element: <Home /> },
   // The study environment has its own editor-like frame (Arch §4.2).
   { path: '/workspaces/:id', element: <RequireAuth><Study /></RequireAuth> },
   { path: '/workspaces/:id/setup', element: <RequireAuth><Study /></RequireAuth> },
@@ -49,7 +64,6 @@ const router = createBrowserRouter([
       </RequireAuth>
     ),
     children: [
-      { path: '/', element: <HomePage /> },
       { path: '/account', element: <AccountPage /> },
       // An unknown address goes to the course list.
       { path: '*', element: <Navigate to="/" replace /> },

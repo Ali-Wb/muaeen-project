@@ -833,5 +833,195 @@
   "units": {
     "mb": "{{n}} MB",
     "kb": "{{n}} KB"
+  },
+  "landing": {
+    "title": "Mu'een — your Arabic course, made clear",
+    "nav": {
+      "label": "Main",
+      "how": "How it works",
+      "safeguards": "Sacred text",
+      "signIn": "Sign in",
+      "start": "Create an account"
+    },
+    "hero": {
+      "lineTwo": "made clear.",
+      "text": "Mu'een explains your course files and lectures in simplified Arabic and in English, beside the original text. Built for international students of the Islamic sciences.",
+      "start": "Create an account",
+      "signIn": "I already have an account",
+      "lineOneA": "Your",
+      "lineOneB": "course,",
+      "title": "Your Arabic course, made clear."
+    },
+    "band": {
+      "alt": "Two pages of a manuscript of al-Bukhari's al-Jamiʿ al-Sahih, written in black and gold",
+      "caption": "Al-Jamiʿ al-Sahih of al-Bukhari, a manuscript copy. The pages your course asks you to read look like this."
+    },
+    "features": {
+      "title": "Four places Arabic gets hard.",
+      "reading": {
+        "title": "Reading",
+        "text": "Select any passage of your books or slides. Mu'een explains it in simplified Arabic and in English, and the original stays beside it."
+      },
+      "lectures": {
+        "title": "Lectures",
+        "text": "Record in class on your phone and watch the Arabic appear, or upload a recording. Every sentence is timed, searchable and plays from where you tap."
+      },
+      "terms": {
+        "title": "Terminology",
+        "text": "Terms of fiqh, hadith and usul are found in your material and explained in their technical sense. They gather into a course glossary and become flashcards.",
+        "alt": "Opening pages of al-Qamus al-Muhit, al-Firuzabadi's Arabic dictionary",
+        "caption": "Al-Qamus al-Muhit, an Arabic dictionary."
+      },
+      "writing": {
+        "title": "Writing",
+        "text": "Answer exam-style questions in Arabic. Feedback comes in two parts, language and content, with a model answer drawn from your material.",
+        "alt": "A lacquered pen box decorated with flowers",
+        "caption": "A lacquered pen box, or qalamdan."
+      }
+    },
+    "demo": {
+      "label": "Try it on a passage",
+      "tabs": {
+        "original": "Original",
+        "simplified": "Simplified Arabic",
+        "english": "English"
+      },
+      "source": "Ibn al-Salah, Muqaddima, on the sahih hadith",
+      "english": "A sahih (sound) hadith is one whose chain of narrators is connected from beginning to end, each narrator upright and precise, which does not contradict more reliable narrators and has no hidden defect.",
+      "hint": "Tap an underlined term.",
+      "close": "Close",
+      "passage": "أَمَّا الحَدِيثُ الصَّحِيحُ: فَهُوَ الحَدِيثُ [musnad] الَّذِي يَتَّصِلُ [isnad] بِنَقْلِ [adl] [dabit] عَنِ العَدْلِ الضَّابِطِ إِلَى مُنْتَهَاهُ، وَلَا يَكُونُ [shadh] وَلَا [muallal].",
+      "simplified": "الحديث الصحيح هو الحديث الذي رواه رواةٌ متّصلون من أوّله إلى آخره، وكلّ راوٍ منهم عدلٌ ضابط، ولا يخالف فيه الراوي من هو أوثق منه، وليس فيه عيبٌ خفيّ.",
+      "termsAr": {
+        "musnad": {
+          "word": "المُسْنَدُ",
+          "simple": "الحديث الذي رُوي بإسنادٍ متّصلٍ إلى النبي ﷺ."
+        },
+        "isnad": {
+          "word": "إِسْنَادُهُ",
+          "simple": "سلسلة الرواة الذين نقلوا الحديث، واحدًا عن واحد."
+        },
+        "adl": {
+          "word": "العَدْلِ",
+          "simple": "الراوي المستقيم في دينه وأخلاقه."
+        },
+        "dabit": {
+          "word": "الضَّابِطِ",
+          "simple": "الراوي الذي يحفظ ما سمعه ويؤدّيه كما سمعه."
+        },
+        "shadh": {
+          "word": "شَاذًّا",
+          "simple": "أن يخالف الراوي الثقةُ من هو أوثق منه."
+        },
+        "muallal": {
+          "word": "مُعَلَّلًا",
+          "simple": "أن يكون في الحديث عيبٌ خفيّ يقدح في صحته مع أن ظاهره السلامة."
+        }
+      },
+      "termsEn": {
+        "musnad": {
+          "name": "musnad",
+          "text": "A hadith reported with a connected chain back to the Prophet ﷺ."
+        },
+        "isnad": {
+          "name": "isnad",
+          "text": "The chain of narrators who passed the hadith on, one from another."
+        },
+        "adl": {
+          "name": "ʿadl",
+          "text": "A narrator upright in religion and conduct."
+        },
+        "dabit": {
+          "name": "dabit",
+          "text": "A narrator who retains what he heard and conveys it exactly."
+        },
+        "shadh": {
+          "name": "shadh",
+          "text": "A reliable narrator contradicting one more reliable than him."
+        },
+        "muallal": {
+          "name": "muʿallal",
+          "text": "Having a hidden defect that undermines it, though it looks sound."
+        }
+      },
+      "transcript": [
+        {
+          "time": "12:04",
+          "text": "الحديثُ الصحيحُ له خمسةُ شروط."
+        },
+        {
+          "time": "12:09",
+          "text": "أوّلُها اتّصالُ السند: أن يكونَ كلُّ راوٍ قد سمعَ ممّن فوقه."
+        },
+        {
+          "time": "12:17",
+          "text": "والثاني عدالةُ الرواة، والثالثُ ضبطُهم.",
+          "low": true
+        },
+        {
+          "time": "12:24",
+          "text": "ثم ألّا يكونَ شاذًّا، وألّا تكونَ فيه علّة."
+        }
+      ]
+    },
+    "transcriptUi": {
+      "title": "Lecture: Introduction to the hadith sciences",
+      "live": "Live",
+      "low": "Uncertain, check this line"
+    },
+    "how": {
+      "one": {
+        "title": "First you upload your course.",
+        "text": "PDFs, slides, Word files, photos of notes and lecture recordings."
+      },
+      "two": {
+        "title": "Then Mu'een builds it.",
+        "text": "Topics, summaries, a glossary, quizzes and writing questions, made from your material."
+      },
+      "three": {
+        "title": "You study to a dated plan.",
+        "text": "Sessions that fit your hours and end before the exam, and adapt when you fall behind."
+      },
+      "four": {
+        "title": "You ask when you are stuck.",
+        "text": "The tutor answers from your material in Arabic or English and shows where it found the answer."
+      }
+    },
+    "trust": {
+      "title": "Sacred text stays exact.",
+      "alt": "The opening pages of a complete manuscript of al-Bukhari's al-Jamiʿ al-Sahih",
+      "one": "Qur'an and hadith are never written by the AI. A verse is shown only from the verified Tanzil text, a hadith only exactly as it appears in your material, each in its own distinct style.",
+      "two": "Mu'een does not give religious rulings. It explains your course, and sends personal questions to your lecturers and scholars. When your material does not cover a question, it says so.",
+      "facts": {
+        "verses": {
+          "label": "Verses",
+          "value": "Verified Tanzil text"
+        },
+        "rulings": {
+          "label": "Rulings",
+          "value": "Never issued"
+        },
+        "answers": {
+          "label": "Answers",
+          "value": "From your material"
+        }
+      }
+    },
+    "cta": {
+      "lineOne": "New to",
+      "lineTwo": "Mu'een?",
+      "start": "Create an account",
+      "or": "or",
+      "signIn": "Sign in",
+      "note": "Use it in English or Arabic, on your laptop or your phone."
+    },
+    "footer": {
+      "invite": "Start with one course.",
+      "start": "Create an account",
+      "signIn": "Sign in",
+      "how": "How it works",
+      "credits": "Pictures: manuscripts of al-Bukhari's al-Jamiʿ al-Sahih (mss 0311, 0360) and al-Qamus al-Muhit (mss 0236), Khalili Collections, CC BY-SA 3.0, via Wikimedia Commons; pen box (qalamdan), The Metropolitan Museum of Art, CC0.",
+      "wordmark": "Mu'een"
+    }
   }
 }

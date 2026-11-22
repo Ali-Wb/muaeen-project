@@ -548,10 +548,22 @@ h2 {
 .auth-aside {
   display: grid;
   gap: 24px;
-  padding: 32px;
+  align-content: start;
+}
+
+.auth-picture {
+  margin: 0;
+}
+
+.auth-picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: 50% 40%;
   border-radius: var(--radius-card);
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--raised);
 }
 
 .auth-aside h2 {
@@ -761,9 +773,6 @@ h2 {
   .auth-topbar .wordmark-other {
     display: none;
   }
-  .auth-aside {
-    padding: 20px;
-  }
   .auth-points {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
@@ -825,8 +834,8 @@ h2 {
   grid-template-columns: minmax(0, 1fr) 180px 160px;
   align-items: center;
   gap: 24px;
-  min-height: 72px;
-  padding: 14px 12px;
+  min-height: 84px;
+  padding: 16px 12px;
   margin-inline: -12px;
   border-bottom: 1px solid var(--rule);
   border-radius: var(--radius-control);
@@ -846,7 +855,7 @@ h2 {
 
 .course-name {
   font-weight: 600;
-  font-size: var(--fs-section);
+  font-size: calc(var(--fs-section) + 2px);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

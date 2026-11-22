@@ -340,3 +340,7 @@ The owner decided that nothing outside the requirements document stays. Removed:
 - archived courses being read-only: archiving files a course under Archived and nothing else (FR-10);
 - the four-week plan without an exam date: the plan runs up to the exam (FR-51), and without one the student is asked to set it.
 Kept as developer tooling, not product (owner's decision): stub mode (`USE_STUB_AGENTS`) and the verify/measure scripts.
+
+## D40 — Public landing page (owner's request, 2026-11-22)
+
+The SRD has no landing page; the owner asked for one. `/` shows it to signed-out visitors and the course list to signed-in students, so no route of the SRD changes. It adds no function: it explains the existing features and links to sign-up and sign-in. The demo passage is a fixed, hand-written sample (Ibn al-Salah's definition of the sahih hadith and the meanings of its terms), not AI output, and contains no Quran or hadith text. No component library was added (shadcn/ui would mean moving to Tailwind and rewriting every screen); the existing tokens and CSS are kept.
