@@ -64,25 +64,39 @@ const isReasoningMandatory = (text: string) => /reasoning is mandatory/iu.test(t
  */
 const isQuotaExhausted = (status: number, body: string) => status === 402 || (status === 429 && body.includes('free-models-per-day'));
 
-export function createOpenRouterAdapter({ apiKey, baseUrl, requestsPerMinute, timeoutMs = 60_000 }: Options): LLMAdapter {
-  const limiter = createRateLimiter(requestsPerMinute);
+/** UML Figure 6: OpenRouterAdapter implements «interface» LLMAdapter (NFR-32). */
+export class OpenRouterAdapter implements LLMAdapter {
+  private readonly apiKey: string;
+  private readonly baseUrl: string;
+  private readonly timeoutMs: number;
+  private readonly limiter: ReturnType<typeof createRateLimiter>;
   /** Models that refused NO_REASONING; they are asked again, and from then on, without it. */
-  const mustReason = new Set<string>();
-  const reasoningFor = (model: string) => (mustReason.has(model) ? {} : { reasoning: NO_REASONING });
+  private readonly mustReason = new Set<string>();
   /** Models whose provider refused a JSON schema; they get plain JSON mode from then on. */
-  const noSchema = new Set<string>();
-  async function post<T>(path: string, body: unknown): Promise<T> {
+  private readonly noSchema = new Set<string>();
+
+  constructor({ apiKey, baseUrl, requestsPerMinute, timeoutMs = 60_000 }: Options) {
+    this.apiKey = apiKey;
+    this.baseUrl = baseUrl;
+    this.timeoutMs = timeoutMs;
+    this.limiter = createRateLimiter(requestsPerMinute);
+  }
+
+  private reasoningFor(model: string) {
+    return this.mustReason.has(model) ? {} : { reasoning: NO_REASONING };
+  }
+  private async post<T>(path: string, body: unknown): Promise<T> {
     let res: Response;
     try {
-      res = await limiter.run(() => fetch(`${baseUrl}${path}`, {
+      res = await this.limiter.run(() => fetch(`${this.baseUrl}${path}`, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${apiKey}`,
+          Authorization: `Bearer ${this.apiKey}`,
           'Content-Type': 'application/json',
           'X-Title': "Mu'een",
         },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: AbortSignal.timeout(this.timeoutMs),
       }));
     } catch (err) {
       throw new ServiceUnavailableError('openrouter', `request failed: ${(err as Error).message}`, true, { cause: err });
@@ -103,15 +117,14 @@ export function createOpenRouterAdapter({ apiKey, baseUrl, requestsPerMinute, ti
     }
   }
 
-  return {
-    async embed(inputs, model) {
+    async embed(inputs: string[], model: string): Promise<number[][]> {
       const out: number[][] = [];
       for (let i = 0; i < inputs.length; i += EMBED_BATCH) {
         const batch = inputs.slice(i, i + EMBED_BATCH);
         const body = await withRetries(() =>
           // `dimensions` asks models that can return several sizes (e.g. the free NVIDIA
           // embedders) for exactly the size the database stores (DECISIONS.md D5).
-          post<{ data?: Array<{ index: number; embedding: number[] }>; error?: { message: string } }>('/embeddings', { model, input: batch, dimensions: EMBEDDING_DIMENSIONS }),
+          this.post<{ data?: Array<{ index: number; embedding: number[] }>; error?: { message: string } }>('/embeddings', { model, input: batch, dimensions: EMBEDDING_DIMENSIONS }),
         );
         const data = [...(body.data ?? [])].sort((a, b) => a.index - b.index);
         if (data.length !== batch.length) throw new ServiceUnavailableError('openrouter', `expected ${batch.length} embeddings, got ${data.length}`);
@@ -123,22 +136,22 @@ export function createOpenRouterAdapter({ apiKey, baseUrl, requestsPerMinute, ti
         }
       }
       return out;
-    },
+    }
 
-    async complete(prompt, model, { images = [], maxTokens = 4096, json = false, jsonSchema } = {}) {
+    async complete(prompt: string, model: string, { images = [], maxTokens = 4096, json = false, jsonSchema }: CompleteOptions = {}): Promise<string> {
       const content = [
         { type: 'text', text: prompt },
         ...images.map((img) => ({ type: 'image_url', image_url: { url: `data:${img.mimeType};base64,${img.data.toString('base64')}` } })),
       ];
       const request = () =>
         withRetries(() =>
-          post<{ choices?: Array<{ message?: { content?: string } }> }>('/chat/completions', {
+          this.post<{ choices?: Array<{ message?: { content?: string } }> }>('/chat/completions', {
             model,
             max_tokens: maxTokens,
             temperature: 0,
-            ...reasoningFor(model),
+            ...this.reasoningFor(model),
             messages: [{ role: 'user', content }],
-            ...(jsonSchema && !noSchema.has(model)
+            ...(jsonSchema && !this.noSchema.has(model)
               ? { response_format: { type: 'json_schema', json_schema: { name: jsonSchema.name, strict: true, schema: jsonSchema.schema } } }
               : json || jsonSchema
                 ? { response_format: { type: 'json_object' } }
@@ -152,25 +165,25 @@ export function createOpenRouterAdapter({ apiKey, baseUrl, requestsPerMinute, ti
           break;
         } catch (err) {
           if (attempt >= 2 || !(err instanceof ServiceUnavailableError) || err.retryable) throw err;
-          if (!mustReason.has(model) && isReasoningMandatory(err.message)) mustReason.add(model);
-          else if (jsonSchema && !noSchema.has(model) && /json_schema|response_format|structured/iu.test(err.message)) noSchema.add(model);
+          if (!this.mustReason.has(model) && isReasoningMandatory(err.message)) this.mustReason.add(model);
+          else if (jsonSchema && !this.noSchema.has(model) && /json_schema|response_format|structured/iu.test(err.message)) this.noSchema.add(model);
           else throw err;
         }
       }
       const text = body.choices?.[0]?.message?.content;
       if (typeof text !== 'string') throw new ServiceUnavailableError('openrouter', 'completion had no text');
       return text;
-    },
+    }
 
-    async *stream(prompt, model, { maxTokens = 4096, signal } = {}) {
+    async *stream(prompt: string, model: string, { maxTokens = 4096, signal }: { maxTokens?: number; signal?: AbortSignal } = {}): AsyncGenerator<string> {
       const open = async () => {
         try {
-          return await limiter.run(() =>
-            fetch(`${baseUrl}/chat/completions`, {
+          return await this.limiter.run(() =>
+            fetch(`${this.baseUrl}/chat/completions`, {
               method: 'POST',
-              headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'X-Title': "Mu'een" },
-              body: JSON.stringify({ model, max_tokens: maxTokens, temperature: 0, ...reasoningFor(model), stream: true, messages: [{ role: 'user', content: prompt }] }),
-              signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
+              headers: { Authorization: `Bearer ${this.apiKey}`, 'Content-Type': 'application/json', 'X-Title': "Mu'een" },
+              body: JSON.stringify({ model, max_tokens: maxTokens, temperature: 0, ...this.reasoningFor(model), stream: true, messages: [{ role: 'user', content: prompt }] }),
+              signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(this.timeoutMs)]) : AbortSignal.timeout(this.timeoutMs),
             }),
           );
         } catch (err) {
@@ -178,10 +191,10 @@ export function createOpenRouterAdapter({ apiKey, baseUrl, requestsPerMinute, ti
         }
       };
       let res = await open();
-      if (!res.ok && res.status === 400 && !mustReason.has(model)) {
+      if (!res.ok && res.status === 400 && !this.mustReason.has(model)) {
         const text = await res.text();
         if (!isReasoningMandatory(text)) throw new ServiceUnavailableError('openrouter', `HTTP ${res.status}: ${text.slice(0, 300)}`, false);
-        mustReason.add(model);
+        this.mustReason.add(model);
         res = await open();
       }
       if (!res.ok || !res.body) {
@@ -210,6 +223,9 @@ export function createOpenRouterAdapter({ apiKey, baseUrl, requestsPerMinute, ti
           }
         }
       }
-    },
-  };
+    }
+}
+
+export function createOpenRouterAdapter(options: Options): LLMAdapter {
+  return new OpenRouterAdapter(options);
 }

@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { appendBlocks, CHAT_QUESTION_MAX, type ChatEnd, type ChatMessage, type ChatRequest, type Citation, type MaterialLocation, type RichBlock, type StreamPart } from '@muaeen/shared';
+import { appendBlocks, CHAT_QUESTION_MAX, type ChatMessage, type Citation, type MaterialLocation, type RichBlock } from '@muaeen/shared';
 import { locationLabel } from '../components/text/location';
 import { RichTextView } from '../components/text/RichTextView';
 import { Button } from '../components/ui/Button';
 import { Icon } from '../components/ui/Icon';
 import { Spinner } from '../components/ui/Spinner';
-import { postEventStream } from '../lib/eventStream';
+import { Client } from '../lib/tutorClient';
 import { ApiError, api } from '../services/apiClient';
 
 interface Live {
@@ -53,25 +53,25 @@ export function TutorPanel({ workspaceId, topic, onOpenLocation }: { workspaceId
     setLive(state);
     setQuestion('');
     try {
-      await postEventStream(
-        `/workspaces/${workspaceId}/chat`,
-        { question: q, topicId: onlyTopic && topic ? topic.id : null } satisfies ChatRequest,
-        (event, data) => {
-          if (event === 'part') {
-            const p = data as StreamPart;
+      await new Client(workspaceId).askQuestion(
+        q,
+        onlyTopic && topic ? topic.id : null,
+        {
+          part: (p) => {
             state = { ...state, [p.section]: appendBlocks(state[p.section], p.blocks) };
             setLive(state);
-          } else if (event === 'end') {
-            const end = data as ChatEnd;
+          },
+          end: (end) => {
             queryClient.setQueryData<ChatMessage[]>(['chat', workspaceId], (old) => [...(old ?? []), end.question, end.reply]);
             state = { question: '', ar: [], en: [] };
             setLive(null);
-          } else if (event === 'error') {
-            state = { ...state, error: (data as { code: string }).code };
+          },
+          error: (code) => {
+            state = { ...state, error: code };
             setLive(state);
             // The question goes back into the box so it is not lost.
             setQuestion((current) => current || q);
-          }
+          },
         },
         c.signal,
       );

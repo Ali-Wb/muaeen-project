@@ -74,6 +74,10 @@ export abstract class BaseAgent<D, T> implements Agent<D, T> {
   static readonly maxRetries = 3;
 
   protected readonly model: string;
+  /** UML: BaseAgent "uses" LLMAdapter. */
+  protected readonly llm: LLMAdapter;
+  /** UML: BaseAgent «use» ContentIntegrityGuard — every output passes it. */
+  protected readonly guard: ContentIntegrityGuard;
   protected abstract readonly template: PromptTemplate;
   protected abstract readonly schema: ZodType<T>;
   protected abstract readonly mode: AgentMode;
@@ -81,6 +85,8 @@ export abstract class BaseAgent<D, T> implements Agent<D, T> {
 
   constructor(protected readonly deps: BaseAgentDeps) {
     this.model = deps.model;
+    this.llm = deps.llm;
+    this.guard = deps.guard;
   }
 
   getName(): AgentName {
@@ -114,7 +120,7 @@ export abstract class BaseAgent<D, T> implements Agent<D, T> {
   }
 
   protected callModel(prompt: string): Promise<string> {
-    return this.deps.llm.complete(prompt, this.model, { json: true, jsonSchema: this.jsonSchema(), maxTokens: 8192 });
+    return this.llm.complete(prompt, this.model, { json: true, jsonSchema: this.jsonSchema(), maxTokens: 8192 });
   }
 
   /**
@@ -130,7 +136,7 @@ export abstract class BaseAgent<D, T> implements Agent<D, T> {
     } catch {
       throw new SchemaViolation('The response was not valid JSON.');
     }
-    return this.deps.guard.validateSchema(parsed, this.schema);
+    return this.guard.validateSchema(parsed, this.schema);
   }
 
   async run(input: AgentInput<D>): Promise<AgentResult<T>> {
@@ -141,7 +147,7 @@ export abstract class BaseAgent<D, T> implements Agent<D, T> {
       const raw = await this.callModel(prompt);
       try {
         const output = this.validate(raw, input);
-        const checked = await this.deps.guard.check(output, this.schema, input.context);
+        const checked = await this.guard.check(output, this.schema, input.context);
         return { ...checked, agent: this.name, model: this.model, promptVersion: `${this.template.name}/v${this.template.version}`, attempts: attempt };
       } catch (err) {
         if (!(err instanceof SchemaViolation)) throw err;
@@ -161,7 +167,7 @@ export abstract class BaseAgent<D, T> implements Agent<D, T> {
    * request is answered with the fixed reply without calling the model (FR-48).
    */
   async *runStreamParts(input: AgentInput<D>): AsyncGenerator<{ parts: StreamPart[] } | { end: StreamEnd | 'ruling' }> {
-    if (input.context.question && (await this.deps.guard.isRulingRequest(input.context.question))) {
+    if (input.context.question && (await this.guard.isRulingRequest(input.context.question))) {
       yield { end: 'ruling' };
       return;
     }
@@ -169,7 +175,7 @@ export abstract class BaseAgent<D, T> implements Agent<D, T> {
     // FR-61: a response that breaks the marker format is asked for again; nothing of it has been shown.
     for (let attempt = 1; attempt <= BaseAgent.maxRetries; attempt++) {
       const stream = new GuardStream(this.deps.guard, input.context);
-      for await (const delta of this.deps.llm.stream(this.buildPrompt(input), this.model, { signal: input.signal })) {
+      for await (const delta of this.llm.stream(this.buildPrompt(input), this.model, { signal: input.signal })) {
         const parts = await stream.pushParts(delta);
         if (parts.length) yield { parts };
         if (stream.notCovered) break;

@@ -1,4 +1,4 @@
-import { createOpenRouterAdapter } from './adapters/openrouter';
+import { OpenRouterAdapter } from './adapters/openrouter';
 import { createSupabaseStorage } from './adapters/storage';
 import { loadConfigOrExit } from './config';
 import { createPool } from './db/pool';
@@ -29,7 +29,7 @@ import { stubClassifier } from './agents/stubs';
 const config = loadConfigOrExit('worker');
 const pool = createPool(config.databaseUrl, 'worker');
 const storage = createSupabaseStorage(config.supabase.url, config.supabase.serviceRoleKey, STORAGE_BUCKET);
-const llm = createOpenRouterAdapter(config.openRouter);
+const llm = new OpenRouterAdapter(config.openRouter);
 const jobs = createJobStore(pool);
 
 // Every agent's output passes the Content Integrity Guard (NFR-9..NFR-12).

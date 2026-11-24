@@ -9,10 +9,10 @@ import { enqueueAgentRetry, enqueueJob, enqueueStorageCleanup, startQueue } from
 import { createProcessingService } from './services/orchestrator/processingService';
 import { PgQuranRepository } from './guard/quran/quranRepository';
 import { createStudyService } from './services/studyService';
-import { createOpenRouterAdapter } from './adapters/openrouter';
+import { OpenRouterAdapter } from './adapters/openrouter';
 import type { LLMAdapter } from './adapters/openrouter';
 import type { AgentName } from './agents/agent';
-import { Simplifier, Tutor, WritingCoachEvaluator } from './agents/onDemandAgents';
+import { Simplifier, TutorAgent, WritingCoach } from './agents/onDemandAgents';
 import { stubClassifier, stubLlm } from './agents/stubs';
 import { ContentIntegrityGuard } from './guard/contentIntegrityGuard';
 import { createOnDemandService } from './services/onDemandService';
@@ -44,15 +44,15 @@ const boss = await startQueue(config.databaseUrl, 'api');
 const clientDistDir = findClientDist();
 
 // On-demand agents run in the API process (Arch §3); every answer passes the Integrity Guard.
-const llm = createOpenRouterAdapter(config.openRouter);
+const llm = new OpenRouterAdapter(config.openRouter);
 const quran = new PgQuranRepository(pool);
 const guard = new ContentIntegrityGuard(quran, { llm: config.useStubAgents ? stubClassifier : llm, model: config.models.rulingClassifier });
 const model = (agent: AgentName): LLMAdapter => (config.useStubAgents ? stubLlm(agent) : llm);
 if (config.useStubAgents) console.warn('[api] USE_STUB_AGENTS=true: on-demand agents answer with stub test data, not the models');
 const onDemand = createOnDemandService(pool, createRetrievalService(pool, llm, config.models.embedding, config.retrievalMinSimilarity), {
   simplifier: new Simplifier({ llm: model('simplifier'), guard, model: config.models.simplifier }),
-  tutor: new Tutor({ llm: model('tutor'), guard, model: config.models.tutor }),
-  evaluator: new WritingCoachEvaluator({ llm: model('writing_coach'), guard, model: config.models.writingCoach }),
+  tutor: new TutorAgent({ llm: model('tutor'), guard, model: config.models.tutor }),
+  evaluator: new WritingCoach({ llm: model('writing_coach'), guard, model: config.models.writingCoach }),
 }, guard, quran);
 
 const verifier = createSupabaseTokenVerifier(config.supabase.url, config.supabase.serviceRoleKey);

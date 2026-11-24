@@ -5,9 +5,7 @@ import {
   appendBlocks,
   richTextToPlain,
   type BilingualText,
-  type ChatEnd,
   type ChatMessage,
-  type Citation,
   type ExplainEnd,
   type ExplainRequest,
   type MaterialLocation,
@@ -23,10 +21,13 @@ import type { Agent, AgentResult } from '../agents/agent';
 import { AgentFailed, type BaseAgent } from '../agents/agent';
 import type { ContextChunk, Evaluation, EvaluationInput, SimplifierInput, TutorInput } from '../agents/onDemandAgents';
 import type { ContentIntegrityGuard } from '../guard/contentIntegrityGuard';
-import { NOT_COVERED_REPLY, RULING_REPLY } from '../guard/rulings';
 import type { QuranRepository } from '../guard/quran/quranRepository';
 import { locateVerses } from '../guard/quran/verseSpans';
 import { chunkLabel, type RetrievalService, type RetrievedChunk, type Scope } from './retrieval/retrievalService';
+import { Database } from '../data/database';
+import { IntegrityGuard } from '../guard/integrityGuard';
+import type { TutorAgent } from '../agents/tutor';
+import { HISTORY_TURNS, Server, TUTOR_CHUNKS, type Send } from './server';
 
 /**
  * The on-demand features (Arch §9.3–9.5): explaining a passage, the tutor and
@@ -34,20 +35,16 @@ import { chunkLabel, type RetrievalService, type RetrievedChunk, type Scope } fr
  * Streamed answers are sent through `send` as they pass the Guard's streaming
  * mode; nothing reaches the student unchecked (Arch §9.4).
  */
-export type Send = (event: 'part' | 'end' | 'error', data: unknown) => void;
+export type { Send } from './server';
 
 export interface OnDemandAgents {
   simplifier: Pick<BaseAgent<SimplifierInput, unknown>, 'runStreamParts'>;
-  tutor: Pick<BaseAgent<TutorInput, unknown>, 'runStreamParts'>;
+  tutor: Pick<TutorAgent, 'answer'>;
   evaluator: Agent<EvaluationInput, Evaluation>;
 }
 
-/** FR-70: recent turns given to the tutor. */
-export const HISTORY_TURNS = 6;
-/** Chunks given to the tutor and to the Simplifier as related material. */
-export const TUTOR_CHUNKS = 6;
+export { HISTORY_TURNS, TUTOR_CHUNKS } from './server';
 
-const split = (r: RichText): BilingualText => ({ ar: r.filter((b) => b.type !== 'text' || b.lang === 'ar'), en: r.filter((b) => b.type === 'text' && b.lang === 'en') });
 const passageHash = (p: string) => createHash('sha256').update(p.replace(/\s+/gu, ' ').trim()).digest('hex');
 const toContext = (c: RetrievedChunk): ContextChunk => ({ id: c.id, label: chunkLabel(c), content: c.content });
 const locationOf = (c: RetrievedChunk): MaterialLocation => ({ documentId: c.documentId, recordingId: c.recordingId, fileName: c.fileName, ...(c.location as Omit<MaterialLocation, 'documentId' | 'recordingId' | 'fileName'>) });
@@ -87,6 +84,16 @@ export function createOnDemandService(pool: Pool, retrieval: RetrievalService, a
     }
     return { answer, end };
   }
+  async function recentTurns(userId: string, workspaceId: string): Promise<TutorInput['history']> {
+    const r = await pool.query<{ role: 'student' | 'tutor'; question: string | null; answer: BilingualText | null }>(
+      `select role, content ->> 'question' as question, content -> 'answer' as answer from public.chat_messages
+        where workspace_id = $1 and user_id = $2 order by created_at desc limit $3`,
+      [workspaceId, userId, HISTORY_TURNS],
+    );
+    return r.rows.reverse().map((m) => ({ role: m.role, text: m.role === 'student' ? (m.question ?? '') : `${richTextToPlain(m.answer?.ar)} / ${richTextToPlain(m.answer?.en)}` }));
+  }
+  const db = new Database(pool);
+  const server = new Server(new IntegrityGuard(guard, db), retrieval, agents.tutor, db, recentTurns);
   const explanationRow = `id, topic_id as "topicId", location, passage, rich_text as explanation, created_at as "createdAt"`;
 
   return {
@@ -148,79 +155,11 @@ export function createOnDemandService(pool: Pool, retrieval: RetrievalService, a
     /** The explanations made for a topic, newest first. */
     // ------------------------------------------------------------ The tutor (UML Figure 3, Arch §9.4; FR-48, FR-66..FR-71)
 
+    /** Ask the tutor (Arch §9.4; FR-66–FR-71): the sequence diagram's flow, run by `Server` (UML Figure 3). */
     async chat(userId: string, workspaceId: string, req: { question: string; topicId?: string | null }, send: Send, signal?: AbortSignal): Promise<void> {
       if (!(await ownsWorkspace(userId, workspaceId))) throw new OnDemandError('not_found', 'workspace not found');
-      const question = req.question.trim();
       const topicId = await topicOf(userId, workspaceId, req.topicId);
-      let answer: BilingualText;
-      let kind: ChatMessage['kind'];
-      let citations: Citation[] = [];
-
-      const fixed = (reply: RichText) => {
-        const b = split(reply);
-        send('part', { section: 'ar', blocks: b.ar });
-        send('part', { section: 'en', blocks: b.en });
-        return b;
-      };
-
-      if (await guard.isRulingRequest(question)) {
-        // 2: a personal ruling request gets the fixed reply; the model is not asked (FR-48, G16).
-        answer = fixed(RULING_REPLY);
-        kind = 'ruling';
-      } else {
-        // 3: the student's own chunks most like the question, optionally in one topic (FR-71).
-        const chunks = await retrieval.findRelevant({ userId, workspaceId, topicId }, question, { limit: TUTOR_CHUNKS });
-        if (!chunks.length) {
-          // 4: nothing relevant — say so rather than answer from elsewhere (FR-68).
-          answer = fixed(NOT_COVERED_REPLY);
-          kind = 'not_covered';
-        } else {
-          const history = await this.recentTurns(userId, workspaceId);
-          // 5–8: the tutor answers from the chunks; every streamed segment is checked by the Guard.
-          const streamed = await relay(agents.tutor.runStreamParts({ data: { question, chunks: chunks.map(toContext), history }, context: { chunks }, signal }), send);
-          if (signal?.aborted) return;
-          const end = streamed.end && typeof streamed.end === 'object' ? (streamed.end as StreamEnd) : null;
-          if (!end || !end.covered || end.ungrounded || !streamed.answer.ar.length) {
-            // Not covered, or an answer that cites none of the material (Guard check 4b): the fixed reply replaces it.
-            const why = !end ? 'no end of stream' : end.formatBroken ? 'the model did not start with [[covered:…]]' : !end.covered ? 'the model said the material does not cover it' : end.ungrounded ? 'the answer cited none of the material' : 'the answer was empty';
-            console.info(`[tutor] fixed "not covered" reply after the model's answer: ${why} (${chunks.length} chunks given)`);
-            answer = split(NOT_COVERED_REPLY);
-            kind = 'not_covered';
-          } else {
-            answer = streamed.answer;
-            kind = 'answer';
-            const byId = new Map(chunks.map((c) => [c.id, c]));
-            citations = end.citations.flatMap((id) => {
-              const c = byId.get(id);
-              return c ? [{ chunkId: c.id, topicId: c.topicId, location: locationOf(c) }] : [];
-            });
-          }
-        }
-      }
-
-      // 9: the exchange is kept (FR-70).
-      const client = await pool.connect();
-      try {
-        await client.query('begin');
-        const q = await client.query<ChatMessage>(
-          `insert into public.chat_messages (user_id, workspace_id, role, content, scope_topic_id) values ($1, $2, 'student', $3, $4)
-           returning id, role, content ->> 'question' as question, citations, scope_topic_id as "scopeTopicId", created_at as "createdAt"`,
-          [userId, workspaceId, JSON.stringify({ question }), topicId],
-        );
-        const a = await client.query<ChatMessage>(
-          `insert into public.chat_messages (user_id, workspace_id, role, content, citations, scope_topic_id, created_at) values ($1, $2, 'tutor', $3, $4, $5, now() + interval '1 millisecond')
-           returning id, role, content -> 'answer' as answer, content ->> 'kind' as kind, citations, scope_topic_id as "scopeTopicId", created_at as "createdAt"`,
-          [userId, workspaceId, JSON.stringify({ answer, kind }), JSON.stringify(citations), topicId],
-        );
-        await client.query('commit');
-        const result: ChatEnd = { question: q.rows[0]!, reply: a.rows[0]! };
-        send('end', result);
-      } catch (err) {
-        await client.query('rollback');
-        throw err;
-      } finally {
-        client.release();
-      }
+      await server.postChat({ userId, workspaceId, topicId, question: req.question.trim() }, send, signal);
     },
 
     /** The conversation of a course, oldest first (FR-70). */
@@ -237,14 +176,7 @@ export function createOnDemandService(pool: Pool, retrieval: RetrievalService, a
       return r.rows.map((m) => ({ ...m, question: m.question ?? undefined, answer: m.answer ?? undefined, kind: m.kind ?? undefined }));
     },
 
-    async recentTurns(userId: string, workspaceId: string): Promise<TutorInput['history']> {
-      const r = await pool.query<{ role: 'student' | 'tutor'; question: string | null; answer: BilingualText | null }>(
-        `select role, content ->> 'question' as question, content -> 'answer' as answer from public.chat_messages
-          where workspace_id = $1 and user_id = $2 order by created_at desc limit $3`,
-        [workspaceId, userId, HISTORY_TURNS],
-      );
-      return r.rows.reverse().map((m) => ({ role: m.role, text: m.role === 'student' ? (m.question ?? '') : `${richTextToPlain(m.answer?.ar)} / ${richTextToPlain(m.answer?.en)}` }));
-    },
+    recentTurns,
 
     // ------------------------------------------------------------ Writing practice (Arch §9.5; FR-38..FR-44)
 

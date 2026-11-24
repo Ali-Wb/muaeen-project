@@ -34,7 +34,7 @@ export type Evaluation = z.infer<typeof evaluationSchema>;
 const hasLang = (blocks: Array<{ type: string; lang?: string }>, lang: 'ar' | 'en') => blocks.some((b) => b.type === 'text' && b.lang === lang);
 const squash = (s: string) => s.replace(/\s+/gu, ' ').trim();
 
-export class WritingCoachEvaluator extends BaseAgent<EvaluationInput, Evaluation> {
+export class WritingCoach extends BaseAgent<EvaluationInput, Evaluation> {
   protected readonly name = 'writing_coach' as const;
   protected readonly mode = 'onDemand' as const;
   protected readonly template = { name: 'writing_coach/evaluate', version: 1 };

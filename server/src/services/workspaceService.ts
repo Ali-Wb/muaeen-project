@@ -1,3 +1,4 @@
+import { StudyConfig as DomainStudyConfig, type Day } from './../domain';
 import type { Pool } from 'pg';
 import { completionSql, missedSql, scheduleSql } from './planning/progressSql';
 import type { CreateWorkspaceRequest, StudyConfig, UpdateWorkspaceRequest, WorkspaceSummary } from '@muaeen/shared';
@@ -112,7 +113,9 @@ export function createWorkspaceService(pool: Pool) {
 
     /** Saves the study settings; FR-51: an exam date before the student's today is refused. */
     async setConfig(userId: string, id: string, config: StudyConfig, today: string): Promise<StudyConfig | null | 'exam_date_in_past'> {
-      if (config.examDate && config.examDate < today) return 'exam_date_in_past';
+      // FR-51, FR-52: the rule lives on the domain class (UML Class Diagram 1).
+      const rule = new DomainStudyConfig(config.examDate ? new Date(`${config.examDate}T00:00:00`) : null, new Map(Object.entries(config.hoursPerWeekday ?? {}).map(([d, h]) => [d as Day, Number(h)])));
+      if (!rule.validate(new Date(`${today}T12:00:00`))) return 'exam_date_in_past';
       const r = await pool.query(
         `update public.study_configs
            set exam_date = $3, hours_per_weekday = $4, depth = $5, learning_style = $6, updated_at = now()

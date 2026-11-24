@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { LLMAdapter } from '../src/adapters/openrouter';
 import { AgentFailed } from '../src/agents/agent';
-import { WritingCoachEvaluator } from '../src/agents/onDemandAgents';
+import { WritingCoach } from '../src/agents/onDemandAgents';
 import { ContentIntegrityGuard } from '../src/guard/contentIntegrityGuard';
 import { GuardStream } from '../src/guard/guardStream';
 import { MemoryQuranRepository } from './helpers/memoryQuranRepository';
@@ -100,11 +100,11 @@ describe('GuardStream grounding and verse safety (UML Figure 3, check 4b; FR-45,
 
 describe('streamed format retries (FR-61)', () => {
   it('asks again when the model does not start with the covered marker, without showing the broken attempt', async () => {
-    const { Tutor } = await import('../src/agents/onDemandAgents');
+    const { TutorAgent } = await import('../src/agents/onDemandAgents');
     const answers = ['Sure! Here is a long answer that ignores the required marker format entirely.', '[[covered:yes]][[lang:ar]]الجواب من المادة [[cite:c1]].\n[[lang:en]]The answer [[cite:c1]].'];
     let calls = 0;
     const llm: LLMAdapter = { complete: async () => '', embed: async () => [], async *stream() { calls++; yield answers.shift() ?? ''; } };
-    const tutor = new Tutor({ llm, guard, model: 'm' });
+    const tutor = new TutorAgent({ llm, guard, model: 'm' });
     const chunks = [{ id: 'c1', content: 'نص', documentId: 'd', recordingId: null, location: { kind: 'page' as const, value: 1 } }];
     const out: string[] = [];
     let end: unknown;
@@ -141,7 +141,7 @@ describe('Writing Coach evaluation (FR-40, FR-41, FR-44)', () => {
 
   it('keeps only corrections of words the student wrote', async () => {
     const { llm } = scripted(good());
-    const r = await new WritingCoachEvaluator({ llm, guard, model: 'm' }).run(input(false));
+    const r = await new WritingCoach({ llm, guard, model: 'm' }).run(input(false));
     if (r.status !== 'ok') throw new Error();
     expect(r.output.language.corrections.map((c) => c.original)).toEqual(['الفقة']);
   });
@@ -149,11 +149,11 @@ describe('Writing Coach evaluation (FR-40, FR-41, FR-44)', () => {
   it('needs both explanations, and an improvement exactly when there was a previous attempt', async () => {
     const noEn = good({ content: { summaryAr: ar('جيد'), summaryEn: en('good'), points: [{ verdict: 'missing', point: ar('الدليل'), explanationAr: ar('شرح'), explanationEn: ar('عربي') }] } });
     const { llm, prompts } = scripted(noEn, good(), good({ improvement: { summaryAr: ar('أفضل'), summaryEn: en('better') } }));
-    const r = await new WritingCoachEvaluator({ llm, guard, model: 'm' }).run(input(true));
+    const r = await new WritingCoach({ llm, guard, model: 'm' }).run(input(true));
     expect(prompts[1]).toContain('in simplified Arabic and in English');
     expect(prompts[2]).toContain('"improvement" is required');
     expect(r.attempts).toBe(3);
     const bad = scripted(good(), good(), good());
-    await expect(new WritingCoachEvaluator({ llm: bad.llm, guard, model: 'm' }).run(input(true))).rejects.toBeInstanceOf(AgentFailed);
+    await expect(new WritingCoach({ llm: bad.llm, guard, model: 'm' }).run(input(true))).rejects.toBeInstanceOf(AgentFailed);
   });
 });

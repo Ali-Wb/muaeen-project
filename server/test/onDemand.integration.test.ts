@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ChatEnd, ExplainEnd, StreamPart, WritingAttempt, WritingQuestionDetail } from '@muaeen/shared';
 import type { LLMAdapter } from '../src/adapters/openrouter';
 import type { AgentName } from '../src/agents/agent';
-import { Simplifier, Tutor, WritingCoachEvaluator } from '../src/agents/onDemandAgents';
+import { Simplifier, TutorAgent, WritingCoach } from '../src/agents/onDemandAgents';
 import { stubLlm } from '../src/agents/stubs';
 import type { TokenVerifier } from '../src/adapters/supabaseAuth';
 import { createTestDatabase, hasLocalTestDatabase, type TestDatabase } from '../src/db/testDatabase';
@@ -100,8 +100,8 @@ describe.skipIf(!hasLocalTestDatabase)('On-demand agents (local PostgreSQL)', { 
       createRetrievalService(pool, embedder, 'test', 0.15),
       {
         simplifier: new Simplifier({ llm: model('simplifier'), guard, model: 'stub' }),
-        tutor: new Tutor({ llm: model('tutor'), guard, model: 'stub' }),
-        evaluator: new WritingCoachEvaluator({ llm: model('writing_coach'), guard, model: 'stub' }),
+        tutor: new TutorAgent({ llm: model('tutor'), guard, model: 'stub' }),
+        evaluator: new WritingCoach({ llm: model('writing_coach'), guard, model: 'stub' }),
       },
       guard,
       new MemoryQuranRepository(verses),

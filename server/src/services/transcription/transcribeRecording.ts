@@ -2,7 +2,7 @@ import type { Pool } from 'pg';
 import type { LLMAdapter } from '../../adapters/openrouter';
 import type { FileStorage } from '../../adapters/storage';
 import type { Agent } from '../../agents/agent';
-import type { Transcript, TranscriptSegment, TranscriberInput } from '../../agents/transcriber';
+import type { Transcript, TranscribedSegment, TranscriberInput } from '../../agents/transcriber';
 import { JobFailure, type JobHandler } from '../../jobs/runner';
 import { CHUNKING } from '../ingestion/chunker';
 import { embedPendingChunks } from '../ingestion/embedChunks';
@@ -21,7 +21,7 @@ import { AudioUnreadable, toFlac } from '../audio/ffmpeg';
  */
 
 /** Groups segments into chunks of about CHUNKING.targetChars, never splitting a segment. */
-export function chunkSegments(segments: Array<Pick<TranscriptSegment, 'start' | 'end' | 'text'>>): Array<{ start: number; end: number; content: string }> {
+export function chunkSegments(segments: Array<Pick<TranscribedSegment, 'start' | 'end' | 'text'>>): Array<{ start: number; end: number; content: string }> {
   const out: Array<{ start: number; end: number; content: string }> = [];
   let cur: typeof segments = [];
   const flush = () => {

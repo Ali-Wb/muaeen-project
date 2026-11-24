@@ -1,3 +1,4 @@
+import { LOW_CONFIDENCE, TranscriptSegment } from '../domain';
 import type { SpeechToTextAdapter, SttWord } from '../adapters/speechToText';
 import type { Agent, AgentInput, AgentResult } from './agent';
 
@@ -16,7 +17,9 @@ export interface TranscriberInput {
   mimeType: string;
 }
 
-export interface TranscriptSegment {
+export { LOW_CONFIDENCE };
+
+export interface TranscribedSegment {
   position: number;
   start: number;
   end: number;
@@ -26,31 +29,30 @@ export interface TranscriptSegment {
 }
 
 export interface Transcript {
-  segments: TranscriptSegment[];
+  segments: TranscribedSegment[];
   durationSec: number;
 }
 
-/** G19: a segment whose mean word confidence is below this is marked as uncertain (DECISIONS.md D30). */
-export const LOW_CONFIDENCE = 0.75;
 /** A pause this long (seconds) starts a new segment. */
 const PAUSE = 0.8;
 const MAX_WORDS = 30;
 const MAX_SECONDS = 20;
 
 /** Groups words into readable segments: at a pause, at the end of a sentence, or when a segment gets long. */
-export function segmentWords(words: SttWord[]): TranscriptSegment[] {
-  const out: TranscriptSegment[] = [];
+export function segmentWords(words: SttWord[]): TranscribedSegment[] {
+  const out: TranscribedSegment[] = [];
   let cur: SttWord[] = [];
   const flush = () => {
     if (!cur.length) return;
     const confidence = cur.reduce((n, w) => n + w.confidence, 0) / cur.length;
+    const segment = new TranscriptSegment(cur[0]!.start, cur.at(-1)!.end, cur.map((w) => w.text).join(' '), confidence);
     out.push({
       position: out.length,
       start: Math.round(cur[0]!.start * 100) / 100,
       end: Math.round(cur.at(-1)!.end * 100) / 100,
       text: cur.map((w) => w.text).join(' '),
       confidence: Math.round(confidence * 1000) / 1000,
-      lowConfidence: confidence < LOW_CONFIDENCE,
+      lowConfidence: segment.isLowConfidence(),
     });
     cur = [];
   };

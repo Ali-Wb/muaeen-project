@@ -1,4 +1,4 @@
-import { createOpenRouterAdapter } from '../adapters/openrouter';
+import { OpenRouterAdapter } from '../adapters/openrouter';
 import { createTavilyAdapter, createYouTubeAdapter } from '../adapters/search';
 import { loadConfigOrExit } from '../config';
 import { createPool } from '../db/pool';
@@ -44,7 +44,7 @@ const size = await pool.query<{ chunks: number; units: number; files: number }>(
 console.log(`Course "${ws.rows[0].title}": ${size.rows[0]!.files} files, ${size.rows[0]!.units} pages/slides, ${size.rows[0]!.chunks} chunks`);
 if (config.useStubAgents) console.warn('USE_STUB_AGENTS=true: these times are for the stub models, not real ones');
 
-const llm = createOpenRouterAdapter(config.openRouter);
+const llm = new OpenRouterAdapter(config.openRouter);
 const guard = new ContentIntegrityGuard(new PgQuranRepository(pool), { llm, model: config.models.rulingClassifier });
 const agents = createAgents(guard, config.models, llm, { youtube: createYouTubeAdapter(config.youtube), web: createTavilyAdapter(config.tavily) }, config.useStubAgents ? { failing: [] } : undefined);
 const today = new Date().toISOString().slice(0, 10);

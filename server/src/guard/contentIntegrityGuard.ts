@@ -71,11 +71,25 @@ export class ContentIntegrityGuard {
   async check<T>(output: unknown, schema: ZodType<T>, ctx: GuardContext): Promise<CheckedOutput<T>> {
     const report: GuardReport = { versesResolved: 0, quotesResolved: 0, referencesRemoved: 0, verseTextReplaced: 0, quotationsRemoved: 0 };
     const valid = this.validateSchema(output, schema);
-    if (ctx.question && (await this.isRulingRequest(ctx.question))) return { status: 'ruling', reply: RULING_REPLY, report };
     const resolved = (await this.mapBlocks(valid, (blocks) => this.resolveReferences(blocks, ctx, report))) as T;
     const detected = (await this.mapBlocks(resolved, (blocks) => this.detectVerseText(blocks as RichBlock[], ctx, report))) as T;
-    if (ctx.requireGrounding && !this.isGrounded(detected, ctx)) return { status: 'not_covered', reply: NOT_COVERED_REPLY, report };
+    const verdict = await this.filterRulingAndGrounding(detected, ctx);
+    if (verdict === 'ruling') return { status: 'ruling', reply: RULING_REPLY, report };
+    if (verdict === 'not_covered') return { status: 'not_covered', reply: NOT_COVERED_REPLY, report };
     return { status: 'ok', output: detected, report };
+  }
+
+  // ------------------------------------------------------------------ 4
+
+  /**
+   * Check 4: a personal ruling request gets the fixed reply (FR-48, G16), and an
+   * answer that must come from the material but cites none of it is "not covered"
+   * (FR-49, FR-68).
+   */
+  async filterRulingAndGrounding(output: unknown, ctx: GuardContext): Promise<'ruling' | 'not_covered' | 'ok'> {
+    if (ctx.question && (await this.isRulingRequest(ctx.question))) return 'ruling';
+    if (ctx.requireGrounding && !this.isGrounded(output, ctx)) return 'not_covered';
+    return 'ok';
   }
 
   // ------------------------------------------------------------------ 1

@@ -1,5 +1,5 @@
 import type { LiveSession, SpeechToTextAdapter } from '../../adapters/speechToText';
-import { LOW_CONFIDENCE } from '../../agents/transcriber';
+import { TranscriptSegment } from '../../domain';
 
 /** A piece of live text as the student sees it (FR-20, UML Figure 2). */
 export interface LiveTextPiece {
@@ -14,7 +14,7 @@ export interface LiveTextPiece {
 export function createLiveTextService(stt: Pick<SpeechToTextAdapter, 'stream'>) {
   return {
     open(onPiece: (piece: LiveTextPiece) => void, onLost: (err: Error) => void): Promise<LiveSession> {
-      return stt.stream((p) => onPiece({ text: p.text, final: p.final, confidence: p.confidence, lowConfidence: p.confidence < LOW_CONFIDENCE }), onLost);
+      return stt.stream((p) => onPiece({ text: p.text, final: p.final, confidence: p.confidence, lowConfidence: new TranscriptSegment(0, 0, p.text, p.confidence).isLowConfidence() }), onLost);
     },
   };
 }
